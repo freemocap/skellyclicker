@@ -38,8 +38,22 @@ def get_session_name(path_to_videos_for_training: str) -> str:
     for part in path_parts:
         if part.startswith('Session'):
             return part
-        
-    raise ValueError(f"Session name not found in path: {path_to_videos_for_training} - must include string 'session'")
+
+    # No 'session' folder in the path: build a name from the folders that identify the recording,
+    # so labeled-data folders stay unique when different recordings share video names.
+    # e.g. .../2025-09-23/ANT002/videos -> "2025-09-23_ANT002"
+    folder_parts = [part for part in path_parts if part != Path(path_to_videos_for_training).anchor]
+    if folder_parts and 'video' in folder_parts[-1].lower():
+        folder_parts = folder_parts[:-1]
+    identifying_parts = folder_parts[-2:]
+    if not identifying_parts:
+        raise ValueError(f"Could not derive a session name from path: {path_to_videos_for_training}")
+    session_name = "_".join(identifying_parts)
+    logger.warning(
+        f"No folder starting with 'session' found in {path_to_videos_for_training} - "
+        f"using '{session_name}' as the session name for labeled-data folders"
+    )
+    return session_name
 
 
 def fill_in_labelled_data_folder(path_to_videos_for_training: str,
