@@ -243,6 +243,7 @@ class DeeplabcutHandler(BaseModel):
             csv_folder_path=str(output_folder),
             output_path=str(csv_path),
             filtered=filter_videos,
+            video_paths=video_paths,
         )
 
         if annotate_videos:
@@ -257,40 +258,40 @@ class DeeplabcutHandler(BaseModel):
         return str(csv_path)
 
     def merge_csvs_for_skellyclicker(
-        self, csv_folder_path: str | Path, output_path: str | Path, filtered: bool = False
+        self,
+        csv_folder_path: str | Path,
+        output_path: str | Path,
+        filtered: bool = False,
+        video_paths: list[str] | None = None,
     ):
         dataframe_list = []
         csv_folder_path = Path(csv_folder_path)
-        if filtered:
-            csv_paths = csv_folder_path.glob("*_filtered.csv")
-        else:
-            csv_paths = set(csv_folder_path.glob("*.csv")).difference(set(csv_folder_path.glob("*_filtered.csv")))
+        # Only DLC output CSVs (named "<video_stem>DLC_...csv"), never previously merged skellyclicker CSVs
+        csv_paths = {
+            p for p in csv_folder_path.glob("*DLC_*.csv")
+            if not p.name.startswith("skellyclicker_")
+            and p.name.endswith("_filtered.csv") == filtered
+        }
+        if video_paths is not None:
+            video_stems = {Path(v).stem for v in video_paths}
+            csv_paths = {p for p in csv_paths if p.name.split("DLC_")[0] in video_stems}
         if not csv_paths:
             raise FileNotFoundError(
                 f"No matching CSV files found in {csv_folder_path}. Please check the path."
             )
-        csv_paths = set(csv_paths).difference(set(csv_folder_path.glob(".csv")))
-        csv_paths = sorted(list(csv_paths))
+        csv_paths = sorted(csv_paths)
         for csv in csv_paths:
-            df = pd.read_csv(csv)
+            # DLC CSVs have a 3-row header: scorer / bodyparts / coords
+            df = pd.read_csv(csv, header=[0, 1, 2], index_col=0)
+            df = df.droplevel(0, axis=1)  # drop scorer level
 
             video_name = Path(csv).name.split("DLC_")[0]
 
-            bodyparts = df.iloc[0, :].unique()[1:]
-
-            column_names = ["frame"]
-            for bodypart in bodyparts:
-                column_names.extend(
-                    [f"{bodypart}_x", f"{bodypart}_y", f"{bodypart}_likelihood"]
-                )
-
-            df.columns = column_names
-
-            # remove first two rows
-            df = df.iloc[2:, :]
             # TODO: consider filtering for confidence
-
-            df = df.drop(columns=[f"{bodypart}_likelihood" for bodypart in bodyparts])
+            df = df.drop(columns="likelihood", level=1)
+            df.columns = [f"{bodypart}_{coord}" for bodypart, coord in df.columns]
+            df.index.name = "frame"
+            df = df.reset_index()
 
             df["video"] = video_name
 
