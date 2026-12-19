@@ -28,14 +28,17 @@ This is the component most likely to cause silent, dataset-wide errors, so it is
 | `pts` | presentation timestamp (stream time base) |
 | `time_s` | `pts * time_base` |
 | `is_keyframe` | whether the packet is a keyframe |
-| `keyframe_index` | frame_index of the nearest preceding keyframe (seek anchor) |
+| `seek_pts` | PTS of the nearest keyframe at or before this frame in presentation order (the seek anchor) |
+| `dhash`, `content_hash` | per-frame perceptual and exact hashes, filled in by the verification pass |
+
+`seek_pts` is a PTS, not a `frame_index`, because with an edit list the keyframe a frame needs can be a packet the edit list hides: it is decoded but never presented, so it has no `frame_index`. Packets marked discard by the demuxer (`packet.is_discard`) are left out of the frame list but still count as seek anchors.
 
 The index pass also records:
 - `frame_count` = number of frames. This is the value stored on the Video; container metadata is only a fallback.
 - `is_vfr` = the spread of PTS deltas is larger than a tolerance.
 - Warnings: a mismatch between the container `nb_frames` / OpenCV `CAP_PROP_FRAME_COUNT` and the real count; non-monotonic PTS; edit lists; rotation metadata; unusual pixel formats (10-bit, 4:2:2).
 
-During the build, sorting packets by PTS gives presentation order. A **verification decode pass** (optional, run in the background after indexing) decodes every frame, confirms the count, and stores a 64-bit perceptual hash per frame. These hashes let the exporter, importer and dataset review check frame identity cheaply ([09](09-dataset-export-and-review.md)).
+During the build, sorting packets by PTS gives presentation order. A **verification decode pass** (optional, run in the background after indexing) decodes every frame, confirms the decoder yields exactly the indexed PTS in order, and stores two 64-bit hashes per frame: a perceptual `dhash` (survives re-encoding and other decoders; coarse, so a shortlist rather than proof) and an exact `content_hash` of the RGB bytes (for comparing two decodes made with our own code). These let the exporter, importer and dataset review check frame identity cheaply ([09](09-dataset-export-and-review.md)). If the packet scan disagrees with the decoder (e.g. packets that hold several frames), the index is **rebuilt from a full decode** and the report says so.
 
 ## Exact frame decoding
 
@@ -46,10 +49,10 @@ class FrameReader:
 ```
 
 Algorithm:
-1. Look up `pts` and `keyframe_index` for the target in the index.
-2. If the reader's current decode position is in `[keyframe_index, frame_index)`, decode forward without seeking. This is the common case when stepping with `d` or playing.
-3. Otherwise `container.seek(pts_of_keyframe, backward=True, any_frame=False)`, then decode forward until `frame.pts == target_pts`.
-4. **Verify**: the decoded frame's `pts` must equal the index `pts`. If not, raise `FrameIdentityError`. Never return a "nearby" frame silently.
+1. Look up `pts` and `seek_pts` for the target in the index.
+2. If the decoder's last output PTS is in `[seek_pts, pts)` (or within 30 frames before the target), decode forward without seeking. This is the common case when stepping with `d` or playing.
+3. Otherwise `container.seek(seek_pts, backward=True, any_frame=False)`, then decode forward until `frame.pts == target_pts`.
+4. **Verify**: the decoded frame's `pts` must equal the index `pts`. If the decoder passes the target (some demuxers seek to a later keyframe than asked), retry from up to two earlier keyframes and then from the start of the stream. If the frame still can't be reached, raise `FrameIdentityError`. Never return a "nearby" frame silently.
 
 Pool: one `FrameReader` (open container + decoder state) per video, kept in an LRU of open readers (open file handles are limited). Decoding runs in a thread pool. PyAV releases the GIL during decode.
 
@@ -137,16 +140,25 @@ Built in M0. It has to pass before labeling is built on top.
 
 ```
 backend/skellyclicker/video/
-  probe.py          # container/stream metadata
-  indexer.py        # packet scan → index parquet; verification decode → per-frame hashes
-  reader.py         # FrameReader (exact seek + verify), reader pool
+  probe.py          # container/stream metadata, fingerprint
+  indexer.py        # index parquet I/O; verification pass → per-frame hashes (rebuild on mismatch)
   server.py         # encode + caches + prefetch
   proxy.py          # optional all-intra proxies
-  colors.py         # the single yuv→rgb path
-  testing/barcode.py  # synthetic video generator + barcode decoder (shared with frontend tests)
 ```
 
-`reader.py` and `colors.py` are published as a tiny dependency-light package (`skellyclicker-frames`, depends only on `av` and `numpy`) and installed into every framework worker env, so workers decode the exact same way.
+The frame-identity code itself is a tiny dependency-light package, `skellyclicker-frames` (`backend/workers/frames/`, depends only on `av` and `numpy`, Python ≥ 3.10), installed into the app and into every framework worker env, so workers decode the exact same way:
+
+```
+backend/workers/frames/skellyclicker_frames/
+  index.py          # FrameIndex + build_frame_index (packet scan or full decode): the definition of frame_index
+  reader.py         # FrameReader (exact seek + verify), ReaderPool
+  colors.py         # the single yuv→rgb path
+  hashing.py        # dhash, content_hash
+  verify.py         # verification decode pass
+  testing/barcode.py  # synthetic video generator + barcode decoder (here so worker envs can run check 5)
+```
+
+The app's `indexer.py` stores the index as parquet and runs the verification pass; `probe.py` reads container metadata and the fingerprint.
 
 ## Open questions
 

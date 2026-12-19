@@ -563,7 +563,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "av", specifier = ">=14" },
+    { name = "av", specifier = ">=17" },
     { name = "numpy", specifier = ">=2" },
     { name = "pandas", specifier = ">=2.2" },
     { name = "pyarrow", specifier = ">=17" },
@@ -582,7 +582,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "av", specifier = ">=14" },
+    { name = "av", specifier = ">=17" },
     { name = "numpy", specifier = ">=1.26" },
 ]
 

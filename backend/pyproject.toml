@@ -6,7 +6,7 @@ requires-python = ">=3.12"
 license = "AGPL-3.0-or-later"
 dependencies = [
     "skellyclicker-frames",
-    "av>=14",
+    "av>=17",
     "numpy>=2",
     "pandas>=2.2",
     "pyarrow>=17",

@@ -9,7 +9,7 @@ description = "Frame-exact video decoding shared by SkellyClicker and its model 
 requires-python = ">=3.10"
 license = "AGPL-3.0-or-later"
 dependencies = [
-    "av>=14",
+    "av>=17",
     "numpy>=1.26",
 ]
 
@@ -19,3 +19,7 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["skellyclicker_frames"]
+
+[tool.ruff]
+extend = "../../../pyproject.toml"
+target-version = "py310"  # installed into worker envs that may run Python 3.10
