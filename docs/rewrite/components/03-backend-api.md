@@ -1,0 +1,193 @@
+# 03 · Backend API
+
+[← Plan overview](../README.md)
+
+## Purpose
+
+A FastAPI application that exposes every SkellyClicker operation to the frontend (and to scripts), runs long operations as observable jobs, and streams events over one WebSocket. It owns no domain logic itself. Routers are thin and call into `core/`, `video/`, `geometry/`, `datasets/`, `jobs/` and `backends/`.
+
+## Principles
+
+- **Pydantic models are the single source of truth** for request/response shapes. The frontend's TypeScript types and client are **generated from OpenAPI**, never written by hand.
+- **Loopback only, single user.** Bind `127.0.0.1`, pick a random free port in desktop mode, and send a per-launch token header so that other local web pages can't drive the API.
+- **Everything long is a Job.** Any operation that may take more than ~1 s (indexing, export, training, batch inference, environment installs, importing) returns `202 {job_id}` right away and reports progress through events.
+- **Idempotent, resource-oriented REST.** Labels are written with `PUT` on natural keys, so retries are safe.
+- **Errors are structured**: `{"error": {"code": "frame_identity_mismatch", "message": "...", "details": {...}}}`, with stable codes the UI can map to help text.
+
+## Use of the FreeMoCap SDK server
+
+`freemocap-sdk-server` (`freemocap_sdk.server`) provides the app factory (routers + lifespan + WebSocket handler), `LogHub` for log streaming, CBOR stream encoding, and desktop readiness/shutdown handling. `sfn26` used it this way (`backend/skellyclicker_app/app.py`, `desktop_entry.py`).
+
+Plan:
+- Build the app with the SDK factory and register SkellyClicker routers.
+- Attach `LogHub` in lifespan, so backend logs (including worker stdout/stderr) reach the frontend's SDK `BottomLogPanel`.
+- Use the SDK WebSocket for the event stream if its message envelope fits the job-event schema below. Otherwise mount our own `/ws` and contribute the envelope upstream. **Check this in M0** against the current SDK `main`.
+- If the SDK server can't be used for packaging/timing reasons, the plan doesn't depend on it: plain FastAPI + uvicorn is a drop-in fallback.
+
+## Resource map
+
+Prefix `/api`. (`{pid}` is implied by the single open project. The backend has one active project at a time, and `/api/projects/open` switches it.)
+
+### Projects & settings
+| Method | Path | Purpose |
+|--------|------|---------|
+| GET | `/projects/recent` | Recents list |
+| POST | `/projects` | Create (folder, name, skeleton) |
+| POST | `/projects/open` | Open by path → triggers migrations if needed |
+| GET/PATCH | `/project` | Current project metadata & settings |
+| GET/PUT | `/project/skeleton` | Skeleton; PUT returns impact summary (frames now incomplete) |
+| POST | `/project/skeleton/import` | From legacy `tracked_points.json`, DLC `config.yaml`, SLEAP skeleton |
+| GET/PUT | `/settings/user` | User-level settings: author, keybindings, display defaults, env locations, default paths. Changing `author` while a project is open starts a new session ([01 §Storage](01-project-and-data-model.md#storage-plain-files)) |
+| GET/PATCH | `/state/user` | Remembered state: recent projects, last-used dialog folders, and per project the last group/video/frame, last run and last training config ([01](01-project-and-data-model.md#user-settings-and-remembered-state)) |
+| GET | `/session` | Current session: id, author, label, started_at |
+| PATCH | `/session` | Set the session's optional label (e.g. "corrections after model v2") |
+
+### Groups & videos
+| Method | Path | Purpose |
+|--------|------|---------|
+| POST | `/discover` | Body `{path}` → `recording | parent{candidates[]} | folder_of_videos | error` (shape from the `sfn26` handoff doc) |
+| GET/POST | `/groups` | List (with stats, filterable by tag) / create |
+| GET/PATCH | `/groups/{gid}` | Detail incl. sync + calibration status. PATCH changes tags, `include_in_datasets`, offsets or kind; changing kind to `synchronized` runs the sync check |
+| DELETE | `/groups/{gid}?data=ignore\|delete` | Remove a group, ignoring or deleting its data ([01](01-project-and-data-model.md#removing-videos)) |
+| POST | `/groups/{gid}/videos` | Add videos → starts indexing jobs. Refused for a synchronized group that fails the sync check. If a video matches one whose data was ignored, returns `needs_choice` and is called again with `previous_data=restore\|start_fresh` |
+| DELETE | `/groups/{gid}/videos/{vid}?data=ignore\|delete` | Remove a video from the group, ignoring or deleting its data |
+| GET/PATCH | `/videos/{vid}` | Metadata, index status, warnings, relink, `include_in_datasets` |
+| POST | `/videos/relink` | Bulk relink by fingerprint under a root |
+| GET | `/videos/{vid}/frames/{i}` | Frame image (see [02](02-video-and-frame-access.md#frame-transport-to-the-frontend)) |
+| GET | `/videos/{vid}/thumbnails?start&stop&step&max_dim` | Timeline strip (sprite sheet) |
+| GET | `/videos/{vid}/index` | Frame index summary (count, VFR, keyframe spacing) |
+
+### Labels
+| Method | Path | Purpose |
+|--------|------|---------|
+| GET | `/labels?video_id=&start=&stop=` | Observations + LabeledFrame status in range |
+| GET | `/labels/moment?group_id=&frame=` | All views of one synchronized moment |
+| PUT | `/labels/observations` | Upsert one or more observations (atomic op → one undo entry) |
+| DELETE | `/labels/observations` | Clear by key(s) |
+| PUT | `/labels/frames/{vid}/{i}` | Set LabeledFrame status / note |
+| POST | `/groups/{gid}/undo`, `/groups/{gid}/redo` | Undo/redo the group's last action; per group, survives restarts ([01 §Storage](01-project-and-data-model.md#storage-plain-files)) |
+| GET | `/groups/{gid}/sessions` | Sessions that edited this group, with start/end, label, author and edit count |
+| POST | `/groups/{gid}/sessions/{sid}/revert` | Revert a session's changes in this group. `{dry_run, conflicts: "skip"\|"overwrite"}`. Dry run returns clean keys and conflicts; the real run is one undoable action |
+| GET | `/labels/progress?group_id=&tag=` | Aggregates for the progress UI ([04](04-labeling-workspace.md#labeling-progress)) |
+| GET | `/labels/frames?group_id=&status=&keypoint_missing=` | Labeled-frame list with filters |
+| GET/POST | `/labels/queue` | To-label queue (sampled / suggested frames) |
+| POST | `/labels/sample` | Job: frame sampling (uniform / k-means) into the queue |
+| POST | `/imports` | Job: dry-run or apply importer ([01](01-project-and-data-model.md#importers)) |
+
+### Calibration & geometry ([05](05-calibration-and-multiview-geometry.md))
+| Method | Path | Purpose |
+|--------|------|---------|
+| POST | `/groups/{gid}/calibration` | Import TOML (FreeMoCap / anipose) |
+| GET | `/groups/{gid}/calibration` | Cameras (intrinsics, distortion, extrinsics), match state |
+| POST | `/groups/{gid}/calibration/match` | Set or auto-test camera↔video assignment |
+| GET | `/groups/{gid}/geometry/moment?frame=` | Server-side triangulation + reprojection errors for QA |
+
+### Datasets ([09](09-dataset-export-and-review.md))
+| Method | Path | Purpose |
+|--------|------|---------|
+| POST | `/datasets/preview` | Selection → counts, split preview, warnings (no writes) |
+| POST | `/datasets` | Create snapshot (job) |
+| GET | `/datasets`, `/datasets/{sid}` | List / manifest |
+| POST | `/datasets/{sid}/exports` | Export for backend X (job) |
+| GET | `/datasets/{sid}/exports/{backend}/review?offset&limit` | Read-back items for the review viewer |
+| GET | `/datasets/{sid}/exports/{backend}/checks` | Automated check report |
+| GET | `/datasets/{sid}/exports/{backend}/images/{item}` | The exported image file itself |
+
+### Models, training, inference ([06](06-model-backends.md), [07](07-training-and-monitoring.md), [08](08-inference.md))
+| Method | Path | Purpose |
+|--------|------|---------|
+| GET | `/backends` | Installed backends, versions, capabilities, env health |
+| POST | `/backends/{name}/install` | Job: create/repair worker env |
+| GET | `/backends/{name}/config-schema` | JSON Schema of training params (drives the settings form) |
+| GET/POST/PUT/DELETE | `/configs/training`, `/configs/inference` | Saved TOML configs in `configs/` ([07](07-training-and-monitoring.md#training-config-files)). Read and write as parsed values, validated against the backend schema; the file on disk stays TOML |
+| POST | `/runs` | Start training (snapshot + backend + config) → job |
+| GET | `/runs`, `/runs/{rid}` | Run detail, config, status |
+| GET | `/runs/{rid}/metrics` | Full metric history (for reload; live via WS) |
+| GET | `/runs/{rid}/checkpoints` | Checkpoints + eval summaries |
+| POST | `/runs/{rid}/evaluate` | Job: evaluate a checkpoint on the held-out split |
+| GET/POST | `/models` | Registered models (run + checkpoint) |
+| POST | `/inference/sessions` | Start an on-the-fly session (model → worker loads it) |
+| POST | `/inference/sessions/{sid}/predict` | `{video_id, frames[]}` → predictions (also cached) |
+| DELETE | `/inference/sessions/{sid}` | Unload |
+| POST | `/inference/batch` | Job: predict over videos/groups → PredictionSets |
+| GET | `/predictions?video_id=&model_id=&start=&stop=` | Prediction slices for overlay |
+| POST | `/predictions/accept` | Copy predictions to observations (frame / range / keypoints) |
+
+### Jobs
+| Method | Path | Purpose |
+|--------|------|---------|
+| GET | `/jobs?state=` | List |
+| GET | `/jobs/{jid}` | Snapshot (state, progress, last events) |
+| POST | `/jobs/{jid}/cancel` | Cooperative cancel → SIGTERM → SIGKILL after grace period |
+| GET | `/jobs/{jid}/log` | Full log file |
+
+## Jobs and events
+
+```python
+class Job(BaseModel):
+    job_id: str
+    kind: Literal["index", "verify", "import", "sample", "export", "train", "evaluate",
+                  "predict_batch", "env_install", "proxy"]
+    state: Literal["queued", "running", "succeeded", "failed", "cancelled"]
+    progress: float | None        # 0..1, None = indeterminate
+    message: str
+    created_at, started_at, finished_at
+    params: dict
+    result: dict | None
+    error: ErrorInfo | None       # includes worker traceback (pattern from sfn26 worker_failure.py)
+```
+
+- Jobs are persisted as `jobs/<job_id>.json` in the project so they show after a restart. A job left `running` at startup becomes `failed (backend restarted)`. Training jobs whose worker is still alive are re-attached through the worker PID + run dir lock.
+- **Scheduler:** one queue per resource class. `gpu` runs one at a time by default (training, batch inference; an on-the-fly session holds a shared lease). `cpu` gets N workers (indexing, export). `io` handles installs. The GPU lease lets on-the-fly inference run during training if VRAM allows, which is configurable.
+
+**Event envelope (WebSocket `/ws`, JSON; binary CBOR only for bulk payloads):**
+
+```json
+{ "type": "job.progress", "job_id": "…", "ts": "…", "data": { "progress": 0.42, "message": "epoch 21/50" } }
+```
+
+| type | data |
+|------|------|
+| `job.state` | `{state, error?}` |
+| `job.progress` | `{progress, message}` |
+| `job.log` | `{level, text, source: "backend"\|"worker"}` |
+| `job.metric` | `{run_id, step, epoch, name, split, value}` ([07](07-training-and-monitoring.md#metric-normalization)) |
+| `job.warning` | `{code, severity, message, suggestion}` ([07](07-training-and-monitoring.md#health-rules)) |
+| `job.artifact` | `{kind: "checkpoint"\|"export"\|"prediction_set", ref}` |
+| `labels.changed` | `{video_id, frame_index, keys[]}`: keeps multiple tabs in sync |
+| `video.indexed` | `{video_id, status}` |
+
+Clients subscribe with `{"op": "subscribe", "topics": ["jobs", "labels:<group_id>", "run:<run_id>"]}`. Missed events after a reconnect are recovered from the REST snapshot endpoints, never by replaying the WS.
+
+## Typed client generation
+
+- `backend/scripts/export_openapi.py` writes `openapi.json` from the app without starting a server.
+- The frontend generates `src/api/schema.d.ts` with `openapi-typescript` and calls the API via `openapi-fetch`, or RTK Query codegen if we pick RTK Query (see [10](10-frontend-shell-and-design-system.md#stack)).
+- A CI check fails when the committed generated types don't match the backend.
+
+## Module layout
+
+```
+backend/skellyclicker/
+  app.py              # factory (SDK server), lifespan, router registration
+  api/
+    deps.py           # current project, auth token, label store
+    errors.py         # error codes + handlers
+    projects.py groups.py videos.py frames.py labels.py calibration.py
+    datasets.py backends.py runs.py inference.py jobs.py settings.py ws.py
+  jobs/
+    runner.py         # scheduler, resource leases, persistence
+    events.py         # event bus (in-process pub/sub → ws)
+```
+
+## Testing
+
+- `httpx.AsyncClient` + `TestClient` route tests against a temp project with barcode videos.
+- Contract test: generated TS types compile against a set of frontend call sites (run `tsc` in CI).
+- Job lifecycle tests: cancel during each state, backend restart with jobs in flight, worker crash → `failed` with traceback.
+- WebSocket: subscribe/unsubscribe, reconnect, no event loss for metric streams (sequence numbers per run).
+
+## Open questions
+
+- Should several projects be open at once (multiple tabs, different projects)? This plan says no: one project per backend, which keeps state simpler.
+- Should the API be usable headless from notebooks (an auth token printed at startup, a documented Python client)? It would be cheap to support and useful for lab scripts. This plan suggests yes, as a later item.
