@@ -1,38 +1,30 @@
 # skellyclicker
 
-For labelling and training data through DeepLabCut.
+Label keypoints in videos and train pose-estimation models.
 
 [![DOI](https://zenodo.org/badge/955944295.svg)](https://doi.org/10.5281/zenodo.19389888)
 
-## Installation
+> **Rewrite in progress.** SkellyClicker is being rebuilt as a FastAPI backend + React frontend that supports
+> several model frameworks (DeepLabCut, SLEAP, Lightning Pose, YOLO). The plan is in
+> [`docs/rewrite/`](docs/rewrite/README.md).
+>
+> **The current, working app is in [`legacy/`](legacy/README.md).** Follow the instructions there to install and run it.
 
-1. Clone the repository
+## Development (rewrite)
 
-2. Change the directory to the cloned repository
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.12+. Generating the test videos needs `ffmpeg` on `PATH`.
 
-    - `cd skellyclicker`
+```bash
+uv sync            # installs the backend and the shared frame-access package
+uv run pytest      # runs the test suite
+```
 
-3. Create a new conda environment from the environment yaml
+Layout:
 
-    - `conda env create -f skellyclicker_env.yaml`
-
-## How To Use
-
-1. Activate the environment.
-
-2. Open the GUI.
-    - `python skellyclicker/__main__.py`
-
-3. Start a new session or load an existing one.
-    - When loading a session, look for the `.json` file you saved on a previous session.
-
-4. Label the videos by clicking `load videos` on the first iteration, or `open videos` on subsequent iterations
-    - Make sure you save the videos after labelling
-    
-5. Create a DeepLabCut project or load an existing project if you haven't yet
-
-6. Train the model with the `Train Network` button
-
-7. Click `Analyze Videos` to run the model on videos. If you run the model on the training videos, this will allow you to see the models output in the next round of labelling. 
-
-8. Repeat steps 4-7 until the model performs sufficiently well.
+```
+backend/skellyclicker/          the app backend (data model, video, API, ...)
+backend/workers/frames/         skellyclicker-frames: the one frame-decoding path, shared with model workers
+backend/tests/                  tests
+docs/rewrite/                   the rewrite plan
+legacy/                         the original Tkinter + DeepLabCut app (own environment)
+```
