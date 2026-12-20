@@ -57,7 +57,7 @@ The current app (Tkinter control panel + OpenCV labeling window + DeepLabCut-onl
          ▼                                                   ▼
 ┌────────────────────────────── Backend (FastAPI, Python 3.12) ─────────────────────────────┐
 │  api/        routers (projects, groups, videos, frames, labels, calibration, datasets,     │
-│              models, jobs, inference, settings) + /ws event hub                            │
+│              models, jobs, inference, settings) + SDK WS event hub                         │
 │  core/       Project, Skeleton, VideoGroup, Video, Labels (CSV file store)                 │
 │  video/      frame indexer, frame server, decode cache   ◄── the frame/pixel contract      │
 │  geometry/   calibration I/O, undistort, triangulate, epipolar (reference implementation)  │

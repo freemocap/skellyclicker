@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "project_id": "2026189d-7972-4b38-ad5a-170b587d47d4",
+  "name": "sc_test1",
+  "created_at": "2026-12-20T01:48:40.283997Z",
+  "skeleton": {
+    "keypoints": [
+      {
+        "keypoint_id": "kp_nose",
+        "name": "nose",
+        "color": null,
+        "order": 0,
+        "archived": false
+      }
+    ],
+    "edges": [],
+    "symmetry_pairs": [],
+    "bbox_classes": []
+  },
+  "video_root_hints": [],
+  "settings": {
+    "default_backend": "deeplabcut",
+    "require_author": false
+  }
+}

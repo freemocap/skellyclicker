@@ -1,0 +1,1028 @@
+import { baseApi as api } from "./base";
+export const addTagTypes = [
+  "projects",
+  "settings",
+  "groups",
+  "videos",
+  "labels",
+  "jobs",
+  "fs",
+  "meta",
+] as const;
+const injectedRtkApi = api
+  .enhanceEndpoints({
+    addTagTypes,
+  })
+  .injectEndpoints({
+    endpoints: (build) => ({
+      recentProjects: build.query<
+        RecentProjectsApiResponse,
+        RecentProjectsApiArg
+      >({
+        query: () => ({ url: `/api/projects/recent` }),
+        providesTags: ["projects"],
+      }),
+      createProject: build.mutation<
+        CreateProjectApiResponse,
+        CreateProjectApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/projects`,
+          method: "POST",
+          body: queryArg.createProjectRequest,
+        }),
+        invalidatesTags: ["projects"],
+      }),
+      openProject: build.mutation<OpenProjectApiResponse, OpenProjectApiArg>({
+        query: (queryArg) => ({
+          url: `/api/projects/open`,
+          method: "POST",
+          body: queryArg.openProjectRequest,
+        }),
+        invalidatesTags: ["projects"],
+      }),
+      closeProject: build.mutation<CloseProjectApiResponse, CloseProjectApiArg>(
+        {
+          query: () => ({ url: `/api/projects/close`, method: "POST" }),
+          invalidatesTags: ["projects"],
+        },
+      ),
+      getProject: build.query<GetProjectApiResponse, GetProjectApiArg>({
+        query: () => ({ url: `/api/project` }),
+        providesTags: ["projects"],
+      }),
+      patchProject: build.mutation<PatchProjectApiResponse, PatchProjectApiArg>(
+        {
+          query: (queryArg) => ({
+            url: `/api/project`,
+            method: "PATCH",
+            body: queryArg.patchProjectRequest,
+          }),
+          invalidatesTags: ["projects"],
+        },
+      ),
+      getSkeleton: build.query<GetSkeletonApiResponse, GetSkeletonApiArg>({
+        query: () => ({ url: `/api/project/skeleton` }),
+        providesTags: ["projects"],
+      }),
+      putSkeleton: build.mutation<PutSkeletonApiResponse, PutSkeletonApiArg>({
+        query: (queryArg) => ({
+          url: `/api/project/skeleton`,
+          method: "PUT",
+          body: queryArg.skeleton,
+        }),
+        invalidatesTags: ["projects"],
+      }),
+      getUserSettings: build.query<
+        GetUserSettingsApiResponse,
+        GetUserSettingsApiArg
+      >({
+        query: () => ({ url: `/api/settings/user` }),
+        providesTags: ["settings"],
+      }),
+      putUserSettings: build.mutation<
+        PutUserSettingsApiResponse,
+        PutUserSettingsApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/settings/user`,
+          method: "PUT",
+          body: queryArg.userSettings,
+        }),
+        invalidatesTags: ["settings"],
+      }),
+      getUserState: build.query<GetUserStateApiResponse, GetUserStateApiArg>({
+        query: () => ({ url: `/api/state/user` }),
+        providesTags: ["settings"],
+      }),
+      patchUserState: build.mutation<
+        PatchUserStateApiResponse,
+        PatchUserStateApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/state/user`,
+          method: "PATCH",
+          body: queryArg.body,
+        }),
+        invalidatesTags: ["settings"],
+      }),
+      getSession: build.query<GetSessionApiResponse, GetSessionApiArg>({
+        query: () => ({ url: `/api/session` }),
+        providesTags: ["settings"],
+      }),
+      patchSession: build.mutation<PatchSessionApiResponse, PatchSessionApiArg>(
+        {
+          query: (queryArg) => ({
+            url: `/api/session`,
+            method: "PATCH",
+            body: queryArg.sessionPatch,
+          }),
+          invalidatesTags: ["settings"],
+        },
+      ),
+      listGroups: build.query<ListGroupsApiResponse, ListGroupsApiArg>({
+        query: (queryArg) => ({
+          url: `/api/groups`,
+          params: {
+            tag: queryArg.tag,
+            include_removed: queryArg.includeRemoved,
+          },
+        }),
+        providesTags: ["groups"],
+      }),
+      createGroup: build.mutation<CreateGroupApiResponse, CreateGroupApiArg>({
+        query: (queryArg) => ({
+          url: `/api/groups`,
+          method: "POST",
+          body: queryArg.createGroupRequest,
+        }),
+        invalidatesTags: ["groups"],
+      }),
+      getGroup: build.query<GetGroupApiResponse, GetGroupApiArg>({
+        query: (queryArg) => ({ url: `/api/groups/${queryArg.groupId}` }),
+        providesTags: ["groups"],
+      }),
+      patchGroup: build.mutation<PatchGroupApiResponse, PatchGroupApiArg>({
+        query: (queryArg) => ({
+          url: `/api/groups/${queryArg.groupId}`,
+          method: "PATCH",
+          body: queryArg.patchGroupRequest,
+        }),
+        invalidatesTags: ["groups"],
+      }),
+      deleteGroup: build.mutation<DeleteGroupApiResponse, DeleteGroupApiArg>({
+        query: (queryArg) => ({
+          url: `/api/groups/${queryArg.groupId}`,
+          method: "DELETE",
+          params: {
+            data: queryArg.data,
+          },
+        }),
+        invalidatesTags: ["groups"],
+      }),
+      addVideos: build.mutation<AddVideosApiResponse, AddVideosApiArg>({
+        query: (queryArg) => ({
+          url: `/api/groups/${queryArg.groupId}/videos`,
+          method: "POST",
+          body: queryArg.addVideosRequest,
+        }),
+        invalidatesTags: ["groups"],
+      }),
+      removeVideo: build.mutation<RemoveVideoApiResponse, RemoveVideoApiArg>({
+        query: (queryArg) => ({
+          url: `/api/groups/${queryArg.groupId}/videos/${queryArg.videoId}`,
+          method: "DELETE",
+          params: {
+            data: queryArg.data,
+          },
+        }),
+        invalidatesTags: ["groups"],
+      }),
+      getVideo: build.query<GetVideoApiResponse, GetVideoApiArg>({
+        query: (queryArg) => ({ url: `/api/videos/${queryArg.videoId}` }),
+        providesTags: ["videos"],
+      }),
+      patchVideo: build.mutation<PatchVideoApiResponse, PatchVideoApiArg>({
+        query: (queryArg) => ({
+          url: `/api/videos/${queryArg.videoId}`,
+          method: "PATCH",
+          body: queryArg.patchVideoRequest,
+        }),
+        invalidatesTags: ["videos"],
+      }),
+      getIndex: build.query<GetIndexApiResponse, GetIndexApiArg>({
+        query: (queryArg) => ({ url: `/api/videos/${queryArg.videoId}/index` }),
+        providesTags: ["videos"],
+      }),
+      getLabels: build.query<GetLabelsApiResponse, GetLabelsApiArg>({
+        query: (queryArg) => ({
+          url: `/api/labels`,
+          params: {
+            video_id: queryArg.videoId,
+            start: queryArg.start,
+            stop: queryArg.stop,
+          },
+        }),
+        providesTags: ["labels"],
+      }),
+      getMoment: build.query<GetMomentApiResponse, GetMomentApiArg>({
+        query: (queryArg) => ({
+          url: `/api/labels/moment`,
+          params: {
+            group_id: queryArg.groupId,
+            frame: queryArg.frame,
+          },
+        }),
+        providesTags: ["labels"],
+      }),
+      putObservations: build.mutation<
+        PutObservationsApiResponse,
+        PutObservationsApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/labels/observations`,
+          method: "PUT",
+          body: queryArg.putObservationsRequest,
+        }),
+        invalidatesTags: ["labels"],
+      }),
+      clearObservations: build.mutation<
+        ClearObservationsApiResponse,
+        ClearObservationsApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/labels/observations`,
+          method: "DELETE",
+          body: queryArg.clearObservationsRequest,
+        }),
+        invalidatesTags: ["labels"],
+      }),
+      putFrameStatus: build.mutation<
+        PutFrameStatusApiResponse,
+        PutFrameStatusApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/labels/frames/${queryArg.videoId}/${queryArg.frameIndex}`,
+          method: "PUT",
+          body: queryArg.frameStatusRequest,
+        }),
+        invalidatesTags: ["labels"],
+      }),
+      listFrames: build.query<ListFramesApiResponse, ListFramesApiArg>({
+        query: (queryArg) => ({
+          url: `/api/labels/frames`,
+          params: {
+            group_id: queryArg.groupId,
+            status: queryArg.status,
+            keypoint_missing: queryArg.keypointMissing,
+          },
+        }),
+        providesTags: ["labels"],
+      }),
+      getProgress: build.query<GetProgressApiResponse, GetProgressApiArg>({
+        query: (queryArg) => ({
+          url: `/api/labels/progress`,
+          params: {
+            group_id: queryArg.groupId,
+          },
+        }),
+        providesTags: ["labels"],
+      }),
+      getQueue: build.query<GetQueueApiResponse, GetQueueApiArg>({
+        query: (queryArg) => ({
+          url: `/api/labels/queue`,
+          params: {
+            group_id: queryArg.groupId,
+          },
+        }),
+        providesTags: ["labels"],
+      }),
+      updateQueue: build.mutation<UpdateQueueApiResponse, UpdateQueueApiArg>({
+        query: (queryArg) => ({
+          url: `/api/labels/queue`,
+          method: "POST",
+          body: queryArg.queueUpdate,
+          params: {
+            group_id: queryArg.groupId,
+          },
+        }),
+        invalidatesTags: ["labels"],
+      }),
+      undo: build.mutation<UndoApiResponse, UndoApiArg>({
+        query: (queryArg) => ({
+          url: `/api/groups/${queryArg.groupId}/undo`,
+          method: "POST",
+          params: {
+            confirm: queryArg.confirm,
+          },
+        }),
+        invalidatesTags: ["labels"],
+      }),
+      redo: build.mutation<RedoApiResponse, RedoApiArg>({
+        query: (queryArg) => ({
+          url: `/api/groups/${queryArg.groupId}/redo`,
+          method: "POST",
+        }),
+        invalidatesTags: ["labels"],
+      }),
+      groupSessions: build.query<GroupSessionsApiResponse, GroupSessionsApiArg>(
+        {
+          query: (queryArg) => ({
+            url: `/api/groups/${queryArg.groupId}/sessions`,
+          }),
+          providesTags: ["labels"],
+        },
+      ),
+      revertSession: build.mutation<
+        RevertSessionApiResponse,
+        RevertSessionApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/groups/${queryArg.groupId}/sessions/${queryArg.sessionId}/revert`,
+          method: "POST",
+          body: queryArg.revertRequest,
+        }),
+        invalidatesTags: ["labels"],
+      }),
+      listJobs: build.query<ListJobsApiResponse, ListJobsApiArg>({
+        query: (queryArg) => ({
+          url: `/api/jobs`,
+          params: {
+            state_filter: queryArg.stateFilter,
+          },
+        }),
+        providesTags: ["jobs"],
+      }),
+      getJob: build.query<GetJobApiResponse, GetJobApiArg>({
+        query: (queryArg) => ({ url: `/api/jobs/${queryArg.jobId}` }),
+        providesTags: ["jobs"],
+      }),
+      cancelJob: build.mutation<CancelJobApiResponse, CancelJobApiArg>({
+        query: (queryArg) => ({
+          url: `/api/jobs/${queryArg.jobId}/cancel`,
+          method: "POST",
+        }),
+        invalidatesTags: ["jobs"],
+      }),
+      jobLog: build.query<JobLogApiResponse, JobLogApiArg>({
+        query: (queryArg) => ({ url: `/api/jobs/${queryArg.jobId}/log` }),
+        providesTags: ["jobs"],
+      }),
+      browse: build.query<BrowseApiResponse, BrowseApiArg>({
+        query: (queryArg) => ({
+          url: `/api/fs/browse`,
+          params: {
+            path: queryArg.path,
+            show: queryArg.show,
+            hidden: queryArg.hidden,
+          },
+        }),
+        providesTags: ["fs"],
+      }),
+      health: build.query<HealthApiResponse, HealthApiArg>({
+        query: () => ({ url: `/api/health` }),
+        providesTags: ["meta"],
+      }),
+    }),
+    overrideExisting: false,
+  });
+export { injectedRtkApi as api };
+export type RecentProjectsApiResponse =
+  /** status 200 Successful Response */ RecentProject[];
+export type RecentProjectsApiArg = void;
+export type CreateProjectApiResponse =
+  /** status 201 Successful Response */ ProjectInfo;
+export type CreateProjectApiArg = {
+  createProjectRequest: CreateProjectRequest;
+};
+export type OpenProjectApiResponse =
+  /** status 200 Successful Response */ ProjectInfo;
+export type OpenProjectApiArg = {
+  openProjectRequest: OpenProjectRequest;
+};
+export type CloseProjectApiResponse = unknown;
+export type CloseProjectApiArg = void;
+export type GetProjectApiResponse =
+  /** status 200 Successful Response */ ProjectInfo;
+export type GetProjectApiArg = void;
+export type PatchProjectApiResponse =
+  /** status 200 Successful Response */ ProjectInfo;
+export type PatchProjectApiArg = {
+  patchProjectRequest: PatchProjectRequest;
+};
+export type GetSkeletonApiResponse =
+  /** status 200 Successful Response */ Skeleton;
+export type GetSkeletonApiArg = void;
+export type PutSkeletonApiResponse =
+  /** status 200 Successful Response */ SkeletonUpdate;
+export type PutSkeletonApiArg = {
+  skeleton: Skeleton;
+};
+export type GetUserSettingsApiResponse =
+  /** status 200 Successful Response */ UserSettings;
+export type GetUserSettingsApiArg = void;
+export type PutUserSettingsApiResponse =
+  /** status 200 Successful Response */ UserSettings;
+export type PutUserSettingsApiArg = {
+  userSettings: UserSettings;
+};
+export type GetUserStateApiResponse =
+  /** status 200 Successful Response */ UserState;
+export type GetUserStateApiArg = void;
+export type PatchUserStateApiResponse =
+  /** status 200 Successful Response */ UserState;
+export type PatchUserStateApiArg = {
+  body: {
+    [key: string]: any;
+  };
+};
+export type GetSessionApiResponse =
+  /** status 200 Successful Response */ SessionRecord;
+export type GetSessionApiArg = void;
+export type PatchSessionApiResponse =
+  /** status 200 Successful Response */ SessionRecord;
+export type PatchSessionApiArg = {
+  sessionPatch: SessionPatch;
+};
+export type ListGroupsApiResponse =
+  /** status 200 Successful Response */ GroupSummary[];
+export type ListGroupsApiArg = {
+  tag?: string[];
+  includeRemoved?: boolean;
+};
+export type CreateGroupApiResponse =
+  /** status 201 Successful Response */ GroupSummary;
+export type CreateGroupApiArg = {
+  createGroupRequest: CreateGroupRequest;
+};
+export type GetGroupApiResponse =
+  /** status 200 Successful Response */ GroupSummary;
+export type GetGroupApiArg = {
+  groupId: string;
+};
+export type PatchGroupApiResponse =
+  /** status 200 Successful Response */ GroupSummary;
+export type PatchGroupApiArg = {
+  groupId: string;
+  patchGroupRequest: PatchGroupRequest;
+};
+export type DeleteGroupApiResponse = unknown;
+export type DeleteGroupApiArg = {
+  groupId: string;
+  data?: "ignore" | "delete";
+};
+export type AddVideosApiResponse =
+  /** status 202 Successful Response */ AddVideosResponse;
+export type AddVideosApiArg = {
+  groupId: string;
+  addVideosRequest: AddVideosRequest;
+};
+export type RemoveVideoApiResponse = unknown;
+export type RemoveVideoApiArg = {
+  groupId: string;
+  videoId: string;
+  data?: "ignore" | "delete";
+};
+export type GetVideoApiResponse = /** status 200 Successful Response */ Video;
+export type GetVideoApiArg = {
+  videoId: string;
+};
+export type PatchVideoApiResponse = /** status 200 Successful Response */ Video;
+export type PatchVideoApiArg = {
+  videoId: string;
+  patchVideoRequest: PatchVideoRequest;
+};
+export type GetIndexApiResponse =
+  /** status 200 Successful Response */ IndexSummary;
+export type GetIndexApiArg = {
+  videoId: string;
+};
+export type GetLabelsApiResponse =
+  /** status 200 Successful Response */ LabelsResponse;
+export type GetLabelsApiArg = {
+  videoId: string;
+  start?: number;
+  stop?: number | null;
+};
+export type GetMomentApiResponse =
+  /** status 200 Successful Response */ MomentResponse;
+export type GetMomentApiArg = {
+  groupId: string;
+  frame: number;
+};
+export type PutObservationsApiResponse =
+  /** status 200 Successful Response */ ActionResponse;
+export type PutObservationsApiArg = {
+  putObservationsRequest: PutObservationsRequest;
+};
+export type ClearObservationsApiResponse =
+  /** status 200 Successful Response */ ActionResponse;
+export type ClearObservationsApiArg = {
+  clearObservationsRequest: ClearObservationsRequest;
+};
+export type PutFrameStatusApiResponse =
+  /** status 200 Successful Response */ ActionResponse;
+export type PutFrameStatusApiArg = {
+  videoId: string;
+  frameIndex: number;
+  frameStatusRequest: FrameStatusRequest;
+};
+export type ListFramesApiResponse =
+  /** status 200 Successful Response */ LabeledFrame[];
+export type ListFramesApiArg = {
+  groupId: string;
+  status?: ("in_progress" | "complete" | "skipped" | "flagged")[];
+  keypointMissing?: string | null;
+};
+export type GetProgressApiResponse =
+  /** status 200 Successful Response */ VideoProgress[];
+export type GetProgressApiArg = {
+  groupId: string;
+};
+export type GetQueueApiResponse =
+  /** status 200 Successful Response */ QueueEntry[];
+export type GetQueueApiArg = {
+  groupId: string;
+};
+export type UpdateQueueApiResponse =
+  /** status 200 Successful Response */ ActionResponse;
+export type UpdateQueueApiArg = {
+  groupId: string;
+  queueUpdate: QueueUpdate;
+};
+export type UndoApiResponse =
+  /** status 200 Successful Response */ ActionResponse;
+export type UndoApiArg = {
+  groupId: string;
+  confirm?: boolean;
+};
+export type RedoApiResponse =
+  /** status 200 Successful Response */ ActionResponse;
+export type RedoApiArg = {
+  groupId: string;
+};
+export type GroupSessionsApiResponse =
+  /** status 200 Successful Response */ SessionSummary[];
+export type GroupSessionsApiArg = {
+  groupId: string;
+};
+export type RevertSessionApiResponse =
+  /** status 200 Successful Response */ RevertReport;
+export type RevertSessionApiArg = {
+  groupId: string;
+  sessionId: string;
+  revertRequest: RevertRequest;
+};
+export type ListJobsApiResponse = /** status 200 Successful Response */ Job[];
+export type ListJobsApiArg = {
+  stateFilter?:
+    ("queued" | "running" | "succeeded" | "failed" | "cancelled") | null;
+};
+export type GetJobApiResponse = /** status 200 Successful Response */ Job;
+export type GetJobApiArg = {
+  jobId: string;
+};
+export type CancelJobApiResponse = /** status 200 Successful Response */ Job;
+export type CancelJobApiArg = {
+  jobId: string;
+};
+export type JobLogApiResponse = unknown;
+export type JobLogApiArg = {
+  jobId: string;
+};
+export type BrowseApiResponse = /** status 200 Successful Response */ FsListing;
+export type BrowseApiArg = {
+  path?: string | null;
+  show?: "folders" | "videos" | "all";
+  hidden?: boolean;
+};
+export type HealthApiResponse = /** status 200 Successful Response */ Health;
+export type HealthApiArg = void;
+export type RecentProject = {
+  path: string;
+  exists: boolean;
+};
+export type ErrorBody = {
+  code: string;
+  message: string;
+  details?: {
+    [key: string]: any;
+  };
+};
+export type ErrorResponse = {
+  error: ErrorBody;
+};
+export type Keypoint = {
+  keypoint_id: string;
+  name: string;
+  color?: string | null;
+  order: number;
+  archived?: boolean;
+};
+export type Skeleton = {
+  keypoints?: Keypoint[];
+  edges?: [string, string][];
+  symmetry_pairs?: [string, string][];
+  bbox_classes?: string[];
+};
+export type ProjectSettings = {
+  default_backend?: string;
+  require_author?: boolean;
+};
+export type SessionRecord = {
+  session_id: string;
+  started_at: string;
+  ended_at?: string | null;
+  label?: string;
+  author?: string | null;
+  app_version: string;
+};
+export type ProjectInfo = {
+  path: string;
+  project_id: string;
+  name: string;
+  created_at: string;
+  schema_version: number;
+  skeleton: Skeleton;
+  settings: ProjectSettings;
+  video_root_hints: string[];
+  session: SessionRecord | null;
+};
+export type CreateProjectRequest = {
+  path: string;
+  name: string;
+  skeleton?: Skeleton | null;
+  keypoint_names?: string[] | null;
+  settings?: ProjectSettings | null;
+};
+export type OpenProjectRequest = {
+  path: string;
+  session_label?: string;
+};
+export type PatchProjectRequest = {
+  name?: string | null;
+  settings?: ProjectSettings | null;
+  video_root_hints?: string[] | null;
+};
+export type SkeletonUpdate = {
+  skeleton: Skeleton;
+  stale_complete_frames: number;
+};
+export type DefaultPaths = {
+  projects_root?: string | null;
+  recordings_root?: string | null;
+  exports_root?: string | null;
+  start_in_last_used?: boolean;
+};
+export type UserSettings = {
+  author?: string | null;
+  keybindings?: {
+    [key: string]: string;
+  };
+  display?: {
+    [key: string]: any;
+  };
+  environments?: {
+    [key: string]: string;
+  };
+  default_paths?: DefaultPaths;
+};
+export type ProjectPosition = {
+  last_group_id?: string | null;
+  last_video_id?: string | null;
+  last_frame_index?: number | null;
+  last_run_id?: string | null;
+  last_training_config?: string | null;
+};
+export type UserState = {
+  recent_projects?: string[];
+  last_dirs?: {
+    [key: string]: string;
+  };
+  projects?: {
+    [key: string]: ProjectPosition;
+  };
+};
+export type SessionPatch = {
+  label: string;
+};
+export type SyncInfo = {
+  method?: "frame_index" | "offsets" | "timestamps";
+  offsets?: {
+    [key: string]: number;
+  };
+  timestamps_path?: string | null;
+};
+export type VideoGroup = {
+  group_id?: string;
+  name: string;
+  kind: "single" | "synchronized" | "unsynchronized";
+  video_ids?: string[];
+  tags?: string[];
+  include_in_datasets?: boolean;
+  notes?: string;
+  calibration_id?: string | null;
+  sync?: SyncInfo | null;
+  allow_length_mismatch?: boolean;
+  removed_at?: string | null;
+};
+export type Video = {
+  video_id?: string;
+  group_id: string;
+  camera_id?: string | null;
+  path: string;
+  fingerprint: string;
+  width: number;
+  height: number;
+  frame_count: number;
+  fps_nominal: number | null;
+  is_vfr?: boolean;
+  codec: string;
+  rotation?: number;
+  index_status?: "pending" | "indexing" | "ready" | "error";
+  index_warnings?: string[];
+  removed_at?: string | null;
+  include_in_datasets?: boolean;
+};
+export type GroupSummary = {
+  group: VideoGroup;
+  videos: Video[];
+  removed_videos: Video[];
+  problems: string[];
+  shared_frame_range: [number, number] | null;
+  labeled_frames: number;
+  complete_frames: number;
+};
+export type CreateGroupRequest = {
+  name?: string | null;
+  kind: "single" | "synchronized" | "unsynchronized";
+  tags?: string[];
+  sync?: SyncInfo | null;
+  allow_length_mismatch?: boolean;
+};
+export type PatchGroupRequest = {
+  name?: string | null;
+  tags?: string[] | null;
+  notes?: string | null;
+  include_in_datasets?: boolean | null;
+  kind?: ("single" | "synchronized" | "unsynchronized") | null;
+  sync?: SyncInfo | null;
+  allow_length_mismatch?: boolean | null;
+};
+export type ErrorInfo = {
+  code: string;
+  message: string;
+  details?: {
+    [key: string]: any;
+  };
+  traceback?: string | null;
+};
+export type Job = {
+  job_id: string;
+  kind:
+    | "index"
+    | "verify"
+    | "import"
+    | "sample"
+    | "export"
+    | "train"
+    | "evaluate"
+    | "predict_batch"
+    | "env_install"
+    | "proxy";
+  state?: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+  progress?: number | null;
+  message?: string;
+  created_at: string;
+  started_at?: string | null;
+  finished_at?: string | null;
+  params?: {
+    [key: string]: any;
+  };
+  result?: {
+    [key: string]: any;
+  } | null;
+  error?: ErrorInfo | null;
+};
+export type AddVideosResponse = {
+  job: Job;
+  videos: Video[];
+};
+export type AddVideosRequest = {
+  paths: string[];
+  camera_ids?: (string | null)[] | null;
+  previous_data?: "ask" | "restore" | "start_fresh";
+};
+export type PatchVideoRequest = {
+  include_in_datasets?: boolean | null;
+  camera_id?: string | null;
+};
+export type IndexSummary = {
+  frame_count: number;
+  is_vfr: boolean;
+  keyframes: number;
+  mean_keyframe_spacing: number | null;
+  method: string;
+  verified: boolean;
+  time_base: string;
+  duration_s: number;
+  index_version: string;
+  warnings: string[];
+};
+export type Observation = {
+  video_id: string;
+  frame_index: number;
+  keypoint_id: string;
+  x: number | null;
+  y: number | null;
+  visibility: "visible" | "occluded" | "absent";
+  origin?: "human" | "accepted_prediction" | "accepted_projection" | "imported";
+  source_ref?: string | null;
+  updated_at?: string | null;
+};
+export type LabeledFrame = {
+  video_id: string;
+  frame_index: number;
+  status: "in_progress" | "complete" | "skipped" | "flagged";
+  complete_policy_hash?: string | null;
+  note?: string;
+  updated_at?: string | null;
+};
+export type LabelsResponse = {
+  observations: Observation[];
+  frames: LabeledFrame[];
+};
+export type MomentView = {
+  video_id: string;
+  camera_id: string | null;
+  frame_index: number;
+  observations: Observation[];
+  frame: LabeledFrame | null;
+};
+export type MomentResponse = {
+  group_id: string;
+  shared_frame: number;
+  views: MomentView[];
+};
+export type ActionResponse = {
+  action_id: string | null;
+  action: string | null;
+  lines: number;
+  changed: {
+    [key: string]: any;
+  }[];
+};
+export type ObservationIn = {
+  video_id: string;
+  frame_index: number;
+  keypoint_id: string;
+  x?: number | null;
+  y?: number | null;
+  visibility?: "visible" | "occluded" | "absent";
+  origin?: "human" | "accepted_prediction" | "accepted_projection" | "imported";
+  source_ref?: string | null;
+};
+export type PutObservationsRequest = {
+  observations: ObservationIn[];
+};
+export type ObservationKey = {
+  video_id: string;
+  frame_index: number;
+  keypoint_id: string;
+};
+export type ClearObservationsRequest = {
+  keys: ObservationKey[];
+};
+export type FrameStatusRequest = {
+  status: "in_progress" | "complete" | "skipped" | "flagged";
+  note?: string | null;
+};
+export type VideoProgress = {
+  video_id: string;
+  camera_id: string | null;
+  included: boolean;
+  labeled_frames?: number;
+  complete_frames?: number;
+  stale_complete_frames?: number;
+  skipped_frames?: number;
+  flagged_frames?: number;
+  queued_frames?: number;
+  observations_by_keypoint?: {
+    [key: string]: number;
+  };
+  observations_by_origin?: {
+    [key: string]: number;
+  };
+};
+export type QueueEntry = {
+  video_id: string;
+  frame_index: number;
+  source: string;
+  priority?: number;
+  updated_at?: string | null;
+};
+export type QueueUpdate = {
+  add?: QueueEntry[];
+  remove?: [string, number][];
+};
+export type SessionSummary = {
+  session_id: string;
+  author: string | null;
+  started_at: string;
+  actions: number;
+  lines: number;
+  first_ts: string | null;
+  last_ts: string | null;
+  label?: string;
+};
+export type RevertItem = {
+  table: "labels" | "frames" | "boxes" | "queue";
+  key: {
+    [key: string]: any;
+  };
+  original: {
+    [key: string]: any;
+  } | null;
+  session_value: {
+    [key: string]: any;
+  } | null;
+  current: {
+    [key: string]: any;
+  } | null;
+  changed_later_by?: string[];
+};
+export type ActionResult = {
+  action_id: string;
+  action: string;
+  lines: number;
+  changed: [
+    "labels" | "frames" | "boxes" | "queue",
+    {
+      [key: string]: any;
+    },
+  ][];
+};
+export type RevertReport = {
+  session_id: string;
+  clean: RevertItem[];
+  conflicts: RevertItem[];
+  unchanged: number;
+  applied?: ActionResult | null;
+};
+export type RevertRequest = {
+  dry_run?: boolean;
+  conflicts?: ("skip" | "overwrite") | string[];
+};
+export type FsEntry = {
+  name: string;
+  path: string;
+  is_dir: boolean;
+  is_project?: boolean;
+  size?: number | null;
+  modified?: number | null;
+};
+export type FsPlace = {
+  name: string;
+  path: string;
+};
+export type FsListing = {
+  path: string;
+  requested: string;
+  exists: boolean;
+  parent: string | null;
+  is_project: boolean;
+  entries: FsEntry[];
+  truncated: boolean;
+  places: FsPlace[];
+};
+export type Health = {
+  ok?: boolean;
+  version: string;
+  project: string | null;
+  log_session: string;
+};
+export const {
+  useRecentProjectsQuery,
+  useCreateProjectMutation,
+  useOpenProjectMutation,
+  useCloseProjectMutation,
+  useGetProjectQuery,
+  usePatchProjectMutation,
+  useGetSkeletonQuery,
+  usePutSkeletonMutation,
+  useGetUserSettingsQuery,
+  usePutUserSettingsMutation,
+  useGetUserStateQuery,
+  usePatchUserStateMutation,
+  useGetSessionQuery,
+  usePatchSessionMutation,
+  useListGroupsQuery,
+  useCreateGroupMutation,
+  useGetGroupQuery,
+  usePatchGroupMutation,
+  useDeleteGroupMutation,
+  useAddVideosMutation,
+  useRemoveVideoMutation,
+  useGetVideoQuery,
+  usePatchVideoMutation,
+  useGetIndexQuery,
+  useGetLabelsQuery,
+  useGetMomentQuery,
+  usePutObservationsMutation,
+  useClearObservationsMutation,
+  usePutFrameStatusMutation,
+  useListFramesQuery,
+  useGetProgressQuery,
+  useGetQueueQuery,
+  useUpdateQueueMutation,
+  useUndoMutation,
+  useRedoMutation,
+  useGroupSessionsQuery,
+  useRevertSessionMutation,
+  useListJobsQuery,
+  useGetJobQuery,
+  useCancelJobMutation,
+  useJobLogQuery,
+  useBrowseQuery,
+  useHealthQuery,
+} = injectedRtkApi;

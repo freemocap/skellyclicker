@@ -35,7 +35,7 @@ skellyclicker/
 ## Development workflow
 
 - `uv sync` at the root → backend env. `npm ci` in `frontend/`.
-- `poe dev` → starts the backend (reload on change) + Vite dev server, and opens the browser with the dev token. Same idea as `sfn26`'s `poe dev`, but browser-first until M6.
+- `poe dev` → starts the backend (reload on change) + Vite dev server (which proxies `/api` and `/websocket`), and opens the browser. Same idea as `sfn26`'s `poe dev`, but browser-first until M6. Until then: `uv run skellyclicker serve` and `npm run dev` in `frontend/`.
 - `poe envs install dlc` (etc.) → builds a worker env from its lockfile ([06](06-model-backends.md#environment-management)).
 - `poe openapi` → regenerates `openapi.json` + TS types. CI checks they're current.
 - `poe fixtures` → generates barcode videos and caches them in `backend/tests/fixtures/.cache`. They're not committed, since they're deterministic from a seed.

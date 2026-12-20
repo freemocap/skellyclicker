@@ -31,6 +31,7 @@ class IndexReport(BaseModel):
     is_vfr: bool
     method: IndexMethod
     verified: bool
+    rebuilt: bool = False  # the verification pass replaced a wrong packet-scan index
     warnings: list[str]
 
 
@@ -147,5 +148,6 @@ def verify_video_index(
             )
     write_index(index, index_path, dhash=result.dhash, content_hash=result.content_hash)
     report = report_for(index, probe, verified=True)
+    report.rebuilt = bool(extra)
     report.warnings = extra + report.warnings
     return report

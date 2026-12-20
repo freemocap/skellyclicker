@@ -1,0 +1,124 @@
+{
+  "app": {
+    "name": "SkellyClicker",
+    "workspaces": "Workspaces",
+    "tabs": {
+      "project": "Project",
+      "label": "Label",
+      "settings": "Settings"
+    },
+    "noProject": "No project open",
+    "author": "Labeling as {{author}}",
+    "authorUnset": "Set your name…",
+    "closeProject": "Close project",
+    "logs": "Backend Logs",
+    "backendUnavailable": "Can't reach the SkellyClicker backend at {{endpoint}}. Start it with: uv run skellyclicker serve"
+  },
+  "projects": {
+    "title": "Projects",
+    "recent": "Recent Projects",
+    "open": "Open project",
+    "openTitle": "Open Project",
+    "create": "Create project",
+    "createTitle": "New Project",
+    "path": "Project folder",
+    "pathHint": "Choose or type a project folder",
+    "name": "Name",
+    "keypoints": "Keypoints",
+    "missing": "Folder not found",
+    "opening": "Opening…",
+    "creating": "Creating…",
+    "location": "Location",
+    "locationTitle": "Choose Where to Create the Project",
+    "locationHint": "Folder that will contain the project",
+    "willCreate": "Creates",
+    "needPath": "Choose a project folder first",
+    "needName": "Enter a name for the project",
+    "needLocation": "Choose where to create the project",
+    "noRecent": "No recent projects",
+    "keypointsHint": "One name per line or comma-separated (you can edit the skeleton later)"
+  },
+  "groups": {
+    "title": "Video Groups",
+    "empty": "No video groups yet. Add a recording to start.",
+    "add": "Add recording…",
+    "addTitle": "Add Recording",
+    "name": "Name",
+    "kind": "Kind",
+    "kinds": {
+      "single": "Single video",
+      "synchronized": "Synchronized views",
+      "unsynchronized": "Unsynchronized views"
+    },
+    "paths": "Video files",
+    "pathsHint": "Or paste absolute paths, one per line, in camera order",
+    "submit": "Add recording",
+    "adding": "Adding…",
+    "cancel": "Cancel",
+    "videos": "{{count}} video",
+    "videos_other": "{{count}} videos",
+    "frames": "{{count}} frames",
+    "labeled": "{{count}} labeled",
+    "open": "Label",
+    "status": {
+      "pending": "Waiting to index",
+      "indexing": "Indexing…",
+      "ready": "Ready",
+      "error": "Index problem"
+    },
+    "chooseVideos": "Choose videos…",
+    "chooseVideosTitle": "Choose Videos",
+    "needVideos": "Add at least one video",
+    "needName": "Enter a name for the group",
+    "singleOnly": "One video makes a single-video group"
+  },
+  "label": {
+    "chooseTitle": "Choose a Video Group",
+    "groupGone": "This video group no longer exists.",
+    "chooseAnother": "Choose a group",
+    "noGroups": "No video groups with videos yet. Add a recording in Project to start labeling.",
+    "frame": "Frame",
+    "of": "of {{count}}",
+    "prev": "Previous frame (A / Shift+A for 10)",
+    "next": "Next frame (D / Shift+D for 10)",
+    "notReady": "This group isn't ready to view yet.",
+    "loadingFrame": "Loading frame…",
+    "frameError": "Frame unavailable"
+  },
+  "settings": {
+    "title": "Settings",
+    "author": "Your name",
+    "authorHelp": "Recorded with every label you make. Required before labeling.",
+    "save": "Save",
+    "saved": "Saved"
+  },
+  "jobs": {
+    "title": "Jobs",
+    "none": "No jobs",
+    "cancel": "Cancel"
+  },
+  "errors": {
+    "generic": "Something went wrong: {{message}}"
+  },
+  "picker": {
+    "browse": "Browse…",
+    "places": "Places",
+    "up": "Up",
+    "path": "Folder path",
+    "hidden": "Show hidden",
+    "missing": "{{requested}} doesn't exist yet; showing {{shown}}",
+    "selectAll": "Select all {{count}} videos here",
+    "emptyVideos": "No folders or videos here",
+    "emptyFolders": "No folders here",
+    "project": "Project",
+    "truncated": "Too many items to show them all",
+    "selected": "{{count}} selected",
+    "cancel": "Cancel",
+    "chooseFolder": "Choose this folder",
+    "openProject": "Open this project",
+    "notProject": "This folder isn't a SkellyClicker project",
+    "addVideos": "Add {{count}} video",
+    "addVideos_other": "Add {{count}} videos",
+    "selectVideos": "Select at least one video"
+  }
+}

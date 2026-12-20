@@ -1,0 +1,19 @@
+{
+  "job_id": "01a29136-9ca2-7f94-bfca-48a0303b4817",
+  "kind": "verify",
+  "state": "succeeded",
+  "progress": 1.0,
+  "message": "verifying cam_1",
+  "created_at": "2026-12-20T02:10:05.090611Z",
+  "started_at": "2026-12-20T02:10:05.094259Z",
+  "finished_at": "2026-12-20T02:10:18.210920Z",
+  "params": {
+    "video_id": "59447403-b932-49d3-9132-c91531685a85"
+  },
+  "result": {
+    "video_id": "59447403-b932-49d3-9132-c91531685a85",
+    "rebuilt": false,
+    "status": "ready"
+  },
+  "error": null
+}

@@ -163,6 +163,7 @@ class VideoGroup(BaseModel):
     calibration_id: str | None = None    # synchronized only
     sync: SyncInfo | None = None         # synchronized only
     allow_length_mismatch: bool = False  # synchronized only; see "Synchronized means checked"
+    removed_at: datetime | None = None   # set when the group is removed with "ignore its data"
 ```
 
 **Include / exclude.** `include_in_datasets` is a yes/no switch, on both groups and videos, that says whether their labels are used for anything to do with building models. It says nothing about *which split* they land in: train, val and test are chosen per snapshot ([09](09-dataset-export-and-review.md#splits)), and only from included data.
@@ -285,13 +286,13 @@ class LabeledFrame(BaseModel):
 ```
 
 - A frame is created as `in_progress` on the first observation.
-- `complete` = every non-archived keypoint has an observation (any visibility). It can be set automatically when that is true, or by hand. If the skeleton changes, `complete_policy_hash` no longer matches and the frame shows as "complete (skeleton changed)".
+- `complete` = every non-archived keypoint has an observation (any visibility). It is set automatically when the last one is placed, and can be set by hand only when that is true. A `complete` frame that loses an observation goes back to `in_progress` (in the same action, so one undo restores both). If the skeleton changes, `complete_policy_hash` no longer matches and the frame shows as "complete (skeleton changed)".
 - `flagged` = the user wants to come back to it. `skipped` = looked at and deliberately not labeled (blurry and so on), and excluded from training.
 - Only `complete` frames (and optionally `in_progress` frames, as a per-snapshot option) go into datasets.
 
 ### BoundingBox
 
-For detection backends ([06](06-model-backends.md#yolo-ultralytics-and-other-detectors)). **Boxes are drawn by hand** in the labeling workspace ([04](04-labeling-workspace.md#bounding-box-tool)) and are never derived from keypoints. Stored in `boxes.csv` with `video_id, frame_index, class, x_min, y_min, x_max, y_max, origin, source_ref, updated_at`, in the same pixel convention as keypoints. `x_min/y_min` and `x_max/y_max` are the outer edges of the box (corner coordinates in the canonical convention, so a box that covers exactly pixel (0,0) is `(-0.5, -0.5, 0.5, 0.5)`). LabeledFrame status covers boxes too: a frame for a detection project is `complete` when every visible object has a box.
+For detection backends ([06](06-model-backends.md#yolo-ultralytics-and-other-detectors)). **Boxes are drawn by hand** in the labeling workspace ([04](04-labeling-workspace.md#bounding-box-tool)) and are never derived from keypoints. Stored in `boxes.csv` with `video_id, camera_id, frame_index, box_id, class_name, x_min, y_min, x_max, y_max, origin, source_ref, updated_at` (`box_id` identifies a box, since a frame can have several; `camera_id` is display-only, as in `labels.csv`), in the same pixel convention as keypoints. `x_min/y_min` and `x_max/y_max` are the outer edges of the box (corner coordinates in the canonical convention, so a box that covers exactly pixel (0,0) is `(-0.5, -0.5, 0.5, 0.5)`). LabeledFrame status covers boxes too: a frame for a detection project is `complete` when every visible object has a box.
 
 ### Predictions
 
@@ -317,7 +318,7 @@ video_id,camera_id,frame_index,keypoint_id,keypoint_name,x,y,visibility,origin,s
 - Rows are sorted by `(video_id, frame_index, keypoint order)`, so diffs between versions are small and readable.
 - `frames.csv`, `boxes.csv` and `queue.csv` follow the same rules.
 
-**Sessions.** A labeling session runs from opening a project to closing it in one backend process. On open, the backend creates a `session_id` (a time-ordered UUIDv7) and appends a line to `sessions.jsonl` (`session_id, started_at, ended_at, label, author, app_version`). `ended_at` is filled in on a clean close; a session without it ended in a crash. The lock (below) means sessions never overlap.
+**Sessions.** A labeling session runs from opening a project to closing it in one backend process. On open, the backend creates a `session_id` (a time-ordered UUIDv7) and adds a line to `sessions.jsonl` (`session_id, started_at, ended_at, label, author, app_version`). `ended_at` is filled in on a clean close (the small file is rewritten atomically); a session without it ended in a crash. The lock (below) means sessions never overlap.
 
 **Author.** Every session has exactly one author: a free-text name for the person labeling (`philip`, `PQ`).
 
@@ -331,16 +332,17 @@ video_id,camera_id,frame_index,keypoint_id,keypoint_name,x,y,visibility,origin,s
 **History log.** History is **per video group**. Every edit is appended to `groups/<group_id>/history/<session_id>.jsonl`, one line per changed key, with fsync. A session that never touches a group writes no file there. The first line of each file is a header, `{"session_id", "author", "started_at", "app_version"}`, so a group's history names its authors without reading `sessions.jsonl`. History files are **never cleared or rewritten**. They are the record that undo, crash recovery and session revert all read from, and each group's history is complete on its own: nothing about one group's undo, replay or revert reads another group's files.
 
 ```json
-{"seq": 812, "action_id": "a-0193…", "action": "place", "ts": "2026-12-18T10:22:03.114Z",
+{"seq": 812, "action_id": "a-0193…", "action": "place", "ts": "2026-12-18T10:22:03.114Z", "n": 1,
  "table": "labels", "key": {"video_id": "3f2a…", "frame_index": 1284, "keypoint_id": "kp_nose"},
  "before": {"x": 610.0, "y": 390.25, "visibility": "visible", "origin": "human", "source_ref": null},
  "after":  {"x": 612.25, "y": 388.5, "visibility": "visible", "origin": "human", "source_ref": null}}
 ```
 
-- `seq` increases by one per line **within the group**, continuing across sessions (the next session starts at the group's last `seq` + 1). Sorting a group's lines by `seq` gives the full order of its edits.
+- `seq` increases by one per line **within the group**, continuing across sessions (the next session starts at the group's last `seq` + 1). Sorting a group's lines by `seq` gives the full order of its edits. A crash in the middle of writing an action can leave a gap: its seqs are used up but the action is dropped.
+- `n` is the number of lines in the action. All lines of an action are written with one write and one fsync. If the process dies mid-write, the file ends with fewer than `n` lines of that action (or a torn last line). Readers drop such an action: it was never acknowledged, and applying part of it would leave, say, a label without its frame row.
 - `action_id` groups the lines of one user action. An action never spans groups: an operation over several groups (an import, say) writes one action per group. Moving a point is one line; "accept all predictions on frame" is many lines with one `action_id`. Undo, redo and revert work on whole actions.
-- `action` is `place`, `move`, `clear`, `set_visibility`, `set_status`, `accept_predictions`, `import`, `remove_video_data`, `undo`, `redo` or `revert_session`.
-- `table` is `labels`, `frames` or `boxes`. `before`/`after` hold the full row, or `null` when the row did not exist or was removed.
+- `action` is `place`, `move`, `clear`, `set_visibility`, `set_status`, `set_note`, `boxes`, `queue`, `accept_predictions`, `import`, `remove_video_data`, `undo`, `redo` or `revert_session`.
+- `table` is `labels`, `frames`, `boxes` or `queue` (queue edits are logged too, so the to-label queue is crash-safe like everything else). `before`/`after` hold the row's value columns, or `null` when the row did not exist or was removed. `updated_at` is not stored in them: a row's `updated_at` is the `ts` of the line that last set it, so replay reproduces it exactly.
 - Each line sets a key to an absolute value (`after`). It is not a delta, so replaying a line twice gives the same result.
 - Skeleton, group and project-settings changes are not in this log. They live in the JSON files, which are backed up before every change.
 
@@ -357,7 +359,7 @@ video_id,camera_id,frame_index,keypoint_id,keypoint_name,x,y,visibility,origin,s
 **Undo/redo.** Undo is **per video group**: each group has its own undo and redo stacks, built from its own history. `Ctrl/Cmd+Z` acts on the group being viewed, so switching groups and undoing never changes labels in another group. Undo reverses the group's most recent action that has not already been undone, by writing its `before` values as a new action (`action: "undo"`, with `undoes: <action_id>`). Redo writes the `after` values again (`action: "redo"`). The log stays append-only, and undo/redo are themselves recorded and recoverable.
 
 - Undo survives restarts and crashes: after reopening, `Ctrl/Cmd+Z` in a group undoes the last action made in that group, even if it was weeks and several sessions ago.
-- Undo past the start of the current session asks for confirmation once per group ("Undo changes from the session of 18 Dec, 10:02?").
+- Undo past the start of the current session asks for confirmation once per group ("Undo changes from the session of 18 Dec, 10:02?"). An action that was redone in the current session counts as the current session's, so undoing it again doesn't ask.
 - A group's redo stack is cleared by any new edit in that group, as usual.
 
 **Revert a session.** "Remove all changes from session X" works **per video group**, on that group's history file for X, and always as dry-run first:
@@ -373,7 +375,7 @@ Undo and redo actions inside session X count as normal edits: what matters is th
 
 **Legacy export.** `labels_export/<group_name>.csv` is also written in the current app's wide format (`video, frame, {p}_x, {p}_y`), so existing scripts keep working. The app never reads it back.
 
-**When to revisit.** All label I/O goes through one `LabelStore` interface (`load_group`, `apply_action`, `flush`, `query`, `undo`, `redo`, `session_history`, `revert_session(dry_run)`). If projects grow to millions of observations, several processes need to write at the same time, or history queries grow beyond undo and revert (audit views, per-labeler stats), the store can be swapped for SQLite behind that interface without touching the rest of the app. The history files map one-to-one onto an `edits` table, so the migration is direct.
+**When to revisit.** All label I/O goes through one `LabelStore` interface (`load_group`, `apply`, `flush`, `rows`/`get`/`frame_rows`, `undo`, `redo`, `sessions`, `revert_session(dry_run)`; `backend/skellyclicker/core/labels/store.py`). Labeling rules (frame status, validation) sit on top of it in `core/labeling.py`. If projects grow to millions of observations, several processes need to write at the same time, or history queries grow beyond undo and revert (audit views, per-labeler stats), the store can be swapped for SQLite behind that interface without touching the rest of the app. The history files map one-to-one onto an `edits` table, so the migration is direct.
 
 ## Large dataset management
 

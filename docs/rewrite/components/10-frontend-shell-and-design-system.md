@@ -13,7 +13,7 @@ The React application that hosts every feature: app shell, navigation, state man
 | Language / build | TypeScript (strict), React 19, Vite | Same as `sfn26` and freemocap-ui |
 | Styling | `@freemocap/ui/styles.css` + FreeMoCap design-system tokens + plain CSS / utility classes | The FreeMoCap style system is plain CSS with custom properties and utility classes (`freemocap-ui/design-system/README.md`). Don't add a second styling system (no Tailwind/MUI) |
 | Shared components | `@freemocap/ui` | `ResizablePanels`, `BottomLogPanel`/`LogTerminal`/`LogStore`, `MetricSeriesChart`, `ButtonSm`, `SettingRow`, `ValueSelector`, `ControlSection`, `NumberField`, `Legend`, `RecordingBrowser`, `ServerConnectionStatus`, `PipelinePanel`, `WorkspaceToolbar` |
-| Transport | `@freemocap/client` (WS, CBOR, image decoding) + generated OpenAPI REST client ([03](03-backend-api.md#typed-client-generation)) | |
+| Transport | `@freemocap/client` `TransportService` on the SDK WebSocket (CBOR; SkellyClicker's `skellyclicker_event` kind registered through `kinds`, backend logs as the SDK `log` kind) + generated OpenAPI REST client ([03](03-backend-api.md#typed-client-generation)) | |
 | Server state | RTK Query (codegen from OpenAPI) | freemocap-ui already uses Redux Toolkit. This gives caching, invalidation and optimistic updates for labels |
 | UI state | Redux Toolkit slices | One store, devtools, matches FreeMoCap |
 | Charts | SDK `MetricSeriesChart` (d3) | Already used for training in `sfn26` |
@@ -27,7 +27,7 @@ The React application that hosts every feature: app shell, navigation, state man
 frontend/
   src/
     app/
-      main.tsx              # bootstrap: discover backend URL (Tauri IPC or ?backend=), token, store
+      main.tsx              # bootstrap: discover backend URL (same origin, Tauri IPC or ?backend=), store
       AppShell.tsx          # header (project, current author: click to change), nav, workspaces, bottom log panel, connection status
       routes.tsx            # workspaces (below)
       store.ts
@@ -68,6 +68,12 @@ When a project opens, the app restores the user's place from remembered state ([
 
 Workspace state (active group, frame, keypoint, layout) is kept in the URL where it makes sense (`/label/:groupId?frame=1284&view=cam_1`). That gives deep links from the review grid, the worst-frames lists and the suggestions queue.
 
+### M0 status
+
+Built: shell (header with project, author and job tray; SDK `WorkspaceTabs`, `ServerConnectionStatus`, `BottomLogPanel` fed by `LogStore` from the SDK `log` kind), project open/create/recents (SDK `RecordingBrowser` for recents), group list and add-recording, a folder/video picker (`PathPicker`, backed by `GET /api/fs/browse`; it remembers the last folder per purpose in user state; Tauri can swap in native dialogs behind the same props), submit buttons that stay disabled with the reason as a tooltip (`SubmitButton`), default group names (the recording folder's name, else "Group N"), a multi-view frame scrubber in Label (plain `<img>` per view, frame in the URL, A/D keys), and the author setting. RTK Query endpoints are generated from `openapi.json` (`npm run api`); the frame endpoint is excluded, since images load through `<img>` and the browser cache. The README M0 acceptance runs as a Playwright test (`frontend/tests/e2e/m0-acceptance.spec.ts`): it decodes the barcode from the image the browser shows, in every view.
+
+Not yet: the labeling canvas (M1, [04](04-labeling-workspace.md)), native file dialogs (M6) and folder discovery, the skeleton editor, restoring the remembered position, the command palette. The production bundle is ~830 kB because the SDK's single entry pulls in its 3D playback code; ask upstream for per-component entry points or `sideEffects: false` before it matters.
+
 ## Design system usage
 
 From `freemocap-ui/design-system/README.md`:
@@ -81,7 +87,7 @@ From `freemocap-ui/design-system/README.md`:
 ## SDK dependency management
 
 The SDK is pre-release (`0.1.0-dev.0`, not on npm). Per the SDK's `PACKAGES.md`:
-- **Development:** a `file:` dependency on a local SDK checkout (path set through an env var or a `.sdkpath` file, not hard-coded as in `sfn26`'s `../../../project/repos/sdk`).
+- **Development:** a `file:` dependency on a local SDK checkout. The default is a sibling checkout (`../freemocap_sdk`, the same place the backend's uv workspace expects it, [03](03-backend-api.md#use-of-the-freemocap-sdk-server)); not a deep hard-coded path as in `sfn26`'s `../../../project/repos/sdk`. The SDK packages must be built (`npm run build`) before the frontend installs them.
 - **CI and packaging:** install from a **pinned tarball** built from a recorded SDK commit, with the SHA256 recorded in the repo (`frontend/sdk-lock.json`).
 - Only public exports are imported (`@freemocap/ui`, `@freemocap/client`, `@freemocap/client/http|images|recording`). Never SDK `src/` paths.
 - **Upstreaming:** components that SkellyClicker builds and that are generic (frame viewer with zoom/pan + coordinate mapping, keybinding registry, job tray) are candidates to move into `@freemocap/ui` once stable. `sfn26` carried SDK patches (`docs/sdk-patches/0001-sdk-labeling-overlays.patch` etc.). Review them for what was upstreamed and what is still needed.
@@ -103,9 +109,11 @@ The SDK is pre-release (`0.1.0-dev.0`, not on npm). Per the SDK's `PACKAGES.md`:
 
 ## Backend discovery & auth
 
-- **Browser mode:** `skellyclicker serve` starts the backend, serves the built frontend from the same origin, and opens `http://127.0.0.1:<port>/?token=…`. The token goes into session storage and is sent as a header.
-- **Dev mode:** Vite dev server with `?backend=http://127.0.0.1:8006`, with CORS allowed only for the dev origin (`sfn26` did this in `app.py`).
-- **Tauri mode (M6):** endpoint and token come through Tauri IPC from the SDK desktop crate, as in `sfn26`.
+There is no auth token ([03](03-backend-api.md#principles)): the backend refuses non-loopback `Host`/`Origin` instead.
+
+- **Browser mode:** `skellyclicker serve` starts the backend and serves the built frontend from the same origin (`http://127.0.0.1:<port>/`).
+- **Dev mode:** the Vite dev server proxies `/api` and `/websocket` to the backend (default `http://127.0.0.1:8765`, override with `SKELLYCLICKER_BACKEND`), so the page is same-origin and the backend needs no CORS.
+- **Tauri mode (M6):** the endpoint comes through Tauri IPC from the SDK desktop crate (`freemocap-desktop` `BackendProcess`), as in `sfn26`.
 
 ## Accessibility & ergonomics
 
@@ -119,7 +127,15 @@ The SDK is pre-release (`0.1.0-dev.0`, not on npm). Per the SDK's `PACKAGES.md`:
 - E2E (Playwright, against a real backend + fixture project of barcode videos): open project → label → reload → labels restored; zoom click accuracy; keybinding remap persists; training dashboard with the fake backend ([07](07-training-and-monitoring.md#testing)); dataset review shows read-back items.
 - Visual regression on key screens (Playwright screenshots, tolerant diff) to catch style regressions from SDK updates.
 
+## Frame viewer: SDK or SkellyClicker?
+
+Checked against SDK `fe06a81`. `@freemocap/ui` already has a **display-only** image overlay: `ImageVectorOverlay`/`AnnotationImage` draw points and edges as SVG in source-image pixels over an image, and `clientToImagePixel`/`imagePixelToClient` map pointer positions through the SVG's transform. It's used for thumbnails, previews and the dataset `ImageCatalog`. It has no pointer interaction (place, drag, select), no zoom/pan, no image adjustments, and draws only round dots. `PlaybackWorkspace` plays Core recordings through browser video elements, so it can't give frame-exact images from our frame server; it isn't a base for labeling.
+
+Decision: build the **interactive labeling view in SkellyClicker** (WebGL image + overlay, [04](04-labeling-workspace.md#rendering-stack-per-view)). Use the SDK overlay for **read-only** displays (review grid, dataset previews, prediction thumbnails). Upstream the generic parts (zoom/pan viewport with coordinate mapping, glyph shapes) once they settle.
+
+**Pixel convention:** the SDK overlay's SVG `viewBox` is `0 0 W H`, so the center of the top-left pixel is at `(0.5, 0.5)`. Our convention (README §4) puts it at `(0, 0)`. Every hand-off adds or subtracts 0.5 in one adapter (`src/labeling/coords.ts`), with a unit test. Proposing an explicit convention option upstream is worth doing.
+
 ## Open questions
 
-- RTK Query vs TanStack Query: this plan picks RTK Query to match FreeMoCap. Is there a strong preference either way?
-- Does FreeMoCap intend `@freemocap/ui` to host a generic "frame viewer with overlays"? If so, the labeling view should be built there from the start.
+- ~~RTK Query vs TanStack Query?~~ Decided: RTK Query, to match FreeMoCap.
+- ~~Should `@freemocap/ui` host the frame viewer?~~ Decided above: not for the interactive labeling view yet.

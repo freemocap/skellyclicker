@@ -81,16 +81,16 @@ Each exporter declares its conversion in code next to a unit test that uses a **
 **Decision: the backend serves decoded frames by index over HTTP.** The browser video decoder is not trusted for labeling.
 
 ```
-GET /api/videos/{video_id}/frames/{frame_index}?format=webp|jpeg|png&quality=90&max_dim=0
+GET /api/videos/{video_id}/frames/{frame_index}?format=jpeg|png|webp&quality=92&max_dim=0
 → 200 image/*   headers: X-Frame-Index, X-Frame-PTS, X-Source-Width, X-Source-Height, ETag
 ```
 
-- `format=png` is lossless, for pixel-critical labeling. `webp` at quality 90 is the default (about 5–10× smaller than PNG, visually lossless for labeling). The setting is user-selectable ([04](04-labeling-workspace.md#image-adjustments)).
+- `jpeg` at quality 92 is the default. `format=png` is lossless, for pixel-critical labeling (fine detail such as pupil edges). `webp` is available but not the default: at 1080p it took about 30 ms to encode a frame (Pillow, fastest method), most of the 40 ms budget for stepping forward, against about 6 ms for JPEG. The setting is user-selectable ([04](04-labeling-workspace.md#image-adjustments)).
 - `max_dim` gives downscaled thumbnails for timeline strips and grid views. **Labeling a downscaled frame is allowed**, because the overlay maps through the known scale (as `sfn26`'s `LabelImageOverlay` does). The frontend fetches full resolution once zoom passes 1:1.
-- Responses are immutable, keyed by `(video fingerprint, frame_index, format, quality, max_dim)`, so `Cache-Control: immutable` + `ETag` lets the browser cache do the work.
+- Responses carry `X-Index-Version`, a digest of the video's frame index, and an `ETag` over `(fingerprint, index version, frame_index, format, quality, max_dim)`. A request with `?v=<index version>` is answered `Cache-Control: immutable`; without it the browser must revalidate (`304` via `If-None-Match`). The version matters because a rebuilt index (verification pass) can make the same URL mean different pixels, and an immutable cache entry would never notice.
 - The frontend checks the `X-Frame-Index` header against what it asked for and refuses to place labels on a mismatched image.
 
-**Prefetching.** The frontend asks for a window around the current frame (e.g. −5..+30 while stepping forward; ±2 for every camera in a synchronized group). The backend pre-decodes ahead in decode order and keeps an **encoded-frame LRU** (bytes) and a small **decoded-frame LRU** (arrays, reused by inference).
+**Prefetching.** The frontend asks for a window around the current frame (e.g. −5..+30 while stepping forward; ±2 for every camera in a synchronized group). The backend keeps an **encoded-frame LRU** (bytes) and a small **decoded-frame LRU** (arrays, reused by inference). When requests step forward it decodes the next frames in the background; when they step backward it decodes the 30 frames before the request in one forward pass, so stepping back through a long GOP costs one seek per 30 frames instead of one per frame (1080p long-GOP test: 101 seeks → 5, 23 → 7 ms per step).
 
 **Playback mode.** Smooth real-time playback over HTTP images is expensive at high resolution and frame rate. Two options, both allowed:
 1. *Image streaming* (default up to ~1080p30 per view): request frames at the playback rate. Drop frames when behind. Show the frame index actually shown.
@@ -163,4 +163,4 @@ The app's `indexer.py` stores the index as parquet and runs the verification pas
 ## Open questions
 
 - Is any lab footage in formats PyAV/FFmpeg handles poorly (e.g. proprietary camera containers, image sequences)? Image-folder "videos" (a sequence of PNG/TIFF) are easy to support with a different reader behind the same interface. Should they be in M1?
-- Default image format for labeling: WebP q90 (fast) or PNG (lossless)? This plan defaults to WebP and offers a "lossless" toggle. Fine detail such as pupil edges may justify PNG.
+- ~~Default image format for labeling?~~ Decided: JPEG q92, with PNG as the lossless toggle (WebP encode cost measured too high; see the frame endpoint above).

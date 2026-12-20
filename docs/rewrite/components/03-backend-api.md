@@ -9,7 +9,8 @@ A FastAPI application that exposes every SkellyClicker operation to the frontend
 ## Principles
 
 - **Pydantic models are the single source of truth** for request/response shapes. The frontend's TypeScript types and client are **generated from OpenAPI**, never written by hand.
-- **Loopback only, single user.** Bind `127.0.0.1`, pick a random free port in desktop mode, and send a per-launch token header so that other local web pages can't drive the API.
+- **Loopback only, single user, headless.** Bind `127.0.0.1` (a random free port in desktop mode). There is **no auth token**: the API is meant to be driven by scripts and notebooks as well as the frontend. What must not drive it is a web page in the user's browser, so requests are refused (`403 forbidden_origin`) when the `Host` header isn't a loopback name (DNS rebinding) or when an `Origin` header is present and isn't a loopback origin (cross-site pages). Scripts send no `Origin` and pass. `skellyclicker serve --host` can bind elsewhere, with a warning that anyone who can reach the address can read and change projects.
+- **One open project per backend.** `/api/projects/open` and `POST /api/projects` close the current project first (releasing its lock).
 - **Everything long is a Job.** Any operation that may take more than ~1 s (indexing, export, training, batch inference, environment installs, importing) returns `202 {job_id}` right away and reports progress through events.
 - **Idempotent, resource-oriented REST.** Labels are written with `PUT` on natural keys, so retries are safe.
 - **Errors are structured**: `{"error": {"code": "frame_identity_mismatch", "message": "...", "details": {...}}}`, with stable codes the UI can map to help text.
@@ -21,8 +22,12 @@ A FastAPI application that exposes every SkellyClicker operation to the frontend
 Plan:
 - Build the app with the SDK factory and register SkellyClicker routers.
 - Attach `LogHub` in lifespan, so backend logs (including worker stdout/stderr) reach the frontend's SDK `BottomLogPanel`.
-- Use the SDK WebSocket for the event stream if its message envelope fits the job-event schema below. Otherwise mount our own `/ws` and contribute the envelope upstream. **Check this in M0** against the current SDK `main`.
+- Use the SDK WebSocket for the event stream if its message envelope fits the job-event schema below. Otherwise mount our own `/ws` and contribute the envelope upstream.
 - If the SDK server can't be used for packaging/timing reasons, the plan doesn't depend on it: plain FastAPI + uvicorn is a drop-in fallback.
+
+**Status (M0, checked against SDK `fe06a81`):** the backend uses `freemocap_sdk.server.create_app` with our routers, lifespan and WebSocket handler, and a `LogHub` on the root logger. The envelope fits: the SDK socket (`/websocket/connect`) sends CBOR maps with `kind`, `version`, `timestamp`, `sequence`, and applications register their own kinds with the client (`TransportService` `kinds`). SkellyClicker events use kind `skellyclicker_event`. The SDK isn't on PyPI yet, so the workspace expects a sibling checkout at `../freemocap_sdk` (path sources in the root `pyproject.toml`); CI and packaging will pin a commit (11).
+
+The SDK's `freemocap_sdk.pipeline` (run registry, cooperative cancel, progress phases, scalar metric series and sample previews streamed as `pipeline_snapshot`, matched by `OperationRow`/`MetricSeriesChart` in `@freemocap/ui`) fits training and inference monitoring. Evaluate it for jobs in M2/M3 ([07](07-training-and-monitoring.md)) before extending our own job events.
 
 ## Resource map
 
@@ -49,7 +54,7 @@ Prefix `/api`. (`{pid}` is implied by the single open project. The backend has o
 | GET/POST | `/groups` | List (with stats, filterable by tag) / create |
 | GET/PATCH | `/groups/{gid}` | Detail incl. sync + calibration status. PATCH changes tags, `include_in_datasets`, offsets or kind; changing kind to `synchronized` runs the sync check |
 | DELETE | `/groups/{gid}?data=ignore\|delete` | Remove a group, ignoring or deleting its data ([01](01-project-and-data-model.md#removing-videos)) |
-| POST | `/groups/{gid}/videos` | Add videos → starts indexing jobs. Refused for a synchronized group that fails the sync check. If a video matches one whose data was ignored, returns `needs_choice` and is called again with `previous_data=restore\|start_fresh` |
+| POST | `/groups/{gid}/videos` | Add videos. The fast checks run in the request: `409 needs_choice` if a video matches one whose data was ignored (call again with `previous_data=restore\|start_fresh`), `422 sync_check_failed` if container metadata already fails the sync check. Otherwise `202 {job, videos}`: an `index` job builds the frame indexes and re-runs the sync check on real frame counts (the job fails with `sync_check_failed` if the index disagrees with the container), then registers the videos and queues one `verify` job per video |
 | DELETE | `/groups/{gid}/videos/{vid}?data=ignore\|delete` | Remove a video from the group, ignoring or deleting its data |
 | GET/PATCH | `/videos/{vid}` | Metadata, index status, warnings, relink, `include_in_datasets` |
 | POST | `/videos/relink` | Bulk relink by fingerprint under a root |
@@ -121,6 +126,10 @@ Prefix `/api`. (`{pid}` is implied by the single open project. The backend has o
 | POST | `/jobs/{jid}/cancel` | Cooperative cancel → SIGTERM → SIGKILL after grace period |
 | GET | `/jobs/{jid}/log` | Full log file |
 
+### Filesystem browsing
+
+`GET /api/fs/browse?path=&show=folders|videos|all&hidden=false` lists a folder for the frontend's picker (the browser can't open native dialogs): entries with `is_dir`, `is_project`, size and mtime, plus `places` (home, common folders, roots, mounted volumes). A missing path lists its nearest existing ancestor (`exists: false`), so a picker can start at a folder that will be created. Read-only. `POST /api/groups` takes an optional `name` (default "Group N").
+
 ## Jobs and events
 
 ```python
@@ -140,10 +149,11 @@ class Job(BaseModel):
 - Jobs are persisted as `jobs/<job_id>.json` in the project so they show after a restart. A job left `running` at startup becomes `failed (backend restarted)`. Training jobs whose worker is still alive are re-attached through the worker PID + run dir lock.
 - **Scheduler:** one queue per resource class. `gpu` runs one at a time by default (training, batch inference; an on-the-fly session holds a shared lease). `cpu` gets N workers (indexing, export). `io` handles installs. The GPU lease lets on-the-fly inference run during training if VRAM allows, which is configurable.
 
-**Event envelope (WebSocket `/ws`, JSON; binary CBOR only for bulk payloads):**
+**Event envelope (SDK WebSocket `/websocket/connect`, CBOR):** the SDK envelope plus our payload. Backend logs arrive separately as the SDK's own `log` kind.
 
 ```json
-{ "type": "job.progress", "job_id": "…", "ts": "…", "data": { "progress": 0.42, "message": "epoch 21/50" } }
+{ "kind": "skellyclicker_event", "version": 1, "timestamp": 1766140000.12, "sequence": 41,
+  "type": "job.progress", "job_id": "…", "ts": "…", "topics": ["jobs", "job:…"], "data": { "progress": 0.42, "message": "epoch 21/50" } }
 ```
 
 | type | data |
@@ -157,13 +167,13 @@ class Job(BaseModel):
 | `labels.changed` | `{video_id, frame_index, keys[]}`: keeps multiple tabs in sync |
 | `video.indexed` | `{video_id, status}` |
 
-Clients subscribe with `{"op": "subscribe", "topics": ["jobs", "labels:<group_id>", "run:<run_id>"]}`. Missed events after a reconnect are recovered from the REST snapshot endpoints, never by replaying the WS.
+Clients subscribe with a JSON text message `{"op": "subscribe", "topics": ["jobs", "labels:<group_id>", "run:<run_id>"]}` and get a `subscribed` event back. Text `ping` gets `pong` (SDK heartbeat). Missed events after a reconnect are recovered from the REST snapshot endpoints, never by replaying the WS.
 
 ## Typed client generation
 
-- `backend/scripts/export_openapi.py` writes `openapi.json` from the app without starting a server.
-- The frontend generates `src/api/schema.d.ts` with `openapi-typescript` and calls the API via `openapi-fetch`, or RTK Query codegen if we pick RTK Query (see [10](10-frontend-shell-and-design-system.md#stack)).
-- A CI check fails when the committed generated types don't match the backend.
+- `uv run skellyclicker openapi --out frontend/openapi.json` writes the schema from the app without starting a server.
+- The frontend generates its RTK Query endpoints and types from it with `@rtk-query/codegen-openapi` (RTK Query was chosen to match FreeMoCap, [10](10-frontend-shell-and-design-system.md#stack)).
+- A CI check fails when the committed generated files don't match the backend.
 
 ## Module layout
 
@@ -171,7 +181,9 @@ Clients subscribe with `{"op": "subscribe", "topics": ["jobs", "labels:<group_id
 backend/skellyclicker/
   app.py              # factory (SDK server), lifespan, router registration
   api/
-    deps.py           # current project, auth token, label store
+    state.py          # AppState: the one open project, labeling, frame server, jobs, label flusher
+    security.py       # loopback Host/Origin guard (in place of a token)
+    deps.py           # AppState dependency
     errors.py         # error codes + handlers
     projects.py groups.py videos.py frames.py labels.py calibration.py
     datasets.py backends.py runs.py inference.py jobs.py settings.py ws.py
@@ -189,5 +201,5 @@ backend/skellyclicker/
 
 ## Open questions
 
-- Should several projects be open at once (multiple tabs, different projects)? This plan says no: one project per backend, which keeps state simpler.
-- Should the API be usable headless from notebooks (an auth token printed at startup, a documented Python client)? It would be cheap to support and useful for lab scripts. This plan suggests yes, as a later item.
+- ~~Several projects open at once?~~ Decided: no, one project per backend.
+- ~~Headless use / auth token?~~ Decided: the API runs headless with no token (see Principles). A documented Python client for lab scripts is still a later item.

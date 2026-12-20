@@ -9,6 +9,9 @@ members = ["backend", "backend/workers/frames"]
 [tool.uv.sources]
 skellyclicker = { workspace = true }
 skellyclicker-frames = { workspace = true }
+# The FreeMoCap SDK is pre-release (not on PyPI): expected as a sibling checkout ../freemocap_sdk.
+freemocap-sdk-server = { path = "../freemocap_sdk/packages/server", editable = true }
+freemocap-sdk-stream = { path = "../freemocap_sdk/packages/stream", editable = true }
 
 [dependency-groups]
 dev = [
@@ -17,6 +20,7 @@ dev = [
     "pytest>=8",
     "hypothesis>=6",
     "ruff>=0.8",
+    "httpx2>=2.18.1",
 ]
 
 [tool.pytest.ini_options]
