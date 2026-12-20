@@ -1,0 +1,5 @@
+video_id,camera_id,frame_index,keypoint_id,keypoint_name,x,y,visibility,origin,source_ref,updated_at
+8512b000-6988-4eb7-a214-7bc382bcba6d,cam_0,418,kp_nose,nose,394.2208285146901,198.9455858248772,visible,human,,2026-12-20T07:27:36.452Z
+fc77887f-3ea9-4452-a1cb-13df530213ce,cam_1,0,kp_nose,nose,737.4929539072568,104.06077746537277,visible,human,,2026-12-20T07:26:39.381Z
+fc77887f-3ea9-4452-a1cb-13df530213ce,cam_1,270,kp_nose,nose,499.2266573600568,631.198601684842,visible,human,,2026-12-20T07:26:44.906Z
+fc77887f-3ea9-4452-a1cb-13df530213ce,cam_1,418,kp_nose,nose,518.2036190319577,620.6558452004525,visible,human,,2026-12-20T07:27:33.767Z
