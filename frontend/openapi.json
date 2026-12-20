@@ -757,6 +757,78 @@
         }
       }
     },
+    "/api/settings/author-suggestion": {
+      "get": {
+        "tags": [
+          "settings"
+        ],
+        "summary": "Get Author Suggestion",
+        "description": "Pre-fill for \"Who's labeling?\": the OS login name (01 \u00a7Author).",
+        "operationId": "get_author_suggestion",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuthorSuggestion"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/state/user": {
       "get": {
         "tags": [
@@ -3958,6 +4030,26 @@
         ],
         "title": "AddVideosResponse"
       },
+      "AuthorSuggestion": {
+        "properties": {
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          }
+        },
+        "type": "object",
+        "required": [
+          "author"
+        ],
+        "title": "AuthorSuggestion"
+      },
       "ClearObservationsRequest": {
         "properties": {
           "keys": {
@@ -5857,7 +5949,10 @@
           },
           "keybindings": {
             "additionalProperties": {
-              "type": "string"
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
             },
             "type": "object",
             "title": "Keybindings",
@@ -5912,6 +6007,11 @@
             "type": "object",
             "title": "Projects",
             "default": {}
+          },
+          "author_asked": {
+            "type": "boolean",
+            "title": "Author Asked",
+            "default": false
           }
         },
         "type": "object",

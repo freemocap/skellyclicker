@@ -12,8 +12,10 @@ process.env.SC_E2E_HOME = home;
 export default defineConfig({
   testDir: 'tests/e2e',
   globalSetup: './tests/e2e/global-setup.ts',
-  timeout: 60_000,
-  use: {baseURL: `http://127.0.0.1:${PORT}`, viewport: {width: 1400, height: 900}},
+  timeout: 90_000,
+  // One backend, one open project: spec files run one after another.
+  workers: 1,
+  use: {baseURL: `http://127.0.0.1:${PORT}`, viewport: {width: 1400, height: 900}, screenshot: 'only-on-failure'},
   webServer: {
     command: `npm run build && cd .. && uv run skellyclicker serve --port ${PORT}`,
     url: `http://127.0.0.1:${PORT}/api/health`,

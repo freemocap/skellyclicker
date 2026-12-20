@@ -18,7 +18,7 @@ class SnapshotSelection(BaseModel):
     tags_include: list[str] = []
     tags_exclude: list[str] = []
     frame_status: set[Literal["complete", "in_progress"]] = {"complete"}
-    origins: set[str] = {"human", "imported", "accepted_projection", "accepted_prediction_on_complete"}
+    origins: set[str] = {"human", "imported", "accepted_projection", "accepted_prediction"}  # accepted = copied in by a person, so it is a label
     keypoints: list[str] | None              # subset; None = all active
     max_frames_per_video: int | None         # balance huge videos
     include_absent_as: Literal["missing", "skip_frame"] = "missing"

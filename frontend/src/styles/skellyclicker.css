@@ -74,9 +74,15 @@ body { background: var(--color-bg-secondary); color: var(--color-text-muted); fo
 .sc-views-grid { display: grid; justify-content: center; align-content: center; height: 100%; }
 .sc-view { margin: 0; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .sc-view-caption { display: flex; justify-content: space-between; align-items: center; height: 18px; padding: 0 2px; flex-shrink: 0; }
-.sc-view-image { flex: 1; min-height: 0; background: var(--color-bg-primary); display: flex; align-items: center; justify-content: center; overflow: hidden; }
-/* Pixel-exact display: no smoothing when scaled up. */
-.sc-view-image img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; user-select: none; }
+.sc-view-surface { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--color-bg-primary); cursor: crosshair; touch-action: none; }
+.sc-view-canvas, .sc-view-overlay { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.sc-view-overlay { pointer-events: none; overflow: visible; }
+.sc-view { outline: 1.5px solid transparent; outline-offset: 0; border-radius: 2px; }
+.sc-view.is-active { outline-color: var(--color-info-strong); }
+.sc-view-meta { display: flex; gap: 10px; }
+.sc-view-badges { position: absolute; top: 6px; right: 6px; display: flex; gap: 4px; pointer-events: none; }
+.sc-badge-pill { font-size: 10px; padding: 1px 6px; border-radius: 8px; background: var(--color-surface-overlay, rgba(0, 0, 0, .6)); color: var(--color-text-primary); }
+.sc-view-message { position: absolute; left: 8px; bottom: 8px; margin: 0; }
 
 /* Forms: path fields, stacked controls, screen-reader-only text */
 .sc-path-input { display: flex; gap: 6px; min-width: 0; }
@@ -105,3 +111,53 @@ body { background: var(--color-bg-secondary); color: var(--color-text-muted); fo
 .sc-picker-icon { color: var(--color-text-muted); }
 .sc-picker-empty { padding: 12px; }
 .sc-picker-footer { border-top: 1px solid var(--color-border-hairline); padding-top: 8px; }
+
+/* Labeling (04): views + keypoint rail, markers, save status. */
+.sc-label-body { display: flex; flex: 1; min-height: 0; gap: 8px; }
+.sc-label-body > .sc-views { flex: 1; min-width: 0; }
+.sc-view-surface.is-grabbing { cursor: grab; }
+.sc-view-surface.is-locked { cursor: not-allowed; }
+.sc-view-notes { position: absolute; left: 6px; bottom: 6px; display: flex; flex-wrap: wrap; gap: 4px; pointer-events: none; }
+.sc-absent { font-size: 10px; padding: 0 5px; border: 1px solid; border-radius: 3px; background: rgba(0, 0, 0, .65); color: var(--color-text-primary); }
+.sc-marker-number { font-weight: 700; pointer-events: none; stroke: rgba(0, 0, 0, .85); paint-order: stroke; font-family: var(--font-mono, monospace); }
+.sc-marker-name { pointer-events: none; fill: #fff; stroke: rgba(0, 0, 0, .85); paint-order: stroke; font-family: var(--font-sans, sans-serif); }
+.sc-rail { width: 210px; flex: none; display: flex; flex-direction: column; gap: 8px; min-height: 0; padding: 4px 6px; border-left: 1px solid var(--color-border, rgba(255, 255, 255, .08)); font-size: 12px; }
+.sc-rail-head { display: flex; justify-content: space-between; align-items: center; min-height: 20px; }
+.sc-rail-count { display: flex; align-items: center; gap: 6px; }
+.sc-keypoints { list-style: none; margin: 0; padding: 0; overflow-y: auto; min-height: 0; flex: 1; }
+.sc-keypoint { display: flex; align-items: center; gap: 6px; padding: 2px 4px; border-radius: 3px; cursor: pointer; }
+.sc-keypoint:hover { background: rgba(255, 255, 255, .05); }
+.sc-keypoint.is-active { background: rgba(255, 255, 255, .1); outline: 1px solid var(--color-info-strong); }
+.sc-keypoint-swatch { width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; color: #000; font-size: 10px; font-weight: 700; flex: none; }
+.sc-keypoint-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sc-keypoint-state { width: 1em; text-align: center; }
+.sc-rail-toggles { display: flex; flex-direction: column; gap: 2px; }
+.sc-check { display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.sc-check kbd { margin-left: auto; font-size: 10px; opacity: .6; }
+.sc-save-status { font-size: 12px; white-space: nowrap; flex: none; width: 200px; display: flex; align-items: center; gap: 4px; }
+.sc-save-status-text { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.sc-save-status.is-error { color: var(--color-danger-strong, #f66); }
+.sc-author { min-width: 360px; }
+
+/* Shortcuts (04): help overlay, settings editor, frame status chip. */
+.sc-label { position: relative; }
+.sc-help-overlay { position: absolute; top: 44px; left: 12px; right: 230px; max-height: calc(100% - 60px); overflow: auto; z-index: 5; padding: 10px 14px; border-radius: 6px; background: var(--color-bg-elevated, #1d2326); border: 1px solid var(--color-border, rgba(255, 255, 255, .12)); box-shadow: 0 8px 24px rgba(0, 0, 0, .5); font-size: 12px; }
+.sc-help-columns { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 4px 20px; }
+.sc-help-columns h3 { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--color-text-secondary, #aaa); margin: 10px 0 4px; }
+.sc-help-columns dl { margin: 0; }
+.sc-help-row { display: flex; justify-content: space-between; gap: 8px; padding: 1px 0; }
+.sc-help-row dt { color: var(--color-text-primary); }
+.sc-help-row dd { margin: 0; display: flex; gap: 4px; }
+kbd { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; padding: 0 4px; border-radius: 3px; border: 1px solid rgba(255, 255, 255, .2); background: rgba(255, 255, 255, .06); }
+.sc-keybindings { margin-top: 12px; }
+.sc-keybinding-group h4 { font-size: 11px; text-transform: uppercase; letter-spacing: .05em; color: var(--color-text-secondary, #aaa); margin: 12px 0 4px; }
+.sc-keybinding { display: grid; grid-template-columns: 260px 1fr; align-items: center; gap: 2px 12px; padding: 2px 0; }
+.sc-keybinding-keys { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.sc-key-chip { background: none; border: 0; padding: 0; color: var(--color-text-secondary, #aaa); cursor: pointer; }
+.sc-key-chip:hover kbd { border-color: var(--color-danger-strong, #f66); }
+.sc-key-add.is-recording { color: var(--color-warning-strong, #fc6); }
+.sc-keybinding-warning { grid-column: 2; font-size: 11px; color: var(--color-warning-strong, #fc6); }
+.sc-status-chip { font-size: 11px; padding: 1px 8px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, .2); white-space: nowrap; }
+.sc-status-chip.is-complete { border-color: #3a9; color: #6dc; }
+.sc-status-chip.is-flagged { border-color: #e90; color: #fc6; }
+.sc-subtitle { font-size: 14px; margin: 0; color: var(--color-text-primary); }

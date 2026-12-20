@@ -22,6 +22,16 @@ def put_user_settings(body: UserSettings, state: StateDep):
     return state.settings()
 
 
+class AuthorSuggestion(BaseModel):
+    author: str | None
+
+
+@router.get("/settings/author-suggestion", response_model=AuthorSuggestion)
+def get_author_suggestion():
+    """Pre-fill for "Who's labeling?": the OS login name (01 §Author)."""
+    return AuthorSuggestion(author=UserSettings.suggested_author())
+
+
 @router.get("/state/user", response_model=UserState)
 def get_user_state(state: StateDep):
     return state.user_state()

@@ -83,28 +83,28 @@ Tests (Vitest + Playwright, [02 §Verification](02-video-and-frame-access.md#ver
 
 ## Interaction model
 
-- **Active keypoint**: always one is selected (`w`/`s` move through the list, or click it in the right rail). **Left click** on a view places the active keypoint there. If it already has an observation in that view and frame, the point **moves**.
+- **Active keypoint**: always one is selected, and it is **shared by all views** (as in the current app): placing nose in cam 0 and then clicking cam 1 places nose there too unless the selection moved. `w`/`s` move through the list (wrapping), or click it in the right rail. **Left click** on a view places the active keypoint there. If it already has an observation in that view and frame, the point **moves**.
 - **Drag** an existing marker to move it, with a click slop threshold (`sfn26` `CLICK_SLOP_SCREEN_PX`) so drags and clicks aren't confused. Dragging a marker that isn't active makes it active.
 - **Right click** clears the active keypoint in that view (or the one under the cursor, as a setting). `u` clears the active point in the active view.
-- **Auto-advance** (`c` toggles): after placing, the active keypoint moves to the next one that has no observation in this view. Optionally move to the next view instead, for synchronized groups ("point-major" vs "view-major" order).
+- **Auto-advance** (`c` toggles, **on** by default): after placing, the active keypoint moves to the next keypoint in skeleton order, wrapping after the last, the same as the current app (`data_handler.move_active_point_by_index`). The active view doesn't change.
 - **Mark absent**: `x` (new default) sets the active keypoint to `absent` in the active view (see [01 §Observations](01-project-and-data-model.md#observations)). `o` toggles `occluded`, if that is enabled.
-- **Frame status**: `Enter` marks the frame complete and goes to the next queued or unlabeled frame. `b` flags it. All views of a moment share status in synchronized groups.
+- **Frame status**: `complete` is automatic (set when every keypoint has an observation in that view, [01 §LabeledFrame](01-project-and-data-model.md#labeledframe)), so there is no "mark complete" step. `b` flags the moment's views for a second look, or unflags them (back to complete or in progress). The active view's status shows at the top of the keypoint rail, next to its placed count (never in the frame bar, where a changing width would move the scrub bar). `Enter` goes to the next frame that still needs labels (queued, then in progress, then unlabeled), built with the progress panel (step 5). Skipping a frame (excluded from training) gets a key with the progress panel too.
 - **Undo / redo**: `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`. Undo is per video group: it acts on the group on screen, and each group keeps its own history across restarts. Undoing past the start of the current session asks once.
 - **Session history**: a panel lists the sessions that edited the current group (date, duration, label, author, edit count), filterable by author. "Revert session…" shows the dry-run report (changes that would be undone, and conflicts with later sessions) before applying ([01 §Storage](01-project-and-data-model.md#storage-plain-files)).
 - **Autosave**: every change goes straight to the backend (`PUT /labels/observations`). The UI updates first and rolls back on error. There is no save button. The indicator shows "Saved" / "Saving…" / "Offline — changes queued".
 
 ### Observation glyphs
 
-From the `sfn26` mockup. **Shape** carries meaning; **color** identifies the keypoint.
+From the `sfn26` mockup. **Shape** carries meaning; **color** identifies the keypoint. Nothing is drawn within 4 screen px of a point (no fill, no center dot, square line caps), so the labeled pixels stay visible at any zoom; every stroke has a dark underlay so it reads on light and dark images.
 
 | Glyph | Meaning |
 |-------|---------|
-| Filled circle with keypoint number | Human observation |
-| Filled circle + inner dark ring | Accepted projection / accepted prediction |
+| Open reticle (ring + four ticks, keypoint number outside, upper left) | Human observation |
+| Open reticle + inner ring | Accepted projection / accepted prediction |
 | Dashed hollow ring | Live projection from triangulation (not stored) |
 | Hollow diamond + confidence-scaled opacity | Model prediction (not stored) |
 | ✕ in corner badge for the keypoint | Marked absent in this view |
-| Half-filled circle | Occluded |
+| Open reticle with a thick lower half | Occluded |
 
 Skeleton edges are drawn between observed points (a toggle). Names (`n`), clicks (`,`) and predictions (`m`) toggle as they do now.
 
@@ -146,8 +146,8 @@ For detection backends (YOLO detect, YOLO pose, COCO export; [06](06-model-backe
 | `x` | Mark active keypoint absent |
 | `p` | Accept projection for active keypoint |
 | `t` | Toggle epipolar guides |
-| `Enter` | Mark frame complete → next |
-| `b` | Flag frame |
+| `Enter` | Next frame that needs labels (step 5) |
+| `b` | Flag / unflag frame |
 | `Shift+B` | Toggle keypoint / bounding-box mode (detection projects) |
 | `Shift+V` | Copy boxes from the previous labeled frame (box mode) |
 | `Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z` | Undo / redo |
@@ -157,7 +157,7 @@ For detection backends (YOLO detect, YOLO pose, COCO export; [06](06-model-backe
 
 - **Action registry**: every action is `{id, label, category, defaultKeys[], handler, when?}` (e.g. `when: "labeling.viewFocused"`). Menus, the help overlay, the command palette and the settings page are all generated from it.
 - **Settings page**: a list of actions, press-to-record a new chord, conflict detection within the same `when` scope, "reset to defaults", and import/export JSON.
-- **Storage**: user-level (`~/.skellyclicker/keybindings.json` via `/settings/user`), not per project, so a person's muscle memory follows them. Per-project overrides are possible but off by default.
+- **Storage**: user-level (`keybindings` in `~/.skellyclicker/settings.json`, via `/settings/user`: action id → list of chords, overrides only), not per project, so a person's muscle memory follows them. Per-project overrides are possible but off by default.
 - **Key handling** uses `KeyboardEvent.code` for letters (layout-independent physical keys, so `w/a/s/d` stay together on AZERTY) with an option to use `key`. Shortcuts are suppressed while a text input has focus.
 - **Browser-reserved keys** (`Ctrl+W`, `Ctrl+T` and so on) are refused in the binding UI with an explanation. The Tauri build ([11](11-packaging-testing-and-migration.md)) can allow more.
 - **Hold-to-repeat** for frame stepping, with an acceleration curve, throttled to frame-delivery speed so requests don't pile up.
@@ -200,6 +200,12 @@ src/features/shortcuts/
   registry.ts  useShortcuts.ts  KeybindingSettings.tsx  HelpOverlay.tsx  CommandPalette.tsx
 ```
 
+**Status (M1 step 1, built):** `views/coords.ts` (the mapping, unit-tested; also the SDK overlay's half-pixel adapter), `views/imageRenderer.ts` (WebGL2 quad + adjustment shader, nearest-neighbour from 1:1 up), `views/frameCache.ts` (fetch, `X-Frame-Index` check, `ImageBitmap`, LRU, prefetch), `views/useGroupFrames.ts` (wait for all views, 150 ms), `views/FrameView.tsx` (canvas + SVG overlay on one transform; wheel zoom around the cursor; middle-drag or Space+drag to pan; `q`/`e`, `i`/`j`/`k`/`l`, `r`; cursor readout in stored coordinates), and `state.ts` (active view; adjustments `1`–`5`, synced across views, same steps as the current app). The e2e test zooms past 10× onto a barcode frame's bright pixel and checks the readout and the on-screen pixels against its true position. Not yet (from step 1): gamma/invert controls in a toolbar, per-group remembered adjustments, synchronized zoom, the DPR 1.5/2 test runs.
+
+**Status (M1 step 2, built):** placing (left click), moving (drag a marker; 4 px click slop, 10 px grab radius; the dragged keypoint becomes active), clearing (right click, `u`), absent (`x`) and occluded (`o`), the shared active keypoint (`w`/`s`, rail click) with auto-advance (`c`), names (`n`) and markers (`,`) toggles, undo/redo (`Ctrl/Cmd+Z`, `Ctrl/Cmd+Shift+Z`, `Ctrl+Y`) with the earlier-session confirmation, and autosave with "Saving…/Saved/Not saved: …". `labels.ts` keeps unconfirmed edits in a pending list drawn over the server's data (so a refetch that raced an edit can't make a point blink away), folds them into the cache on success and drops them on error. Points are drawn and editable only when a view's image and its labels are both for exactly the requested frame. Glyphs built: human (filled, numbered), accepted (inner ring), occluded (half-filled), absent (✕ badge in the view corner); predictions and projections come with their milestones. `x` also auto-advances (it is a decision about that keypoint, like placing). The "Who's labeling?" prompt (01 §Author) is shown once (`author_asked` in user state), pre-filled from `GET /settings/author-suggestion`; the header button reopens it. e2e: `m1-labeling.spec.ts` checks every edit through the API, that a click at >8× zoom stores the clicked pixel's center within 0.1 px, and that labels survive a reload. Not yet: frame status (`Enter`, `b`), offline queueing of edits (an edit made while the backend is unreachable fails and is rolled back with its error), a setting for right click clearing the point under the cursor, remapping. `Space` currently pans while held; it becomes play/pause with playback, and pan moves to middle-drag only or another key.
+
+**Status (M1 step 3, built):** `features/keys/`: `actions.ts` (the registry: id, category, default chords, whether held keys repeat), `chords.ts` (chords from `KeyboardEvent.code` with modifiers in a fixed order and `Mod` = Cmd on macOS / Ctrl elsewhere; display per platform and, where the browser offers `navigator.keyboard.getLayoutMap`, per layout; reserved browser chords; conflict detection), `useShortcuts.ts` (one handler per workspace; keys go to text fields and open dialogs instead), `ShortcutHelp.tsx` (`h` or `?`, not modal), `KeybindingsEditor.tsx` (Settings → Keyboard shortcuts: record, remove, reset per action or all, conflicts shown on both actions, import/export JSON). Holding a frame key steps only as fast as frames arrive (the acceleration curve is not built). New actions: `Home`/`End` first/last frame, `f`/`g` previous/next labeled moment, `Tab`/`Shift+Tab` views, `b` flag. Not yet: the command palette (`Ctrl/Cmd+K`), the `key` (vs `code`) option, per-project overrides, configurable step size for `Shift+A/D`; `Space` still pans while held (no playback yet). e2e: `m1-shortcuts.spec.ts`.
+
 **Port from `sfn26`:** `LabelImageOverlay.tsx` (glyph rendering, pointer handling, click slop, frame-identity check on place), `useLabelDrag.ts`, the point-file parsing in `labels.ts`. Replace its `PlaybackWorkspace`/`getPresentedFrame` dependency with the backend frame source described in [02](02-video-and-frame-access.md).
 
 ## Performance targets
@@ -210,5 +216,5 @@ src/features/shortcuts/
 
 ## Open questions
 
-- Should frame stepping in synchronized groups wait for **all** views to load before showing any (consistent, but slower), or show each view as it arrives (faster, but briefly mixed frames)? This plan waits for all views, with a 150 ms timeout after which loaded views are shown and the others get a "loading" badge, and labeling stays disabled until every view's frame index is confirmed.
-- Point-major vs view-major auto-advance default for synchronized groups. Which matches how the lab labels now?
+- ~~Wait for all views when stepping frames in synchronized groups?~~ Decided: wait for all views, with a 150 ms timeout after which loaded views are shown and the others get a "loading" badge; labeling stays disabled until every view's frame index is confirmed.
+- ~~Point-major vs view-major auto-advance?~~ Decided: keep the current behavior: one active keypoint shared by all views, advancing to the next keypoint in skeleton order (see Interaction model).

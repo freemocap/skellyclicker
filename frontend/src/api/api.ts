@@ -8,7 +8,12 @@ export const api = generated.enhanceEndpoints({
     // Opening or closing a project changes every resource: drop all cached data.
     openProject: {invalidatesTags: [...addTagTypes]},
     createProject: {invalidatesTags: [...addTagTypes]},
-    closeProject: {invalidatesTags: [...addTagTypes]},
+    closeProject: {
+      invalidatesTags: [],
+      async onQueryStarted(_arg, {dispatch, queryFulfilled}) {
+        if (await queryFulfilled.then(() => true, () => false)) forgetProject(dispatch);
+      },
+    },
     createGroup: {invalidatesTags: ['groups']},
     addVideos: {invalidatesTags: ['groups', 'jobs']},
     // Remembered position is written often (frame changes): write the returned state into
@@ -22,6 +27,17 @@ export const api = generated.enhanceEndpoints({
     },
   },
 });
+
+/** After the project closed (here or by another client): first record "no project" in the
+ * health cache, so views that need a project unmount and their queries stop, then drop the
+ * rest. Invalidating straight away would refetch every mounted query against a closed
+ * project (a 409 no_project each). */
+export function forgetProject(dispatch: (action: unknown) => unknown): void {
+  dispatch(generated.util.updateQueryData('health', undefined, (h) => {
+    h.project = null;
+  }));
+  setTimeout(() => dispatch(generated.util.invalidateTags([...addTagTypes])), 0);
+}
 
 /** The backend's `{"error": {code, message, details}}` body (03 §Errors), if that's what this is. */
 export function apiErrorMessage(error: unknown): string | null {

@@ -11,7 +11,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, ValidationError, field_validator
 
 from skellyclicker.core.atomic import atomic_write_json
 
@@ -29,10 +29,19 @@ class DefaultPaths(BaseModel):
 
 class UserSettings(BaseModel):
     author: str | None = None
-    keybindings: dict[str, str] = {}  # action → key; defaults live in the frontend (04)
+    # action id → chords (e.g. "Shift+KeyA"), overrides only; defaults live in the frontend (04)
+    keybindings: dict[str, list[str]] = {}
     display: dict[str, Any] = {}
     environments: dict[str, str] = {}  # backend name → env location (06)
     default_paths: DefaultPaths = DefaultPaths()
+
+    @field_validator("keybindings", mode="before")
+    @classmethod
+    def _one_key_is_a_list(cls, value: Any) -> Any:
+        # Early builds stored one key per action as a string.
+        if isinstance(value, dict):
+            return {k: [v] if isinstance(v, str) else v for k, v in value.items()}
+        return value
 
     @staticmethod
     def suggested_author() -> str | None:
@@ -55,6 +64,7 @@ class UserState(BaseModel):
     recent_projects: list[str] = []
     last_dirs: dict[str, str] = {}  # "projects" | "recordings" | "exports" → folder
     projects: dict[str, ProjectPosition] = {}  # project_id → position
+    author_asked: bool = False  # the "Who's labeling?" prompt was answered or dismissed (01)
 
     def note_project_opened(self, path: str, limit: int = 20) -> None:
         self.recent_projects = [path, *[p for p in self.recent_projects if p != path]][:limit]

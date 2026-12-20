@@ -1,6 +1,7 @@
 import {configureStore, createSlice, type PayloadAction} from '@reduxjs/toolkit';
 import {useDispatch, useSelector} from 'react-redux';
 import {api} from '../api/api';
+import {labelingReducer} from '../features/labeling/state';
 
 export type ConnectionStateName = 'DISCONNECTED' | 'CONNECTING' | 'CONNECTED' | 'RECONNECTING' | 'FAILED';
 
@@ -21,7 +22,7 @@ const live = createSlice({
 export const {connectionChanged} = live.actions;
 
 export const store = configureStore({
-  reducer: {[api.reducerPath]: api.reducer, live: live.reducer},
+  reducer: {[api.reducerPath]: api.reducer, live: live.reducer, labeling: labelingReducer},
   middleware: (getDefault) => getDefault().concat(api.middleware),
 });
 

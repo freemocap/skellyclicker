@@ -65,8 +65,8 @@ Suggestions run as a job over a range or a whole video, using the batch path bel
 
 - `v` (current shortcut) accepts all predictions for the current frame and view into observations (`origin=accepted_prediction, source_ref=prediction_set_id`). Only keypoints above the confidence threshold are accepted, and only those **without** an existing human observation (humans always win). An option allows overwriting.
 - Dragging a prediction diamond accepts that one keypoint at the dropped location (still `accepted_prediction`, so we know it started from the model. A separate `moved_from_prediction` flag in history records the edit distance, which is useful for measuring model quality).
-- **Range accept** (from the labeled-frame list or the timeline): accept predictions for frames N..M. This needs a confirm dialog with the count, and it **never marks frames complete** automatically.
-- Dataset snapshots can include or exclude `accepted_prediction` observations. The default is **include only on frames that a human marked complete**, because those were reviewed.
+- **Range accept** (from the labeled-frame list or the timeline): accept predictions for frames N..M. This needs a confirm dialog with the count.
+- **Predictions are never labels until a person copies them over** (as `v` did in the old version). A prediction set on its own changes no frame's status and never reaches a dataset. Once accepted, an `accepted_prediction` observation is a label like any other: it counts toward a frame being complete ([01 §LabeledFrame](01-project-and-data-model.md#labeledframe)) and dataset snapshots include it by default. `origin` still records where it came from, so a snapshot can leave accepted predictions out, and the progress stats show the human/accepted mix.
 
 ## Overlay data loading
 

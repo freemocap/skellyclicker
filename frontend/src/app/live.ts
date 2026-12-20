@@ -8,7 +8,7 @@
 import {TransportService, type ApplicationKind} from '@freemocap/client';
 import {LogStore} from '@freemocap/ui';
 import {z} from 'zod';
-import {api, addTagTypes, type Job} from '../api/api';
+import {api, addTagTypes, forgetProject, type Job} from '../api/api';
 import {websocketUrl} from './backend';
 import {connectionChanged, type AppDispatch, type ConnectionStateName} from './store';
 
@@ -99,8 +99,10 @@ export class Live {
       case 'labels.changed':
         dispatch(api.util.invalidateTags(['labels', 'groups']));
         break;
-      case 'project.opened':
       case 'project.closed':
+        forgetProject(dispatch);
+        break;
+      case 'project.opened':
       case 'resync':
         dispatch(api.util.invalidateTags([...addTagTypes]));
         break;

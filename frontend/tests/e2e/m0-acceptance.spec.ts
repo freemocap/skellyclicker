@@ -3,29 +3,26 @@
 import {expect, test, type Locator, type Page} from '@playwright/test';
 import {readFileSync} from 'node:fs';
 import {basename, dirname, join} from 'node:path';
-import {readBarcode} from './barcode';
+import {brightPixel, readBarcodeWith} from './barcode';
 import {FIXTURE_JSON} from './global-setup';
+import {lumaAt, shoot, transformOf} from './view';
 
 const fixtures = JSON.parse(readFileSync(FIXTURE_JSON, 'utf8')) as {frames: number; paths: string[]};
 
-/** Barcode of every displayed view, decoded from the exact image the browser shows. */
+/** Barcode of every view, decoded from the pixels actually on screen. */
 async function shownBarcodes(page: Page): Promise<number[]> {
-  const images = page.locator('.sc-view-image img');
-  await expect(images).toHaveCount(fixtures.paths.length);
-  const pixels = await images.evaluateAll(async (elements) =>
-    Promise.all(
-      (elements as HTMLImageElement[]).map(async (img) => {
-        await img.decode();
-        const canvas = document.createElement('canvas');
-        canvas.width = img.naturalWidth;
-        canvas.height = img.naturalHeight;
-        const ctx = canvas.getContext('2d')!;
-        ctx.drawImage(img, 0, 0);
-        return {width: img.naturalWidth, data: Array.from(ctx.getImageData(0, 0, img.naturalWidth, 200).data)};
-      }),
-    ),
-  );
-  return pixels.map((p) => readBarcode(p.data, p.width));
+  const surfaces = page.locator('.sc-view-surface');
+  await expect(surfaces).toHaveCount(fixtures.paths.length);
+  const values: number[] = [];
+  for (const surface of await surfaces.all()) {
+    const shot = await shoot(page, surface);
+    try {
+      values.push(readBarcodeWith((x, y) => lumaAt(shot, x, y)));
+    } catch {
+      values.push(-1); // nothing readable drawn yet; expect.poll retries
+    }
+  }
+  return values;
 }
 
 /** The submit button in `scope` is disabled and hovering it shows `reason`. */
@@ -39,12 +36,13 @@ async function expectDisabledReason(page: Page, scope: Locator, reason: string):
 
 /** The views fit the workspace: no scrolling, every image box inside the visible area. */
 async function expectViewsFit(page: Page): Promise<void> {
+  // (The view boxes are the surfaces.)
   await expect
     .poll(() =>
       page.evaluate(() => {
         const main = document.querySelector('.sc-main')!;
         const area = main.getBoundingClientRect();
-        const boxes = [...document.querySelectorAll('.sc-view-image')].map((e) => e.getBoundingClientRect());
+        const boxes = [...document.querySelectorAll('.sc-view-surface')].map((e) => e.getBoundingClientRect());
         return (
           main.scrollHeight <= main.clientHeight &&
           main.scrollWidth <= main.clientWidth &&
@@ -64,6 +62,15 @@ async function expectFrame(page: Page, n: number): Promise<void> {
 test('M0: scrub a 3-view group and every view shows the requested frame', async ({page}, testInfo) => {
   const home = process.env.SC_E2E_HOME!;
   await page.goto('/');
+
+  // First launch asks who is labeling (pre-filled with the OS login name).
+  const author = page.getByRole('dialog', {name: "Who's labeling?"});
+  await expect(author).toBeVisible();
+  await expect(author.getByLabel('Your name')).not.toHaveValue('');
+  await author.getByLabel('Your name').fill('E2E Tester');
+  await author.getByRole('button', {name: 'Save'}).click();
+  await expect(author).toBeHidden();
+  await expect(page.getByRole('button', {name: 'Labeling as E2E Tester'})).toBeVisible();
 
   // Create a project. The button says why it's disabled until the form is complete.
   const create = page.locator('form', {has: page.getByRole('heading', {name: 'New Project'})});
@@ -118,7 +125,7 @@ test('M0: scrub a 3-view group and every view shows the requested frame', async 
   await page.screenshot({path: testInfo.outputPath('project.png')});
 
   // Scrub.
-  await page.getByRole('button', {name: 'Label'}).click();
+  await page.getByRole('button', {name: 'Label', exact: true}).click();
   await expect(page).toHaveURL(/\/label\//);
   const n = 97;
   await page.getByRole('spinbutton').fill(String(n));
@@ -127,6 +134,45 @@ test('M0: scrub a 3-view group and every view shows the requested frame', async 
   await page.setViewportSize({width: 1100, height: 1000});
   await expectViewsFit(page);
   await page.setViewportSize({width: 1400, height: 900});
+
+  // Zoom in on frame n's bright pixel (wheel and `e` zoom around the cursor). The cursor
+  // readout and the pixels on screen must agree with where that pixel really is.
+  await page.locator('.sc-views').click({position: {x: 2, y: 2}}); // focus off the frame box
+  const surface = page.locator('.sc-view-surface').first();
+  const box = (await surface.boundingBox())!;
+  const bright = brightPixel(n, 640, 480);
+  const screenOf = async (p: {x: number; y: number}) => {
+    const t = await transformOf(surface);
+    return {x: box.x + (p.x + 0.5) * t.s + t.tx, y: box.y + (p.y + 0.5) * t.s + t.ty};
+  };
+  const fitted = await transformOf(surface);
+  let at = await screenOf(bright);
+  await page.mouse.move(at.x, at.y);
+  for (let i = 0; i < 12; i++) await page.mouse.wheel(0, -100);
+  for (let i = 0; i < 20; i++) await page.keyboard.press('e');
+  await expect.poll(async () => (await transformOf(surface)).s).toBeGreaterThan(10);
+  at = await screenOf(bright);
+  await page.mouse.move(at.x, at.y);
+  const readout = page.locator('.sc-readout').first();
+  await expect.poll(async () => Math.abs(Number(await readout.getAttribute('data-x')) - bright.x)).toBeLessThan(0.05);
+  expect(Math.abs(Number(await readout.getAttribute('data-y')) - bright.y)).toBeLessThan(0.05);
+  const zoomed = await shoot(page, surface);
+  expect(lumaAt(zoomed, bright.x, bright.y)).toBeGreaterThan(100);
+  expect(lumaAt(zoomed, bright.x + 3, bright.y)).toBeLessThan(60);
+  await page.screenshot({path: testInfo.outputPath('zoomed.png')});
+
+  // Pan, then reset to the fitted view.
+  const beforePan = await transformOf(surface);
+  await page.keyboard.press('j');
+  await expect.poll(async () => (await transformOf(surface)).tx).toBeCloseTo(beforePan.tx + 0.1 * box.width, 1);
+  await page.keyboard.press('r');
+  await expect.poll(async () => (await transformOf(surface)).s).toBeCloseTo(fitted.s, 6);
+
+  // Display adjustments are flagged on every view and reset with 5.
+  await page.keyboard.press('2');
+  await expect(page.locator('.sc-view-badges', {hasText: 'Adjusted display'})).toHaveCount(3);
+  await page.keyboard.press('5');
+  await expect(page.locator('.sc-view-badges', {hasText: 'Adjusted display'})).toHaveCount(0);
 
   // Shortcuts are ignored while typing in the frame box; move focus to the views.
   await page.locator('.sc-views').click();

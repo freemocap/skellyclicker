@@ -1,8 +1,10 @@
-/** User settings (01 §User settings). M0: the author name; keybindings/display come with 04. */
+/** User settings (01 §User settings): the author name and keyboard shortcuts (04). */
 import {ButtonSm} from '@freemocap/ui';
 import {useEffect, useState, type FormEvent} from 'react';
 import {useTranslation} from 'react-i18next';
+import {useLocation} from 'react-router-dom';
 import {apiErrorMessage, useGetUserSettingsQuery, usePutUserSettingsMutation} from '../../api/api';
+import {KeybindingsEditor} from '../keys/KeybindingsEditor';
 
 export function SettingsWorkspace() {
   const {t} = useTranslation();
@@ -17,6 +19,11 @@ export function SettingsWorkspace() {
     void save({userSettings: {...settings.data, author: author.trim() || null}});
   };
   const error = apiErrorMessage(saving.error);
+  // `/settings#shortcuts` (from the help overlay) scrolls to the shortcuts.
+  const {hash} = useLocation();
+  useEffect(() => {
+    if (hash && settings.data) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash, settings.data]);
 
   return (
     <section className="sc-page">
@@ -33,6 +40,7 @@ export function SettingsWorkspace() {
         </div>
         {error && <p className="sc-notice sc-notice-danger" role="alert">{t('errors.generic', {message: error})}</p>}
       </form>
+      <KeybindingsEditor />
     </section>
   );
 }

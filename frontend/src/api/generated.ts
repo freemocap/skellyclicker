@@ -91,6 +91,13 @@ const injectedRtkApi = api
         }),
         invalidatesTags: ["settings"],
       }),
+      getAuthorSuggestion: build.query<
+        GetAuthorSuggestionApiResponse,
+        GetAuthorSuggestionApiArg
+      >({
+        query: () => ({ url: `/api/settings/author-suggestion` }),
+        providesTags: ["settings"],
+      }),
       getUserState: build.query<GetUserStateApiResponse, GetUserStateApiArg>({
         query: () => ({ url: `/api/state/user` }),
         providesTags: ["settings"],
@@ -406,6 +413,9 @@ export type PutUserSettingsApiResponse =
 export type PutUserSettingsApiArg = {
   userSettings: UserSettings;
 };
+export type GetAuthorSuggestionApiResponse =
+  /** status 200 Successful Response */ AuthorSuggestion;
+export type GetAuthorSuggestionApiArg = void;
 export type GetUserStateApiResponse =
   /** status 200 Successful Response */ UserState;
 export type GetUserStateApiArg = void;
@@ -657,7 +667,7 @@ export type DefaultPaths = {
 export type UserSettings = {
   author?: string | null;
   keybindings?: {
-    [key: string]: string;
+    [key: string]: string[];
   };
   display?: {
     [key: string]: any;
@@ -666,6 +676,9 @@ export type UserSettings = {
     [key: string]: string;
   };
   default_paths?: DefaultPaths;
+};
+export type AuthorSuggestion = {
+  author: string | null;
 };
 export type ProjectPosition = {
   last_group_id?: string | null;
@@ -682,6 +695,7 @@ export type UserState = {
   projects?: {
     [key: string]: ProjectPosition;
   };
+  author_asked?: boolean;
 };
 export type SessionPatch = {
   label: string;
@@ -992,6 +1006,7 @@ export const {
   usePutSkeletonMutation,
   useGetUserSettingsQuery,
   usePutUserSettingsMutation,
+  useGetAuthorSuggestionQuery,
   useGetUserStateQuery,
   usePatchUserStateMutation,
   useGetSessionQuery,

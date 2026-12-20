@@ -1,13 +1,14 @@
 /** App shell (10 §App structure): header, workspace tabs, the workspace, bottom log panel. */
 import {ConnectionState} from '@freemocap/client';
 import {BottomLogPanel, ServerConnectionStatus, WorkspaceTabs, type WorkspaceTab} from '@freemocap/ui';
-import {useEffect, useRef, type ReactNode} from 'react';
+import {useEffect, useRef, useState, type ReactNode} from 'react';
 import {useTranslation} from 'react-i18next';
 import {Navigate, Route, Routes, useLocation, useNavigate} from 'react-router-dom';
-import {useCloseProjectMutation, useGetProjectQuery, useGetUserSettingsQuery, useHealthQuery} from '../api/api';
+import {useCloseProjectMutation, useGetProjectQuery, useGetUserSettingsQuery, useGetUserStateQuery, useHealthQuery} from '../api/api';
 import {JobTray} from '../features/jobs/JobTray';
 import {LabelWorkspace} from '../features/labeling/LabelWorkspace';
 import {ProjectWorkspace} from '../features/projects/ProjectWorkspace';
+import {AuthorPrompt} from '../features/settings/AuthorPrompt';
 import {SettingsWorkspace} from '../features/settings/SettingsWorkspace';
 import {backendOrigin} from './backend';
 import {useLive} from './LiveContext';
@@ -29,6 +30,10 @@ export function AppShell() {
   const projectName = hasProject ? project.currentData?.name : undefined;
   const settings = useGetUserSettingsQuery(undefined, {skip: !health.data});
   const [closeProject] = useCloseProjectMutation();
+  // "Who's labeling?": asked once while no author is set; the header button reopens it.
+  const userState = useGetUserStateQuery(undefined, {skip: !health.data});
+  const [authorOpen, setAuthorOpen] = useState(false);
+  const askAuthor = !!settings.data && !settings.data.author && userState.data?.author_asked === false;
 
   const current = TABS.find((tab) => location.pathname.startsWith(`/${tab}`)) ?? 'project';
   // Each tab returns to where it was in this project (e.g. Label keeps its group and frame).
@@ -51,12 +56,15 @@ export function AppShell() {
           {hasProject ? (projectName ?? '') : t('app.noProject')}
         </span>
         {hasProject && (
-          <button type="button" className="sc-link" onClick={() => void closeProject().then(() => navigate('/project'))}>
+          <button type="button" className="sc-link" onClick={() => {
+              navigate('/project');
+              void closeProject();
+            }}>
             {t('app.closeProject')}
           </button>
         )}
         <span className="sc-spacer" />
-        <button type="button" className="sc-link" onClick={() => navigate('/settings')}>
+        <button type="button" className="sc-link sc-author-button" onClick={() => setAuthorOpen(true)}>
           {settings.data?.author ? t('app.author', {author: settings.data.author}) : t('app.authorUnset')}
         </button>
         <JobTray />
@@ -68,6 +76,7 @@ export function AppShell() {
           onDisconnect={() => live.transport.disconnect()}
         />
       </header>
+      {(authorOpen || askAuthor) && <AuthorPrompt onClose={() => setAuthorOpen(false)} />}
       <WorkspaceTabs tabs={tabs} value={current} onChange={(id) => navigate(lastLocation.current[projectKey]?.[id as Tab] ?? `/${id}`)} label={t('app.workspaces')} />
       <main className="sc-main" id={`workspace-${current}`} role="tabpanel">
         {health.isError && !health.data ? (

@@ -13,6 +13,8 @@ export interface Timeline {
   stop: number;
   /** The frame of `videoId` at slider position `i`, or null if that video has none there. */
   frameOf(videoId: string, i: number): number | null;
+  /** The slider position showing `videoId`'s frame `frameIndex`, or null if none does. */
+  sharedOf(videoId: string, frameIndex: number): number | null;
 }
 
 export function timelineFor(summary: GroupSummary): Timeline {
@@ -29,6 +31,10 @@ export function timelineFor(summary: GroupSummary): Timeline {
         const count = counts.get(videoId) ?? 0;
         return f >= 0 && f < count ? f : null;
       },
+      sharedOf(videoId, frameIndex) {
+        const i = frameIndex - (offsets[videoId] ?? 0);
+        return i >= start && i < stop ? i : null;
+      },
     };
   }
   const stop = Math.max(0, ...counts.values());
@@ -38,6 +44,10 @@ export function timelineFor(summary: GroupSummary): Timeline {
     frameOf(videoId, i) {
       const count = counts.get(videoId) ?? 0;
       return i >= 0 && i < count ? i : null;
+    },
+    sharedOf(videoId, frameIndex) {
+      const count = counts.get(videoId) ?? 0;
+      return frameIndex >= 0 && frameIndex < count ? frameIndex : null;
     },
   };
 }

@@ -280,7 +280,7 @@ class LabeledFrame(BaseModel):
     video_id: str
     frame_index: int
     status: Literal["in_progress", "complete", "skipped", "flagged"]
-    complete_policy_hash: str     # skeleton keypoint set at the time it was marked complete
+    complete_policy_hash: str     # skeleton keypoint set at the time it became complete
     note: str = ""
     updated_at: datetime
 ```
@@ -323,7 +323,7 @@ video_id,camera_id,frame_index,keypoint_id,keypoint_name,x,y,visibility,origin,s
 **Author.** Every session has exactly one author: a free-text name for the person labeling (`philip`, `PQ`).
 
 - The name is a **user-level setting** (`author` in `~/.skellyclicker/settings.json`, via `/settings/user`), not a project setting. It follows the person across projects, and people sharing a project folder each keep their own.
-- On first launch the app asks "Who's labeling?", pre-filled with the OS login name. The current author is shown in the app header; clicking it changes it.
+- On first launch the app asks "Who's labeling?", pre-filled with the OS login name (`GET /settings/author-suggestion`). Answering or dismissing it sets `author_asked` in user state, so it is asked once. The current author is shown in the app header; clicking it changes it.
 - **Changing the author ends the current session and starts a new one**, so one session never mixes two people. People taking turns on a shared lab computer get one session each, and each person's work can be reverted on its own.
 - `settings.require_author` (project-level, default off) blocks labeling until an author is set, for labs that want attribution enforced. With it off, an unset author is stored as `null`.
 - Author is an **attribution label, not authentication**. Anyone who can write the project folder can type any name or edit the files. It answers "who did this?" and enables per-person revert; it is not access control.

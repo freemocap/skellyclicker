@@ -529,3 +529,11 @@ def test_last_dirs_merge_per_key(client):
     client.patch("/api/state/user", json={"last_dirs": {"projects": "/a"}})
     state = client.patch("/api/state/user", json={"last_dirs": {"recordings": "/b"}}).json()
     assert state["last_dirs"] == {"projects": "/a", "recordings": "/b"}
+
+
+def test_author_suggestion_and_asked_flag(client):
+    assert "author" in client.get("/api/settings/author-suggestion").json()
+    assert client.get("/api/state/user").json()["author_asked"] is False
+    assert (
+        client.patch("/api/state/user", json={"author_asked": True}).json()["author_asked"] is True
+    )

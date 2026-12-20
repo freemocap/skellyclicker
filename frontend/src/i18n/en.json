@@ -83,12 +83,46 @@
     "next": "Next frame (D / Shift+D for 10)",
     "notReady": "This group isn't ready to view yet.",
     "loadingFrame": "Loading frame…",
-    "frameError": "Frame unavailable"
+    "frameError": "Frame unavailable",
+    "adjusted": "Adjusted display",
+    "webglError": "Can't draw frames: {{message}}",
+    "noFrame": "No frame at this moment",
+    "keypoints": "Keypoints",
+    "activeKeypoint": "Active keypoint",
+    "inView": "Placed in {{view}}",
+    "noKeypoints": "This project has no keypoints yet. Add them in the project's skeleton.",
+    "state": {
+      "empty": "Not labeled",
+      "visible": "Placed",
+      "occluded": "Occluded",
+      "absent": "Marked absent"
+    },
+    "autoAdvance": "Auto-advance",
+    "showNames": "Names",
+    "showLabels": "Markers",
+    "railHelp": "Click: place · drag: move · right click: clear · h: all shortcuts",
+    "saving": "Saving…",
+    "saved": "Saved",
+    "saveFailed": "Not saved: {{message}}",
+    "dismiss": "Dismiss",
+    "authorRequired": "This project requires an author before labeling. Set your name in the header.",
+    "undoEarlierTitle": "Undo into an earlier session?",
+    "undoEarlier": "The next undo changes work from an earlier session (by {{author}}, started {{when}}).",
+    "unknownAuthor": "no author",
+    "cancel": "Cancel",
+    "undoAnyway": "Undo anyway",
+    "shortcuts": "Shortcuts (h)",
+    "frameStatus": {
+      "in_progress": "In progress",
+      "complete": "Complete",
+      "flagged": "Flagged",
+      "skipped": "Skipped"
+    }
   },
   "settings": {
     "title": "Settings",
     "author": "Your name",
-    "authorHelp": "Recorded with every label you make. Required before labeling.",
+    "authorHelp": "Saved with every label you make, so each person's work can be told apart and reverted on its own. Changing it starts a new session.",
     "save": "Save",
     "saved": "Saved"
   },
@@ -120,5 +154,101 @@
     "addVideos": "Add {{count}} video",
     "addVideos_other": "Add {{count}} videos",
     "selectVideos": "Select at least one video"
+  },
+  "author": {
+    "title": "Who's labeling?",
+    "name": "Your name",
+    "help": "Saved with every label you make, so each person's work can be told apart and reverted on its own. Changing it later starts a new session.",
+    "skip": "Not now",
+    "save": "Save",
+    "needName": "Enter a name"
+  },
+  "keys": {
+    "helpTitle": "Keyboard shortcuts",
+    "change": "Change…",
+    "close": "Close",
+    "unbound": "not set",
+    "settingsTitle": "Keyboard shortcuts",
+    "settingsHelp": "Keys are physical key positions, so they stay in place on any keyboard layout. Click a key to remove it; “Add key”, then press the keys to add one.",
+    "export": "Export…",
+    "import": "Import…",
+    "resetAll": "Reset all",
+    "reset": "Reset",
+    "add": "Add key",
+    "pressKey": "Press a key… (Esc cancels)",
+    "remove": "Remove {{key}}",
+    "reserved": "{{key}} is used by the browser and can't be a shortcut here.",
+    "conflict": "{{key}} is also bound to “{{action}}”",
+    "imported": "Shortcuts imported.",
+    "importFailed": "Couldn't import that file: {{message}}",
+    "categories": {
+      "frames": "Frames",
+      "points": "Points",
+      "view": "View",
+      "display": "Display",
+      "edit": "Edit",
+      "app": "App",
+      "mouse": "Mouse"
+    },
+    "actions": {
+      "frame.prev": "Previous frame",
+      "frame.next": "Next frame",
+      "frame.back10": "Back 10 frames",
+      "frame.forward10": "Forward 10 frames",
+      "frame.prevLabeled": "Previous labeled frame",
+      "frame.nextLabeled": "Next labeled frame",
+      "frame.first": "First frame",
+      "frame.last": "Last frame",
+      "frame.flag": "Flag / unflag frame",
+      "keypoint.prev": "Previous keypoint",
+      "keypoint.next": "Next keypoint",
+      "point.clear": "Clear active point (active view)",
+      "point.absent": "Mark active point absent",
+      "point.occluded": "Toggle occluded",
+      "toggle.autoAdvance": "Toggle auto-advance",
+      "view.next": "Next view",
+      "view.prev": "Previous view",
+      "zoom.in": "Zoom in",
+      "zoom.out": "Zoom out",
+      "zoom.reset": "Reset zoom",
+      "pan.up": "Pan up",
+      "pan.left": "Pan left",
+      "pan.down": "Pan down",
+      "pan.right": "Pan right",
+      "display.brightnessDown": "Brightness −",
+      "display.brightnessUp": "Brightness +",
+      "display.contrastDown": "Contrast −",
+      "display.contrastUp": "Contrast +",
+      "display.reset": "Reset brightness and contrast",
+      "toggle.names": "Toggle names",
+      "toggle.markers": "Toggle markers",
+      "edit.undo": "Undo",
+      "edit.redo": "Redo",
+      "help.toggle": "Show / hide shortcuts",
+      "app.escape": "Close overlay"
+    },
+    "mouse": {
+      "place": {
+        "what": "Place the active keypoint",
+        "how": "Click"
+      },
+      "drag": {
+        "what": "Move a point",
+        "how": "Drag it"
+      },
+      "clear": {
+        "what": "Clear the active keypoint",
+        "how": "Right click"
+      },
+      "zoom": {
+        "what": "Zoom at the cursor",
+        "how": "Wheel / pinch"
+      },
+      "pan": {
+        "what": "Pan",
+        "how": "Middle drag / Space+drag"
+      }
+    },
+    "conflictRule": "(the action listed first on this page gets the key)"
   }
 }
