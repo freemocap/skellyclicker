@@ -373,7 +373,7 @@ Undo and redo actions inside session X count as normal edits: what matters is th
 
 **Retention.** History files are kept forever by default. Files from sessions older than 90 days are gzipped (`<session_id>.jsonl.gz`) and are still readable for undo and revert. A "compact history" command can delete history older than a chosen date after writing a backup; sessions before that date then can't be undone or reverted, and the UI says so.
 
-**Legacy export.** `labels_export/<group_name>.csv` is also written in the current app's wide format (`video, frame, {p}_x, {p}_y`), so existing scripts keep working. The app never reads it back.
+**Legacy export.** `labels_export/<group_name>.csv` is also written in the current app's wide format (`video, frame, {p}_x, {p}_y`), so existing scripts keep working. The app never reads it back. Built (`core/legacy_export.py`): written after each label flush (about 1 s after the last edit) and on close, with the active keypoints in export order and only frames that have a point (the current app wrote a row for every frame); absent points are empty cells.
 
 **When to revisit.** All label I/O goes through one `LabelStore` interface (`load_group`, `apply`, `flush`, `rows`/`get`/`frame_rows`, `undo`, `redo`, `sessions`, `revert_session(dry_run)`; `backend/skellyclicker/core/labels/store.py`). Labeling rules (frame status, validation) sit on top of it in `core/labeling.py`. If projects grow to millions of observations, several processes need to write at the same time, or history queries grow beyond undo and revert (audit views, per-labeler stats), the store can be swapped for SQLite behind that interface without touching the rest of the app. The history files map one-to-one onto an `edits` table, so the migration is direct.
 
@@ -406,6 +406,8 @@ Features specific to G3:
 | YOLO `labels/*.txt` | Needs image→video mapping. Only supported for datasets that SkellyClicker exported itself (the manifest holds the mapping) |
 
 All importers run as dry-run first, then show a report (matched videos, frames, conflicts with existing labels) before writing.
+
+**Status (M1, legacy CSV built):** `importers/legacy.py`, `POST /imports/legacy-csv`, the group's "Import labels…" dialog, and `skellyclicker import legacy-csv`. Videos match by file stem (or camera id) among the group's active videos; points by name, then by slug (`Left Ear` → `left_ear`); unmatched points become new keypoints (in `tracked_points.json` order, which also brings points that have no labels yet). Every match can be changed or set to "don't import". Points the group already has at the same place count as unchanged; elsewhere they are conflicts, kept by default. Points past the video's end or outside the image are left out and counted. Imported observations are `visible`, `origin=imported`, `source_ref=legacy:<csv name>`, coordinates unchanged (the current app stored integer pixel indices, which are pixel centers here). Frame status follows from the points as for any edit. Applying is one `import` action, so one undo takes it back; keypoints it added stay. Not yet: the generic `/imports` endpoint, machine-label CSVs, DLC/SLEAP/LP/YOLO importers.
 
 ## API surface (summary; full list in 03)
 

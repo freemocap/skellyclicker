@@ -54,6 +54,20 @@ async function expectViewsFit(page: Page): Promise<void> {
     .toBe(true);
 }
 
+/** A locator's box once it has stopped changing (views relayout a frame or two after a resize). */
+async function settledBox(locator: Locator): Promise<{x: number; y: number; width: number; height: number}> {
+  let last = '';
+  await expect
+    .poll(async () => {
+      const now = JSON.stringify(await locator.boundingBox());
+      const same = now === last;
+      last = now;
+      return same;
+    }, {intervals: [100]})
+    .toBe(true);
+  return JSON.parse(last);
+}
+
 async function expectFrame(page: Page, n: number): Promise<void> {
   await expect(page.getByRole('spinbutton')).toHaveValue(String(n));
   await expect.poll(() => shownBarcodes(page), {timeout: 10_000}).toEqual(fixtures.paths.map(() => n));
@@ -134,12 +148,13 @@ test('M0: scrub a 3-view group and every view shows the requested frame', async 
   await page.setViewportSize({width: 1100, height: 1000});
   await expectViewsFit(page);
   await page.setViewportSize({width: 1400, height: 900});
+  await expectViewsFit(page);
 
   // Zoom in on frame n's bright pixel (wheel and `e` zoom around the cursor). The cursor
   // readout and the pixels on screen must agree with where that pixel really is.
   await page.locator('.sc-views').click({position: {x: 2, y: 2}}); // focus off the frame box
   const surface = page.locator('.sc-view-surface').first();
-  const box = (await surface.boundingBox())!;
+  const box = await settledBox(surface);
   const bright = brightPixel(n, 640, 480);
   const screenOf = async (p: {x: number; y: number}) => {
     const t = await transformOf(surface);

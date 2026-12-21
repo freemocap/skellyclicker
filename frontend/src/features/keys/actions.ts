@@ -23,7 +23,9 @@ export const ACTIONS = [
   {id: 'frame.nextLabeled', category: 'frames', defaultKeys: ['KeyG'], repeat: true},
   {id: 'frame.first', category: 'frames', defaultKeys: ['Home']},
   {id: 'frame.last', category: 'frames', defaultKeys: ['End']},
+  {id: 'frame.nextNeeded', category: 'frames', defaultKeys: ['Enter']},
   {id: 'frame.flag', category: 'frames', defaultKeys: ['KeyB']},
+  {id: 'frame.skip', category: 'frames', defaultKeys: ['Shift+KeyX']},
 
   {id: 'keypoint.prev', category: 'points', defaultKeys: ['KeyW']},
   {id: 'keypoint.next', category: 'points', defaultKeys: ['KeyS']},
@@ -34,6 +36,7 @@ export const ACTIONS = [
 
   {id: 'view.next', category: 'view', defaultKeys: ['Tab']},
   {id: 'view.prev', category: 'view', defaultKeys: ['Shift+Tab']},
+  {id: 'layout.cycle', category: 'view', defaultKeys: ['Backquote']},
   {id: 'zoom.in', category: 'view', defaultKeys: ['KeyE'], repeat: true},
   {id: 'zoom.out', category: 'view', defaultKeys: ['KeyQ'], repeat: true},
   {id: 'zoom.reset', category: 'view', defaultKeys: ['KeyR']},

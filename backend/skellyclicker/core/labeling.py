@@ -18,6 +18,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Iterable
 from dataclasses import dataclass, field
+from typing import Literal
 
 from skellyclicker.core.labels.store import ActionResult, Change
 from skellyclicker.core.models import (
@@ -177,6 +178,34 @@ class Labeling:
             action = "place" if new else "move"
         return self._store.apply(group_id, action, self._with_status(group_id, changes))
 
+    def import_observations(
+        self, group_id: str, observations: Iterable[Observation]
+    ) -> ActionResult | None:
+        """Write imported observations as one ``import`` action (one undo step).
+
+        Checks run once per video, not per observation: imports can be large."""
+        obs_list = list(observations)
+        checked: set[str] = set()
+        changes = []
+        for obs in obs_list:
+            if obs.video_id not in checked:
+                self._check_writable(group_id, obs.video_id, 0)
+                checked.add(obs.video_id)
+            video = self.project.groups[group_id].videos[obs.video_id]
+            if not 0 <= obs.frame_index < video.frame_count:
+                raise LabelingError(
+                    f"frame {obs.frame_index} out of range 0..{video.frame_count - 1}"
+                )
+            self._active_keypoint(obs.keypoint_id)
+            if obs.x is not None and obs.y is not None:
+                self._check_point(group_id, obs.video_id, obs.x, obs.y)
+            key = self._label_key(obs.video_id, obs.frame_index, obs.keypoint_id)
+            after = obs.model_dump(include={"x", "y", "visibility", "origin", "source_ref"})
+            changes.append(Change("labels", key, after))
+        if not changes:
+            return None
+        return self._store.apply(group_id, "import", self._with_status(group_id, changes))
+
     def clear_observations(
         self, group_id: str, keys: Iterable[tuple[str, int, str]]
     ) -> ActionResult | None:
@@ -255,28 +284,55 @@ class Labeling:
         group_id: str,
         video_id: str,
         frame_index: int,
-        status: FrameStatus,
+        status: FrameStatus | Literal["auto"],
         *,
         note: str | None = None,
     ) -> ActionResult | None:
-        self._check_writable(group_id, video_id, frame_index)
+        return self.set_statuses(group_id, [(video_id, frame_index, status, note)])
+
+    def set_statuses(
+        self,
+        group_id: str,
+        items: Iterable[tuple[str, int, FrameStatus | Literal["auto"], str | None]],
+    ) -> ActionResult | None:
+        """Set several frames' status as one action (e.g. flag every view of a moment).
+
+        ``"auto"`` gives the frame the status its observations imply (complete or in
+        progress), or removes its row if it has no observations and no note: used to
+        unflag or unskip.
+        """
+        changes = []
+        for video_id, frame_index, status, note in items:
+            self._check_writable(group_id, video_id, frame_index)
+            changes.append(self._status_row(group_id, video_id, frame_index, status, note))
+        if not changes:
+            return None
+        return self._store.apply(group_id, "set_status", changes)
+
+    def _status_row(
+        self,
+        group_id: str,
+        video_id: str,
+        frame_index: int,
+        status: FrameStatus | Literal["auto"],
+        note: str | None,
+    ) -> Change:
         fkey = {"video_id": video_id, "frame_index": frame_index}
         row = self._store.get(group_id, "frames", fkey)
-        policy = None
-        if status == "complete":
-            present = {
-                k[2] for k in self._store.frame_rows(group_id, "labels", video_id, frame_index)
-            }
-            missing = [k.name for k in self.project.skeleton.active if k.keypoint_id not in present]
-            if missing:
-                raise LabelingError(f"frame is missing: {', '.join(missing)}")
-            policy = self.project.skeleton.policy_hash()
-        after = {
-            "status": status,
-            "complete_policy_hash": policy,
-            "note": note if note is not None else (row["note"] if row else None),
-        }
-        return self._store.apply(group_id, "set_status", [Change("frames", fkey, after)])
+        note = note if note is not None else (row["note"] if row else None)
+        present = {k[2] for k in self._store.frame_rows(group_id, "labels", video_id, frame_index)}
+        missing = [k.name for k in self.project.skeleton.active if k.keypoint_id not in present]
+        complete = bool(self.project.skeleton.active) and not missing
+        if status == "auto":
+            if not present and not note:
+                return Change("frames", fkey, None)
+            status = "complete" if complete else "in_progress"
+        if status == "complete" and not complete:
+            raise LabelingError(f"frame is missing: {', '.join(missing)}")
+        policy = self.project.skeleton.policy_hash() if status == "complete" else None
+        return Change(
+            "frames", fkey, {"status": status, "complete_policy_hash": policy, "note": note}
+        )
 
     def set_note(
         self, group_id: str, video_id: str, frame_index: int, note: str

@@ -95,6 +95,8 @@ The importer ([01 §Importers](01-project-and-data-model.md#importers)) handles:
 
 This gives a one-time audit of existing datasets, which is useful even apart from the migration.
 
+**Status (M1, built for the CSV importer):** `importers/opencv_frames.py` reads each labeled frame exactly as the current app did (`set(CAP_PROP_POS_FRAMES)` + `read()`) in a **subprocess**: OpenCV's wheels bundle their own FFmpeg, which clashes with PyAV's in one process (duplicate classes on macOS), and a crash there must not take the backend down. OpenCV is an optional extra, `skellyclicker[legacy-import]` (in the dev group, so `uv sync` has it); without it the report says the check was skipped. The comparison uses 32×32 luma thumbnails normalized for brightness/contrast (decoders differ slightly in color conversion). A frame matches if it is the same picture (≈0) or no neighbor within ±5 frames is clearly closer; if a neighbor is clearly closer (under half the distance) the report proposes it, and "Use the corrected frame numbers" applies them (on by default; two original frames corrected onto one keep the first). OpenCV also **applies rotation metadata**, so the current app's points on such videos are in the turned picture: the check finds the quarter turn that matches and turns the points back to stored orientation (02 §Rotation). On the barcode fixtures this finds the VFR video's late seeks (frames 87, 88 → 86, 87) and the 90° video. Tests: `backend/tests/api/test_imports.py`, e2e `m1-import.spec.ts`.
+
 ### Users
 
 - Keyboard defaults are the same ([04](04-labeling-workspace.md#defaults-carried-over-from-the-current-video_viewerpy)), so muscle memory carries over.

@@ -338,6 +338,45 @@ def test_queue_and_frame_list(client, group):
     assert [f["frame_index"] for f in frames] == [3]
 
 
+def test_frame_statuses_batch_auto_and_summary(client, group):
+    gid = group["group"]["group_id"]
+    v0, v1 = group["videos"][0]["video_id"], group["videos"][1]["video_id"]
+    put(client, v0, 5, "kp_nose", 1.0, 100.0)
+    # Flag both views of a moment (one has no observations yet) as one undo step.
+    r = client.put(
+        "/api/labels/frames",
+        json={"frames": [{"video_id": v, "frame_index": 5, "status": "flagged"} for v in (v0, v1)]},
+    )
+    assert r.json()["action"] == "set_status"
+    rows = client.get(f"/api/labels/frames?group_id={gid}").json()
+    assert [(f["video_id"], f["status"]) for f in rows] == sorted(
+        [(v0, "flagged"), (v1, "flagged")]
+    )
+    row0 = next(f for f in rows if f["video_id"] == v0)
+    assert row0["labeled_keypoints"] == 1 and row0["origins"] == ["human"]
+    assert row0["stale"] is False
+    # One undo removes both flags.
+    client.post(f"/api/groups/{gid}/undo")
+    assert [f["video_id"] for f in client.get(f"/api/labels/frames?group_id={gid}").json()] == [v0]
+    client.post(f"/api/groups/{gid}/redo")
+    # auto: back to what the observations say; a frame with none loses its row.
+    client.put(
+        "/api/labels/frames",
+        json={"frames": [{"video_id": v, "frame_index": 5, "status": "auto"} for v in (v0, v1)]},
+    )
+    rows = client.get(f"/api/labels/frames?group_id={gid}").json()
+    assert [(f["video_id"], f["status"]) for f in rows] == [(v0, "in_progress")]
+    # Skipping an unlabeled frame creates its row; a note keeps the row through auto.
+    client.put(f"/api/labels/frames/{v1}/9", json={"status": "skipped", "note": "blurry"})
+    client.put(f"/api/labels/frames/{v1}/9", json={"status": "auto"})
+    row = next(
+        f for f in client.get(f"/api/labels/frames?group_id={gid}").json() if f["frame_index"] == 9
+    )
+    assert (row["status"], row["note"], row["labeled_keypoints"]) == ("in_progress", "blurry", 0)
+    # An empty request changes nothing.
+    assert client.put("/api/labels/frames", json={"frames": []}).json()["action_id"] is None
+
+
 def test_one_group_per_request(client, state, group, barcode_videos):
     r = client.post("/api/groups", json={"name": "other", "kind": "single"})
     gid2 = r.json()["group"]["group_id"]

@@ -208,9 +208,14 @@ class JobRunner:
 
     def cancel(self, job_id: str) -> Job:
         with self._lock:
-            job = self._jobs[job_id]
+            job = self._jobs.get(job_id)
             ctx = self._contexts.get(job_id)
             future = self._futures.get(job_id)
+            if job is None:  # from a project that has since been closed (records unloaded)
+                if ctx is None:
+                    raise KeyError(job_id)
+                ctx.cancel_event.set()
+                return ctx.job.model_copy(deep=True)
             if job.state in TERMINAL:
                 return job.model_copy(deep=True)
             if ctx:

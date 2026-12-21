@@ -21,6 +21,7 @@ dev = [
     "hypothesis>=6",
     "ruff>=0.8",
     "httpx2>=2.18.1",
+    "opencv-python-headless>=4.8",  # = skellyclicker[legacy-import], for the importer's tests
 ]
 
 [tool.pytest.ini_options]

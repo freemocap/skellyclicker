@@ -19,7 +19,18 @@ from freemocap_sdk.server import create_app as sdk_create_app
 from pydantic import BaseModel
 
 import skellyclicker
-from skellyclicker.api import errors, fs, groups, jobs, labels, projects, settings, videos, ws
+from skellyclicker.api import (
+    errors,
+    fs,
+    groups,
+    imports,
+    jobs,
+    labels,
+    projects,
+    settings,
+    videos,
+    ws,
+)
 from skellyclicker.api.security import LoopbackGuard
 from skellyclicker.api.state import AppState
 
@@ -94,7 +105,7 @@ def create_app(
     app.state.skellyclicker = app_state
     app.state.log_hub = log_hub
     errors.install(app)
-    for module in (projects, settings, groups, videos, labels, jobs, fs):
+    for module in (projects, settings, groups, videos, labels, imports, jobs, fs):
         app.include_router(
             module.router,
             prefix="/api",

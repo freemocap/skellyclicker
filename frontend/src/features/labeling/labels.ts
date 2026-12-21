@@ -4,13 +4,13 @@
  * Unconfirmed edits live in a pending list drawn over the server's data, so a refetch that
  * raced an edit can't make a fresh point blink away. When the write succeeds the edit is
  * folded into the cached moment; when it fails it is dropped (rolled back) with its error. */
-import {useCallback, useMemo, useRef, useState} from 'react';
+import {useCallback, useEffect, useMemo, useRef, useState} from 'react';
+import {shallowEqual} from 'react-redux';
 import {
   api,
   apiErrorMessage,
   useClearObservationsMutation,
-  useGetMomentQuery,
-  usePutFrameStatusMutation,
+  usePutFrameStatusesMutation,
   usePutObservationsMutation,
   useRedoMutation,
   useUndoMutation,
@@ -18,7 +18,7 @@ import {
   type Observation,
   type ObservationIn,
 } from '../../api/api';
-import {useAppDispatch} from '../../app/store';
+import {useAppDispatch, useAppSelector} from '../../app/store';
 import {applyEdit, type Edit} from './edits';
 
 export type {Edit};
@@ -49,15 +49,35 @@ function toObservation(o: ObservationIn): Observation {
   };
 }
 
-/** The labels of shared frame `frame` (server data + pending edits) and the edit operations.
- * Only data for exactly this moment is returned, never the previous frame's while loading. */
-export function useMomentLabels(groupId: string, frame: number | null) {
+/** Which moment (shared frame, 01 §VideoGroup) each view's labels come from. In a
+ * synchronized group every view uses the same one; in an unsynchronized group each view is
+ * at its own frame. A view with null (or missing) has no labels. */
+export type WantedMoments = Readonly<Record<string, number | null>>;
+
+/** The labels each view shows (server data + pending edits) and the edit operations.
+ * Only data for exactly the wanted moments is returned, never a previous frame's while
+ * loading. */
+export function useMomentLabels(groupId: string, wanted: WantedMoments) {
   const dispatch = useAppDispatch();
-  const moment = useGetMomentQuery({groupId, frame: frame ?? 0}, {skip: frame === null});
+  const frames = useMemo(
+    () => [...new Set(Object.values(wanted).filter((f): f is number => f !== null))].sort((a, b) => a - b),
+    [wanted],
+  );
+  const framesKey = frames.join(',');
+  useEffect(() => {
+    const subscriptions = frames.map((frame) => dispatch(api.endpoints.getMoment.initiate({groupId, frame})));
+    return () => subscriptions.forEach((s) => s.unsubscribe());
+    // framesKey stands for frames.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dispatch, groupId, framesKey]);
+  const moments = useAppSelector(
+    (state) => frames.map((frame) => api.endpoints.getMoment.select({groupId, frame})(state).data),
+    shallowEqual,
+  );
   const [putObservations] = usePutObservationsMutation();
   const [clearObservations] = useClearObservationsMutation();
   const [undoMutation] = useUndoMutation();
-  const [putFrameStatus] = usePutFrameStatusMutation();
+  const [putFrameStatuses] = usePutFrameStatusesMutation();
   const [redoMutation] = useRedoMutation();
   const [pending, setPending] = useState<{id: number; edit: Edit}[]>([]);
   const [requests, setRequests] = useState(0);
@@ -65,16 +85,19 @@ export function useMomentLabels(groupId: string, frame: number | null) {
   const [error, setError] = useState<string | null>(null);
   const [confirmUndo, setConfirmUndo] = useState<UndoConfirmation | null>(null);
 
-  const current = moment.currentData;
-  const ready = !!current && current.shared_frame === frame;
+  const ready = moments.every((m, i) => m?.shared_frame === frames[i]);
   const views = useMemo(() => {
     const out: Record<string, ViewLabels> = {};
-    if (!ready) return out;
-    const copy = current.views.map((v) => ({...v, observations: [...v.observations]}));
-    for (const {edit} of pending) applyEdit(copy, edit);
-    for (const v of copy) out[v.video_id] = {frameIndex: v.frame_index, observations: v.observations, status: v.frame};
+    moments.forEach((moment, i) => {
+      if (!moment || moment.shared_frame !== frames[i]) return;
+      const copy = moment.views
+        .filter((v) => wanted[v.video_id] === moment.shared_frame)
+        .map((v) => ({...v, observations: [...v.observations]}));
+      for (const {edit} of pending) applyEdit(copy, edit);
+      for (const v of copy) out[v.video_id] = {frameIndex: v.frame_index, observations: v.observations, status: v.frame};
+    });
     return out;
-  }, [current, ready, pending]);
+  }, [moments, frames, wanted, pending]);
 
   const track = useCallback(async (request: () => Promise<unknown>) => {
     setRequests((n) => n + 1);
@@ -93,15 +116,18 @@ export function useMomentLabels(groupId: string, frame: number | null) {
   const submit = useCallback(
     async (edit: Edit, request: () => Promise<unknown>) => {
       const id = nextId.current++;
-      const atFrame = frame;
+      const atFrames = frames;
       setPending((p) => [...p, {id, edit}]);
       const ok = await track(request);
-      if (ok && atFrame !== null) {
-        dispatch(api.util.updateQueryData('getMoment', {groupId, frame: atFrame}, (draft) => applyEdit(draft.views, edit)));
+      // Fold the edit into the cached moments (it only changes the view and frame it is for).
+      if (ok) {
+        for (const frame of atFrames) {
+          dispatch(api.util.updateQueryData('getMoment', {groupId, frame}, (draft) => applyEdit(draft.views, edit)));
+        }
       }
       setPending((p) => p.filter((e) => e.id !== id));
     },
-    [track, dispatch, groupId, frame],
+    [track, dispatch, groupId, frames],
   );
 
   const put = useCallback(
@@ -140,10 +166,18 @@ export function useMomentLabels(groupId: string, frame: number | null) {
     [track, undoMutation, groupId],
   );
 
-  const setStatus = useCallback(
-    (videoId: string, frameIndex: number, status: LabeledFrame['status']) =>
-      track(() => putFrameStatus({videoId, frameIndex, frameStatusRequest: {status}}).unwrap()),
-    [track, putFrameStatus],
+  /** Set frame statuses as one action (one undo step). `auto` = what the frame's points say
+   * (unflag / unskip). */
+  const setStatuses = useCallback(
+    (frames: {videoId: string; frameIndex: number; status: LabeledFrame['status'] | 'auto'}[]) =>
+      frames.length === 0
+        ? Promise.resolve(true)
+        : track(() =>
+            putFrameStatuses({
+              putFrameStatusesRequest: {frames: frames.map((f) => ({video_id: f.videoId, frame_index: f.frameIndex, status: f.status}))},
+            }).unwrap(),
+          ),
+    [track, putFrameStatuses],
   );
 
   const redo = useCallback(() => track(() => redoMutation({groupId}).unwrap()), [track, redoMutation, groupId]);
@@ -155,7 +189,7 @@ export function useMomentLabels(groupId: string, frame: number | null) {
     clear,
     undo,
     redo,
-    setStatus,
+    setStatuses,
     saving: requests > 0,
     error,
     dismissError: useCallback(() => setError(null), []),

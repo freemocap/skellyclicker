@@ -52,7 +52,7 @@ export function timelineFor(summary: GroupSummary): Timeline {
   };
 }
 
-export function clampFrame(timeline: Timeline, i: number): number {
+export function clampFrame(timeline: Pick<Timeline, 'start' | 'stop'>, i: number): number {
   if (timeline.stop <= timeline.start) return timeline.start;
   return Math.min(timeline.stop - 1, Math.max(timeline.start, Math.round(i)));
 }

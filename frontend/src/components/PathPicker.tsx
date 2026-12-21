@@ -5,6 +5,7 @@
  * - `folder`: choose the folder being shown.
  * - `project`: choose a SkellyClicker project folder (double-click one to open it).
  * - `videos`: tick video files, possibly across folders.
+ * - `file`: choose one file with one of `extensions` (click to select, double-click to choose).
  */
 import {PipelineDialog} from '@freemocap/ui';
 import {useEffect, useMemo, useState, type KeyboardEvent} from 'react';
@@ -19,9 +20,9 @@ import {
 } from '../api/api';
 import {SubmitButton} from './SubmitButton';
 
-export type PickerMode = 'folder' | 'project' | 'videos';
+export type PickerMode = 'folder' | 'project' | 'videos' | 'file';
 /** Which remembered folder (user state `last_dirs`) the picker starts in and updates. */
-export type PlaceKey = 'projects' | 'recordings';
+export type PlaceKey = 'projects' | 'recordings' | 'imports';
 
 export interface PathPickerProps {
   title: string;
@@ -29,11 +30,13 @@ export interface PathPickerProps {
   remember: PlaceKey;
   /** Start here instead of the remembered folder (e.g. the field's current value). */
   start?: string;
+  /** `file` mode: lower-case extensions to show, e.g. `['.csv']`. */
+  extensions?: string[];
   onChoose: (paths: string[]) => void;
   onClose: () => void;
 }
 
-const SHOW = {folder: 'folders', project: 'folders', videos: 'videos'} as const;
+const SHOW = {folder: 'folders', project: 'folders', videos: 'videos', file: 'all'} as const;
 
 export function formatBytes(n: number): string {
   if (n < 1024) return `${n} B`;
@@ -47,7 +50,7 @@ export function formatBytes(n: number): string {
   return `${v.toFixed(v < 10 ? 1 : 0)} ${units[i]}`;
 }
 
-export function PathPicker({title, mode, remember, start, onChoose, onClose}: PathPickerProps) {
+export function PathPicker({title, mode, remember, start, extensions, onChoose, onClose}: PathPickerProps) {
   const {t} = useTranslation();
   const userState = useGetUserStateQuery();
   const [patchUserState] = usePatchUserStateMutation();
@@ -65,7 +68,12 @@ export function PathPicker({title, mode, remember, start, onChoose, onClose}: Pa
     {path: path ?? null, show: SHOW[mode], hidden},
     {refetchOnMountOrArgChange: true, skip: userState.isLoading && !start},
   );
-  const data = listing.currentData ?? listing.data;
+  const raw = listing.currentData ?? listing.data;
+  const data = useMemo(() => {
+    if (!raw || mode !== 'file' || !extensions) return raw;
+    const keep = (e: FsEntry) => e.is_dir || extensions.some((x) => e.name.toLowerCase().endsWith(x));
+    return {...raw, entries: raw.entries.filter(keep)};
+  }, [raw, mode, extensions]);
   useEffect(() => {
     if (data) setTyped(data.path);
   }, [data]);
@@ -82,6 +90,7 @@ export function PathPicker({title, mode, remember, start, onChoose, onClose}: Pa
   const open = (entry: FsEntry) => {
     if (entry.is_dir) setPath(entry.path);
     else if (mode === 'videos') toggle(entry.path);
+    else if (mode === 'file') setSelected([entry.path]);
   };
   const onRowKey = (e: KeyboardEvent, entry: FsEntry) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -99,6 +108,12 @@ export function PathPicker({title, mode, remember, start, onChoose, onClose}: Pa
         text: t('picker.openProject'),
         reason: data.is_project ? null : t('picker.notProject'),
         run: () => choose([data.path], data.parent ?? data.path),
+      };
+    } else if (mode === 'file') {
+      action = {
+        text: t('picker.chooseFile'),
+        reason: selected.length ? null : t('picker.selectFile'),
+        run: () => choose(selected, data.path),
       };
     } else {
       action = {
@@ -143,7 +158,7 @@ export function PathPicker({title, mode, remember, start, onChoose, onClose}: Pa
               {t('picker.hidden')}
             </label>
           </div>
-          {data && !data.exists && <p className="sc-help">{t('picker.missing', {requested: data.requested, shown: data.path})}</p>}
+          {data && !data.exists && mode !== 'file' && <p className="sc-help">{t('picker.missing', {requested: data.requested, shown: data.path})}</p>}
           {error && <p className="sc-notice sc-notice-danger" role="alert">{t('errors.generic', {message: error})}</p>}
           {mode === 'videos' && videos.length > 0 && (
             <label className="sc-row sc-muted">
@@ -160,7 +175,7 @@ export function PathPicker({title, mode, remember, start, onChoose, onClose}: Pa
             </label>
           )}
           <ul className="sc-picker-list" role="listbox" aria-label={data?.path} aria-multiselectable={mode === 'videos'}>
-            {data?.entries.length === 0 && <li className="sc-muted sc-picker-empty">{t(mode === 'videos' ? 'picker.emptyVideos' : 'picker.emptyFolders')}</li>}
+            {data?.entries.length === 0 && <li className="sc-muted sc-picker-empty">{t(mode === 'videos' ? 'picker.emptyVideos' : mode === 'file' ? 'picker.emptyFiles' : 'picker.emptyFolders')}</li>}
             {data?.entries.map((entry) => {
               const ticked = selected.includes(entry.path);
               return (
@@ -171,7 +186,10 @@ export function PathPicker({title, mode, remember, start, onChoose, onClose}: Pa
                   tabIndex={0}
                   className={`sc-picker-row${entry.is_project ? ' is-project' : ''}`}
                   onClick={() => open(entry)}
-                  onDoubleClick={() => mode === 'project' && entry.is_project && choose([entry.path], data.path)}
+                  onDoubleClick={() => {
+                    if (mode === 'project' && entry.is_project) choose([entry.path], data.path);
+                    if (mode === 'file' && !entry.is_dir) choose([entry.path], data.path);
+                  }}
                   onKeyDown={(e) => onRowKey(e, entry)}
                 >
                   {mode === 'videos' && !entry.is_dir ? (

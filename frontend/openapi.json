@@ -2639,6 +2639,86 @@
       }
     },
     "/api/labels/frames": {
+      "put": {
+        "tags": [
+          "labels"
+        ],
+        "summary": "Put Frame Statuses",
+        "description": "Set several frames' status as one action (one undo step), all in one group.",
+        "operationId": "put_frame_statuses",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutFrameStatusesRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ActionResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        }
+      },
       "get": {
         "tags": [
           "labels"
@@ -2699,7 +2779,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/LabeledFrame"
+                    "$ref": "#/components/schemas/FrameSummary"
                   },
                   "title": "Response List Frames"
                 }
@@ -3326,6 +3406,170 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RevertReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/api/imports/legacy-csv": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Import Legacy Csv",
+        "description": "Labels from the original app's CSV (+ ``tracked_points.json``). With ``dry_run`` (the\ndefault) nothing changes and the job's report (``GET /imports/{job_id}/report``) says what\nwould. Applying writes one ``import`` action (one undo step) and may add keypoints.",
+        "operationId": "import_legacy_csv",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegacyImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportStarted"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/{job_id}/report": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Import Report",
+        "operationId": "import_report",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LegacyImportReport"
                 }
               }
             }
@@ -4285,15 +4529,156 @@
         ],
         "title": "ErrorResponse"
       },
-      "FrameStatusRequest": {
+      "FrameCheck": {
         "properties": {
           "status": {
             "type": "string",
             "enum": [
-              "in_progress",
-              "complete",
-              "skipped",
-              "flagged"
+              "checked",
+              "unavailable",
+              "off"
+            ],
+            "title": "Status"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message",
+            "default": ""
+          },
+          "checked_frames": {
+            "type": "integer",
+            "title": "Checked Frames",
+            "default": 0
+          },
+          "matched_frames": {
+            "type": "integer",
+            "title": "Matched Frames",
+            "default": 0
+          },
+          "corrections": {
+            "items": {
+              "$ref": "#/components/schemas/FrameCorrection"
+            },
+            "type": "array",
+            "title": "Corrections",
+            "default": []
+          },
+          "unresolved": {
+            "items": {
+              "$ref": "#/components/schemas/UncheckedFrame"
+            },
+            "type": "array",
+            "title": "Unresolved",
+            "default": []
+          },
+          "rotated": {
+            "items": {
+              "$ref": "#/components/schemas/RotatedVideo"
+            },
+            "type": "array",
+            "title": "Rotated",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "FrameCheck"
+      },
+      "FrameCorrection": {
+        "properties": {
+          "legacy_video": {
+            "type": "string",
+            "title": "Legacy Video"
+          },
+          "video_id": {
+            "type": "string",
+            "title": "Video Id"
+          },
+          "frame_index": {
+            "type": "integer",
+            "title": "Frame Index"
+          },
+          "corrected_index": {
+            "type": "integer",
+            "title": "Corrected Index"
+          }
+        },
+        "type": "object",
+        "required": [
+          "legacy_video",
+          "video_id",
+          "frame_index",
+          "corrected_index"
+        ],
+        "title": "FrameCorrection"
+      },
+      "FrameStatusItem": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "in_progress",
+                  "complete",
+                  "skipped",
+                  "flagged"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "auto"
+              }
+            ],
+            "title": "Status"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "video_id": {
+            "type": "string",
+            "title": "Video Id"
+          },
+          "frame_index": {
+            "type": "integer",
+            "title": "Frame Index"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "video_id",
+          "frame_index"
+        ],
+        "title": "FrameStatusItem"
+      },
+      "FrameStatusRequest": {
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "in_progress",
+                  "complete",
+                  "skipped",
+                  "flagged"
+                ]
+              },
+              {
+                "type": "string",
+                "const": "auto"
+              }
             ],
             "title": "Status"
           },
@@ -4313,7 +4698,90 @@
         "required": [
           "status"
         ],
-        "title": "FrameStatusRequest"
+        "title": "FrameStatusRequest",
+        "description": "``auto``: the status the frame's observations give (unflag / unskip), see\n``Labeling.set_statuses``."
+      },
+      "FrameSummary": {
+        "properties": {
+          "video_id": {
+            "type": "string",
+            "title": "Video Id"
+          },
+          "frame_index": {
+            "type": "integer",
+            "title": "Frame Index"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_progress",
+              "complete",
+              "skipped",
+              "flagged"
+            ],
+            "title": "Status"
+          },
+          "complete_policy_hash": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Complete Policy Hash"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "labeled_keypoints": {
+            "type": "integer",
+            "title": "Labeled Keypoints"
+          },
+          "origins": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "human",
+                "accepted_prediction",
+                "accepted_projection",
+                "imported"
+              ]
+            },
+            "type": "array",
+            "title": "Origins"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "video_id",
+          "frame_index",
+          "status",
+          "labeled_keypoints",
+          "origins",
+          "stale"
+        ],
+        "title": "FrameSummary",
+        "description": "A row of the labeled-frame list (04 \u00a7Labeling progress)."
       },
       "FsEntry": {
         "properties": {
@@ -4546,6 +5014,18 @@
           "log_session"
         ],
         "title": "Health"
+      },
+      "ImportStarted": {
+        "properties": {
+          "job": {
+            "$ref": "#/components/schemas/Job"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job"
+        ],
+        "title": "ImportStarted"
       },
       "IndexSummary": {
         "properties": {
@@ -4851,6 +5331,325 @@
           "frames"
         ],
         "title": "LabelsResponse"
+      },
+      "LegacyImportReport": {
+        "properties": {
+          "csv_path": {
+            "type": "string",
+            "title": "Csv Path"
+          },
+          "tracked_points_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracked Points Path"
+          },
+          "group_id": {
+            "type": "string",
+            "title": "Group Id"
+          },
+          "videos": {
+            "items": {
+              "$ref": "#/components/schemas/LegacyVideoReport"
+            },
+            "type": "array",
+            "title": "Videos"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/LegacyPointReport"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "keypoints_added": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keypoints Added",
+            "default": []
+          },
+          "observations": {
+            "type": "integer",
+            "title": "Observations",
+            "default": 0
+          },
+          "frames": {
+            "type": "integer",
+            "title": "Frames",
+            "default": 0
+          },
+          "complete_frames": {
+            "type": "integer",
+            "title": "Complete Frames",
+            "default": 0
+          },
+          "unchanged": {
+            "type": "integer",
+            "title": "Unchanged",
+            "default": 0
+          },
+          "conflicts": {
+            "type": "integer",
+            "title": "Conflicts",
+            "default": 0
+          },
+          "on_conflict": {
+            "type": "string",
+            "enum": [
+              "keep",
+              "replace"
+            ],
+            "title": "On Conflict",
+            "default": "keep"
+          },
+          "out_of_range": {
+            "type": "integer",
+            "title": "Out Of Range",
+            "default": 0
+          },
+          "out_of_image": {
+            "type": "integer",
+            "title": "Out Of Image",
+            "default": 0
+          },
+          "collisions": {
+            "type": "integer",
+            "title": "Collisions",
+            "default": 0
+          },
+          "frame_check": {
+            "$ref": "#/components/schemas/FrameCheck"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied",
+            "default": false
+          },
+          "action_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "csv_path",
+          "tracked_points_path",
+          "group_id",
+          "videos",
+          "points",
+          "frame_check"
+        ],
+        "title": "LegacyImportReport"
+      },
+      "LegacyImportRequest": {
+        "properties": {
+          "csv_path": {
+            "type": "string",
+            "title": "Csv Path"
+          },
+          "tracked_points_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tracked Points Path"
+          },
+          "group_id": {
+            "type": "string",
+            "title": "Group Id"
+          },
+          "video_map": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Video Map",
+            "default": {}
+          },
+          "keypoint_map": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Keypoint Map",
+            "default": {}
+          },
+          "on_conflict": {
+            "type": "string",
+            "enum": [
+              "keep",
+              "replace"
+            ],
+            "title": "On Conflict",
+            "default": "keep"
+          },
+          "check_frames": {
+            "type": "boolean",
+            "title": "Check Frames",
+            "default": true
+          },
+          "frame_check": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FrameCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "use_corrections": {
+            "type": "boolean",
+            "title": "Use Corrections",
+            "default": true
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "csv_path",
+          "group_id"
+        ],
+        "title": "LegacyImportRequest"
+      },
+      "LegacyPointReport": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "in_csv": {
+            "type": "boolean",
+            "title": "In Csv"
+          },
+          "in_tracked_points": {
+            "type": "boolean",
+            "title": "In Tracked Points"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "matched_by": {
+            "type": "string",
+            "enum": [
+              "name",
+              "chosen",
+              "new"
+            ],
+            "title": "Matched By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "points",
+          "in_csv",
+          "in_tracked_points",
+          "target",
+          "matched_by"
+        ],
+        "title": "LegacyPointReport"
+      },
+      "LegacyVideoReport": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "labeled_frames": {
+            "type": "integer",
+            "title": "Labeled Frames"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "video_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Id"
+          },
+          "matched_by": {
+            "type": "string",
+            "enum": [
+              "name",
+              "chosen",
+              "none"
+            ],
+            "title": "Matched By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "labeled_frames",
+          "points",
+          "video_id",
+          "matched_by"
+        ],
+        "title": "LegacyVideoReport"
       },
       "MomentResponse": {
         "properties": {
@@ -5434,6 +6233,22 @@
         "type": "object",
         "title": "ProjectSettings"
       },
+      "PutFrameStatusesRequest": {
+        "properties": {
+          "frames": {
+            "items": {
+              "$ref": "#/components/schemas/FrameStatusItem"
+            },
+            "type": "array",
+            "title": "Frames"
+          }
+        },
+        "type": "object",
+        "required": [
+          "frames"
+        ],
+        "title": "PutFrameStatusesRequest"
+      },
       "PutObservationsRequest": {
         "properties": {
           "observations": {
@@ -5686,6 +6501,29 @@
         "type": "object",
         "title": "RevertRequest"
       },
+      "RotatedVideo": {
+        "properties": {
+          "legacy_video": {
+            "type": "string",
+            "title": "Legacy Video"
+          },
+          "video_id": {
+            "type": "string",
+            "title": "Video Id"
+          },
+          "quarter_turns": {
+            "type": "integer",
+            "title": "Quarter Turns"
+          }
+        },
+        "type": "object",
+        "required": [
+          "legacy_video",
+          "video_id",
+          "quarter_turns"
+        ],
+        "title": "RotatedVideo"
+      },
       "SessionPatch": {
         "properties": {
           "label": {
@@ -5933,6 +6771,34 @@
         "additionalProperties": false,
         "type": "object",
         "title": "SyncInfo"
+      },
+      "UncheckedFrame": {
+        "properties": {
+          "legacy_video": {
+            "type": "string",
+            "title": "Legacy Video"
+          },
+          "video_id": {
+            "type": "string",
+            "title": "Video Id"
+          },
+          "frame_index": {
+            "type": "integer",
+            "title": "Frame Index"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "legacy_video",
+          "video_id",
+          "frame_index",
+          "reason"
+        ],
+        "title": "UncheckedFrame"
       },
       "UserSettings": {
         "properties": {

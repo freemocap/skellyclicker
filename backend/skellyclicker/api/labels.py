@@ -48,8 +48,28 @@ class ClearObservationsRequest(BaseModel):
 
 
 class FrameStatusRequest(BaseModel):
-    status: FrameStatus
+    """``auto``: the status the frame's observations give (unflag / unskip), see
+    ``Labeling.set_statuses``."""
+
+    status: FrameStatus | Literal["auto"]
     note: str | None = None
+
+
+class FrameStatusItem(FrameStatusRequest):
+    video_id: str
+    frame_index: int
+
+
+class PutFrameStatusesRequest(BaseModel):
+    frames: list[FrameStatusItem]
+
+
+class FrameSummary(LabeledFrame):
+    """A row of the labeled-frame list (04 §Labeling progress)."""
+
+    labeled_keypoints: int  # active keypoints with an observation (any visibility)
+    origins: list[Origin]  # distinct origins of those observations
+    stale: bool  # complete under an older skeleton
 
 
 class ActionResponse(BaseModel):
@@ -200,7 +220,20 @@ def put_frame_status(video_id: str, frame_index: int, body: FrameStatusRequest, 
         return _changed(state, group_id, result)
 
 
-@router.get("/labels/frames", response_model=list[LabeledFrame])
+@router.put("/labels/frames", response_model=ActionResponse)
+def put_frame_statuses(body: PutFrameStatusesRequest, state: StateDep):
+    """Set several frames' status as one action (one undo step), all in one group."""
+    if not body.frames:
+        return ActionResponse.of(None)
+    with state.lock:
+        group_id = _group_of(state, {f.video_id for f in body.frames})
+        result = state.require_labeling().set_statuses(
+            group_id, [(f.video_id, f.frame_index, f.status, f.note) for f in body.frames]
+        )
+        return _changed(state, group_id, result)
+
+
+@router.get("/labels/frames", response_model=list[FrameSummary])
 def list_frames(
     state: StateDep,
     group_id: str,
@@ -208,20 +241,33 @@ def list_frames(
     keypoint_missing: str | None = None,
 ):
     with state.lock:
+        p = state.require_project()
         lab = state.require_labeling()
+        assert p.store is not None
         frames = lab.frames(group_id)
         if status:
             frames = [f for f in frames if f.status in status]
+        labels = p.store.rows(group_id, "labels")
         if keypoint_missing:
-            store = state.require_project().store
-            assert store is not None
             frames = [
-                f
-                for f in frames
-                if (f.video_id, f.frame_index, keypoint_missing)
-                not in store.rows(group_id, "labels")
+                f for f in frames if (f.video_id, f.frame_index, keypoint_missing) not in labels
             ]
-        return frames
+        active_kps = {k.keypoint_id for k in p.skeleton.active}
+        counts: dict[tuple[str, int], int] = {}
+        origins: dict[tuple[str, int], set[str]] = {}
+        for (vid, frame, kp), row in labels.items():
+            if kp in active_kps:
+                counts[vid, frame] = counts.get((vid, frame), 0) + 1
+                origins.setdefault((vid, frame), set()).add(row["origin"])
+        return [
+            FrameSummary(
+                **f.model_dump(),
+                labeled_keypoints=counts.get((f.video_id, f.frame_index), 0),
+                origins=sorted(origins.get((f.video_id, f.frame_index), ())),
+                stale=lab.is_stale(f),
+            )
+            for f in frames
+        ]
 
 
 @router.get("/labels/progress", response_model=list[VideoProgress])

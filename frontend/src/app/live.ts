@@ -99,6 +99,9 @@ export class Live {
       case 'labels.changed':
         dispatch(api.util.invalidateTags(['labels', 'groups']));
         break;
+      case 'project.changed': // e.g. an import added keypoints
+        dispatch(api.util.invalidateTags(['projects', 'labels', 'groups']));
+        break;
       case 'project.closed':
         forgetProject(dispatch);
         break;

@@ -56,7 +56,7 @@ test('M1: remap shortcuts, help overlay, flag and labeled-frame navigation', asy
   await page.keyboard.press('h');
   const help = page.getByRole('complementary', {name: 'Keyboard shortcuts'});
   await expect(help).toBeVisible();
-  await expect(help.locator('.sc-help-row', {hasText: 'Next frame'}).locator('kbd')).toHaveText(['D', '→', 'P']);
+  await expect(help.locator('.sc-help-row').filter({has: page.getByText('Next frame', {exact: true})}).locator('kbd')).toHaveText(['D', '→', 'P']);
   await page.screenshot({path: testInfo.outputPath('help.png')});
   await page.keyboard.press('Escape');
   await expect(help).toBeHidden();

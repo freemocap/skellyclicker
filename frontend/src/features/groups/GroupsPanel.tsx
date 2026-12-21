@@ -14,6 +14,7 @@ import {
   type Video,
 } from '../../api/api';
 import {PathPicker} from '../../components/PathPicker';
+import {LegacyImportDialog} from '../imports/LegacyImportDialog';
 import {SubmitButton} from '../../components/SubmitButton';
 import {suggestGroupName} from './groupName';
 
@@ -48,6 +49,7 @@ function GroupRow({summary}: {summary: GroupSummary}) {
   const {t} = useTranslation();
   const navigate = useNavigate();
   const {group, videos, problems} = summary;
+  const [importing, setImporting] = useState(false);
   const frames = summary.shared_frame_range ? summary.shared_frame_range[1] - summary.shared_frame_range[0] : null;
   return (
     <li className="sc-card sc-group">
@@ -58,6 +60,9 @@ function GroupRow({summary}: {summary: GroupSummary}) {
         {frames !== null && <span className="sc-muted tabular">{t('groups.frames', {count: frames})}</span>}
         <span className="sc-muted tabular">{t('groups.labeled', {count: summary.labeled_frames})}</span>
         <span className="sc-spacer" />
+        <button type="button" className="sc-link" onClick={() => setImporting(true)} disabled={videos.length === 0}>
+          {t('groups.importLabels')}
+        </button>
         <ButtonSm text={t('groups.open')} onClick={() => navigate(`/label/${group.group_id}`)} disabled={videos.length === 0} />
       </div>
       <ul className="sc-video-list">
@@ -66,6 +71,7 @@ function GroupRow({summary}: {summary: GroupSummary}) {
       {problems.map((p) => (
         <p key={p} className="sc-notice sc-notice-warning">{p}</p>
       ))}
+      {importing && <LegacyImportDialog group={summary} onClose={() => setImporting(false)} />}
     </li>
   );
 }

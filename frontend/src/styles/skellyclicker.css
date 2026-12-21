@@ -69,9 +69,8 @@ body { background: var(--color-bg-secondary); color: var(--color-text-muted); fo
 .sc-frame-input { display: flex; align-items: center; gap: 6px; }
 .sc-frame-input input { width: 80px; background: var(--color-surface-control); color: var(--color-text-primary); border: 1px solid var(--color-border-control); border-radius: 4px; padding: 2px 4px; font: inherit; }
 .sc-slider { flex: 1; accent-color: var(--color-info-strong); }
-/* The views area takes the rest of the workspace and never scrolls: ViewGrid sizes the tiles. */
+/* The views area takes the rest of the workspace and never scrolls: layoutViews() places the tiles. */
 .sc-views { flex: 1; min-height: 0; overflow: hidden; margin: 6px; }
-.sc-views-grid { display: grid; justify-content: center; align-content: center; height: 100%; }
 .sc-view { margin: 0; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
 .sc-view-caption { display: flex; justify-content: space-between; align-items: center; height: 18px; padding: 0 2px; flex-shrink: 0; }
 .sc-view-surface { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--color-bg-primary); cursor: crosshair; touch-action: none; }
@@ -113,8 +112,6 @@ body { background: var(--color-bg-secondary); color: var(--color-text-muted); fo
 .sc-picker-footer { border-top: 1px solid var(--color-border-hairline); padding-top: 8px; }
 
 /* Labeling (04): views + keypoint rail, markers, save status. */
-.sc-label-body { display: flex; flex: 1; min-height: 0; gap: 8px; }
-.sc-label-body > .sc-views { flex: 1; min-width: 0; }
 .sc-view-surface.is-grabbing { cursor: grab; }
 .sc-view-surface.is-locked { cursor: not-allowed; }
 .sc-view-notes { position: absolute; left: 6px; bottom: 6px; display: flex; flex-wrap: wrap; gap: 4px; pointer-events: none; }
@@ -161,3 +158,66 @@ kbd { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; p
 .sc-status-chip.is-complete { border-color: #3a9; color: #6dc; }
 .sc-status-chip.is-flagged { border-color: #e90; color: #fc6; }
 .sc-subtitle { font-size: 14px; margin: 0; color: var(--color-text-primary); }
+
+/* Layouts (04 §Layout): views are placed absolutely by layoutViews(); panes are resizable. */
+.sc-label-body { flex: 1; min-height: 0; }
+.sc-views-column { display: flex; flex-direction: column; height: 100%; min-width: 0; }
+.sc-views-column > .sc-views { position: relative; flex: 1; min-height: 0; }
+.sc-view-slot { position: absolute; display: flex; }
+.sc-view-slot > .sc-view { flex: 1; }
+.sc-view-slot.is-thumbnail .sc-view-surface { cursor: pointer; }
+.sc-view-slot.is-thumbnail .sc-view-caption { font-size: 11px; }
+.sc-view-slot.is-thumbnail .sc-readout, .sc-view-slot.is-thumbnail .sc-zoom { display: none; }
+.sc-label-body .sc-rail { width: auto; height: 100%; border-left: 0; }
+.sc-segmented { display: inline-flex; flex: none; padding: 2px; gap: 2px; border-radius: 5px; background: var(--color-surface-control); border: 1px solid var(--color-border-control); }
+.sc-segmented button { border: 0; background: transparent; color: var(--color-text-secondary, #aaa); font: inherit; font-size: 12px; padding: 1px 8px; border-radius: 3px; cursor: pointer; }
+.sc-segmented button:hover { color: var(--color-text-primary); }
+.sc-segmented button.is-selected { background: var(--color-surface-active, rgba(255, 255, 255, .12)); color: var(--color-text-primary); }
+.sc-view-tabs { display: flex; gap: 2px; padding: 4px 6px 0; overflow-x: auto; flex: none; border-bottom: 1px solid var(--color-border-hairline); }
+.sc-view-tabs [role=tab] { display: flex; gap: 6px; align-items: baseline; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--color-text-secondary, #aaa); font: inherit; font-size: 12px; padding: 3px 10px; cursor: pointer; white-space: nowrap; }
+.sc-view-tabs [role=tab]:hover { color: var(--color-text-primary); }
+.sc-view-tabs [role=tab][aria-selected=true] { color: var(--color-text-primary); border-bottom-color: var(--color-info-strong); }
+
+/* Progress (04 §Labeling progress): status lane under the slider, left rail, frame list. */
+.sc-scrubber { flex: 1; min-width: 120px; display: flex; flex-direction: column; gap: 1px; }
+.sc-scrubber .sc-slider { width: 100%; margin: 0; }
+.sc-status-lane { display: block; width: 100%; height: 12px; cursor: pointer; }
+.sc-status-chip.is-in_progress { border-color: #b9a63a; color: #e6d36a; }
+.sc-status-chip.is-skipped { border-color: #777; color: #aaa; }
+.sc-status-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; background: #777; }
+.sc-status-dot.is-complete { background: #3a9; }
+.sc-status-dot.is-in_progress { background: #d4c04a; }
+.sc-status-dot.is-flagged { background: #e90; }
+.sc-progress-rail { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 0; padding: 4px 6px; font-size: 12px; overflow: hidden; }
+.sc-rail-title { font-size: 12px; font-weight: 600; margin: 0 0 4px; color: var(--color-text-primary); }
+.sc-mini-table { width: 100%; border-collapse: collapse; }
+.sc-mini-table th, .sc-mini-table td { padding: 1px 4px; text-align: right; font-weight: normal; white-space: nowrap; }
+.sc-mini-table thead th { color: var(--color-text-secondary, #aaa); font-size: 11px; }
+.sc-mini-table th[scope=row], .sc-mini-table thead th:first-child { text-align: left; max-width: 110px; overflow: hidden; text-overflow: ellipsis; }
+.sc-frame-list { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.sc-frame-list-filters { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-bottom: 4px; }
+.sc-frame-list-filters select { background: var(--color-surface-control); color: var(--color-text-primary); border: 1px solid var(--color-border-control); border-radius: 4px; font: inherit; font-size: 12px; padding: 1px 2px; max-width: 140px; }
+.sc-frame-list-scroll { flex: 1; min-height: 0; overflow: auto; }
+.sc-frame-table { width: 100%; border-collapse: collapse; }
+.sc-frame-table th { position: sticky; top: 0; background: var(--color-bg-primary, #161a1c); text-align: left; padding: 0; z-index: 1; }
+.sc-frame-table th button { border: 0; background: transparent; color: var(--color-text-secondary, #aaa); font: inherit; font-size: 11px; padding: 2px 4px; cursor: pointer; white-space: nowrap; }
+.sc-frame-table th[aria-sort=ascending] button, .sc-frame-table th[aria-sort=descending] button { color: var(--color-text-primary); }
+.sc-frame-table td { padding: 2px 4px; white-space: nowrap; border-top: 1px solid var(--color-border-hairline); }
+.sc-frame-table tbody tr { cursor: pointer; }
+.sc-frame-table tbody tr:hover { background: rgba(255, 255, 255, .05); }
+.sc-frame-table tbody tr.is-current { background: rgba(255, 255, 255, .1); box-shadow: inset 2px 0 var(--color-info-strong); }
+.sc-frame-table tbody tr.is-disabled { cursor: not-allowed; opacity: .5; }
+.sc-frame-note { max-width: 160px; overflow: hidden; text-overflow: ellipsis; }
+
+/* Legacy label import (features/imports) */
+.sc-import { display: flex; flex-direction: column; gap: 12px; padding: 16px; width: 100%; max-width: 860px; margin: 0 auto; max-height: 80vh; overflow: auto; box-sizing: border-box; }
+.sc-import-review { gap: 8px; }
+.sc-import-summary { font-weight: 600; color: var(--color-text-primary); }
+.sc-import-table td, .sc-import-table th { text-align: left; padding: 3px 8px 3px 0; }
+.sc-import-table td:first-child { max-width: 280px; }
+.sc-import-table select { background: var(--color-surface-control); color: var(--color-text-primary); border: 1px solid var(--color-border-control); border-radius: 4px; font: inherit; padding: 2px 4px; max-width: 240px; }
+.sc-import-table select:focus-visible { outline: 2px solid var(--color-info-strong); outline-offset: 1px; }
+.sc-import-conflicts { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.sc-import-corrections { margin: 0; padding-left: 20px; max-height: 160px; overflow: auto; }
+.sc-import-footer { position: sticky; bottom: 0; }
+.sc-subtitle { margin: 8px 0 0; font-size: 0.95em; }

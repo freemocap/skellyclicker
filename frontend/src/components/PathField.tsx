@@ -3,7 +3,7 @@ import {useId, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {PathPicker, type PickerMode, type PlaceKey} from './PathPicker';
 
-export function PathField({label, value, onChange, mode, remember, placeholder, pickerTitle}: {
+export function PathField({label, value, onChange, mode, remember, placeholder, pickerTitle, extensions}: {
   label: string;
   value: string;
   onChange: (path: string) => void;
@@ -11,6 +11,7 @@ export function PathField({label, value, onChange, mode, remember, placeholder, 
   remember: PlaceKey;
   placeholder?: string;
   pickerTitle?: string;
+  extensions?: string[];
 }) {
   const {t} = useTranslation();
   const [picking, setPicking] = useState(false);
@@ -30,6 +31,7 @@ export function PathField({label, value, onChange, mode, remember, placeholder, 
           mode={mode}
           remember={remember}
           start={value.trim() || undefined}
+          extensions={extensions}
           onChoose={([p]) => p && onChange(p)}
           onClose={() => setPicking(false)}
         />

@@ -15,6 +15,7 @@ from pathlib import Path
 
 from skellyclicker.api.errors import classify, no_project
 from skellyclicker.core.labeling import Labeling
+from skellyclicker.core.legacy_export import write_legacy_export
 from skellyclicker.core.models import ProjectSettings, Skeleton
 from skellyclicker.core.project import Project
 from skellyclicker.core.settings import (
@@ -132,10 +133,16 @@ class AppState:
         )
 
     def close_project(self) -> None:
+        if self.project is None:
+            return
+        # Cancel before taking the lock: running jobs may need it to finish (they then see
+        # the cancel, or that the project is gone). Under the lock this only catches stragglers.
+        self.jobs.cancel_all()
         with self.lock:
             if self.project is None:
                 return
             self.jobs.cancel_all()
+            self.flush_due(force=True)
             self.jobs.attach(None)
             if self.frames is not None:
                 self.frames.close()
@@ -165,6 +172,17 @@ class AppState:
                 if force or now - t >= self._quiet:
                     self.project.store.flush(gid)
                     del self._last_edit[gid]
+                    self._export_legacy(gid)
+
+    def _export_legacy(self, group_id: str) -> None:
+        """Keep ``labels_export/`` current for scripts that read the original app's CSVs."""
+        assert self.project is not None
+        if group_id not in self.project.groups:
+            return
+        try:
+            write_legacy_export(self.project, group_id)
+        except Exception:
+            log.exception("writing the legacy CSV export for group %s failed", group_id)
 
     def _flush_loop(self) -> None:
         while not self._stop.wait(0.25):

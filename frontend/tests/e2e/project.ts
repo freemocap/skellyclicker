@@ -37,6 +37,21 @@ export async function setUp(request: APIRequestContext, name: string): Promise<{
   return {groupId, keypointIds, videoIds: g.videos.map((v: {video_id: string}) => v.video_id)};
 }
 
+/** Another group in the open project, with `paths`, indexed. Returns its id and video ids. */
+export async function addGroup(request: APIRequestContext, kind: string, paths: string[]): Promise<{groupId: string; videoIds: string[]}> {
+  const group = await (await request.post('/api/groups', {data: {kind}})).json();
+  const groupId = group.group?.group_id ?? group.group_id;
+  expect((await request.post(`/api/groups/${groupId}/videos`, {data: {paths}})).ok()).toBeTruthy();
+  await expect
+    .poll(async () => {
+      const g = await (await request.get(`/api/groups/${groupId}`)).json();
+      return g.videos.every((v: {index_status: string}) => v.index_status === 'ready') && g.videos.length;
+    }, {timeout: 60_000})
+    .toBe(paths.length);
+  const g = await (await request.get(`/api/groups/${groupId}`)).json();
+  return {groupId, videoIds: g.videos.map((v: {video_id: string}) => v.video_id)};
+}
+
 export async function saved(request: APIRequestContext, groupId: string, frame: number): Promise<Obs[]> {
   const moment = await (await request.get(`/api/labels/moment?group_id=${groupId}&frame=${frame}`)).json();
   return moment.views.flatMap((v: {observations: Obs[]}) => v.observations);

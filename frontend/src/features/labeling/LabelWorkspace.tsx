@@ -1,15 +1,16 @@
 /** Label workspace (04): scrub a group's views frame-exactly, and place, move, clear and
  * mark keypoints on them. Views are WebGL images with an SVG overlay, zoom/pan and display
  * adjustments; every edit saves at once and can be undone per group. */
-import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode} from 'react';
+import {useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import {ButtonSm, PipelineDialog} from '@freemocap/ui';
+import {ButtonSm, PipelineDialog, ResizableHandle, ResizablePanel, ResizablePanelGroup, type ResizablePanelHandle} from '@freemocap/ui';
 import {createPortal} from 'react-dom';
 import {Navigate, useNavigate, useParams, useSearchParams} from 'react-router-dom';
 import {shallowEqual} from 'react-redux';
 import {
   api,
   useGetGroupQuery,
+  useGetQueueQuery,
   useGetProjectQuery,
   useGetUserSettingsQuery,
   useGetUserStateQuery,
@@ -23,12 +24,16 @@ import {useLiveTopics} from '../../app/LiveContext';
 import {useShortcuts} from '../keys/useShortcuts';
 import {ShortcutHelp} from '../keys/ShortcutHelp';
 import {KeypointRail} from './KeypointRail';
+import {laneStatuses, nextNeedingLabels, queuedPositions} from './progress';
+import {ProgressRail} from './ProgressRail';
+import {StatusLane} from './StatusLane';
 import {keypointColor, labelableKeypoints, stepKeypoint} from './keypoints';
-import {useMomentLabels, type UndoConfirmation} from './labels';
-import {fitGrid} from './layout';
+import {useMomentLabels, type UndoConfirmation, type WantedMoments} from './labels';
+import {LAYOUT_MODES, layoutViews, type LayoutMode} from './layout';
+import {loadGroupPrefs, saveGroupPrefs} from './prefs';
 import {ObservationLayer, type MarkerStyle} from './overlay/ObservationLayer';
 import {labelingActions} from './state';
-import {FrameView, type ViewCommands, type ViewEditing} from './views/FrameView';
+import {FrameView, viewLabel, type ViewCommands, type ViewEditing} from './views/FrameView';
 import type {Point} from './views/coords';
 import {prefetchFrames} from './views/frameCache';
 import {useGroupFrames, type ViewRequest} from './views/useGroupFrames';
@@ -82,56 +87,146 @@ function GroupViewer({groupId}: {groupId: string}) {
   const {t} = useTranslation();
   useLiveTopics([`group:${groupId}`, `labels:${groupId}`]);
   const navigate = useNavigate();
+  const dispatch = useAppDispatch();
   const group = useGetGroupQuery({groupId});
   const [params, setParams] = useSearchParams();
   const timeline = useMemo(() => (group.data ? timelineFor(group.data) : null), [group.data]);
-  // No ?frame=: resume at the remembered frame if this is the remembered group.
+  const videos = useMemo(() => group.data?.videos ?? [], [group.data]);
+  const kind = group.data?.group.kind;
+  const viewNameOf = useCallback(
+    (videoId: string) => {
+      const v = videos.find((x) => x.video_id === videoId);
+      return v ? viewLabel(v) : videoId;
+    },
+    [videos],
+  );
+  // Unsynchronized: each video has its own frame; the slider is the active video's (04 §Layout).
+  const independent = kind === 'unsynchronized' && videos.length > 1;
+
+  // This group's remembered layout, toggles and adjustments (prefs.ts), loaded before first paint.
+  const labeling = useAppSelector((s) => s.labeling);
+  const hydrated = labeling.groupId === groupId;
+  useLayoutEffect(() => {
+    if (!kind || hydrated) return;
+    dispatch(labelingActions.openGroup({groupId, prefs: loadGroupPrefs(groupId), defaultLayout: kind === 'unsynchronized' ? 'single' : 'grid'}));
+  }, [dispatch, groupId, kind, hydrated]);
+
+  const ids = videos.map((v) => v.video_id!);
+  const chosen = independent ? (params.get('video') ?? labeling.activeVideoId) : labeling.activeVideoId;
+  const active = chosen && ids.includes(chosen) ? chosen : (ids[0] ?? null);
+  const activeVideo = videos.find((v) => v.video_id === active);
+  /** The slider's range: the shared range, or the active video's frames when independent. */
+  const range = independent ? {start: 0, stop: activeVideo?.frame_count ?? 0} : timeline;
+
+  // No ?frame=: resume at the remembered frame (this video's, or the group's if it was the last one).
   const project = useGetProjectQuery();
   const userState = useGetUserStateQuery();
   const position = project.data ? userState.data?.projects?.[project.data.project_id] : undefined;
   const resumeFrame = position?.last_group_id === groupId ? position.last_frame_index : null;
-  const requested = Number(params.get('frame') ?? resumeFrame ?? 0);
-  const frame = timeline ? clampFrame(timeline, Number.isFinite(requested) ? requested : 0) : 0;
-  useRememberPosition(groupId, timeline ? frame : null);
+  const remembered = independent && active ? labeling.frames[active] : undefined;
+  const requested = Number(params.get('frame') ?? remembered ?? resumeFrame ?? 0);
+  const frame = range ? clampFrame(range, Number.isFinite(requested) ? requested : 0) : 0;
+  useRememberPosition(groupId, range && hydrated ? frame : null);
 
-  const go = useCallback(
-    (next: number) => {
-      if (!timeline) return;
+  // The frame last asked for (until the URL shows it), so quick steps add up.
+  const pendingFrame = useRef<{video: string | null; frame: number} | null>(null);
+  if (pendingFrame.current && pendingFrame.current.frame === frame && pendingFrame.current.video === active) pendingFrame.current = null;
+  const base = () => (pendingFrame.current?.video === active ? pendingFrame.current.frame : frame);
+  const go = (next: number) => {
+    if (!range) return;
+    const to = clampFrame(range, next);
+    pendingFrame.current = {video: active, frame: to};
+    setParams((p) => {
+      p.set('frame', String(to));
+      if (independent && active) p.set('video', active);
+      return p;
+    }, {replace: true});
+  };
+
+  /** Make `videoId` the active view. When independent that also moves the slider to its frame. */
+  const activate = (videoId: string) => {
+    if (videoId === active) return;
+    dispatch(labelingActions.setActiveVideo(videoId));
+    if (independent) {
       setParams((p) => {
-        p.set('frame', String(clampFrame(timeline, next)));
+        p.set('video', videoId);
+        p.set('frame', String(labeling.frames[videoId] ?? 0));
         return p;
       }, {replace: true});
-    },
-    [timeline, setParams],
-  );
+    }
+  };
+  /** Show `videoId`'s frame `frameIndex` and make that view active (labeled-frame list). */
+  const jumpTo = (videoId: string, frameIndex: number) => {
+    if (!timeline) return;
+    const position = timeline.sharedOf(videoId, frameIndex);
+    if (position === null) return;
+    dispatch(labelingActions.setActiveVideo(videoId));
+    pendingFrame.current = {video: videoId, frame: position};
+    setParams((p) => {
+      p.set('frame', String(position));
+      if (independent) p.set('video', videoId);
+      return p;
+    }, {replace: true});
+  };
+  // Independent: remember where the active video is, for when the user comes back to it.
+  useEffect(() => {
+    if (independent && hydrated && active && labeling.frames[active] !== frame) {
+      dispatch(labelingActions.setVideoFrame({videoId: active, frame}));
+    }
+  }, [dispatch, independent, hydrated, active, frame, labeling.frames]);
 
-  const videos = useMemo(() => group.data?.videos ?? [], [group.data]);
-  const versions = useIndexVersions(videos.map((v) => v.video_id!));
+  // Where each view is. Hidden views (Single, or no room yet) load nothing.
+  const layout: LayoutMode = videos.length > 1 ? labeling.layout : 'single';
+  const [areaRef, area] = useElementSize();
+  const rects = useMemo(
+    () =>
+      layoutViews(layout, {
+        width: area.width,
+        height: area.height,
+        aspects: videos.map((v) => v.width / v.height),
+        active: Math.max(0, videos.findIndex((v) => v.video_id === active)),
+        captionHeight: CAPTION_HEIGHT,
+        gap: GAP,
+      }),
+    [layout, area.width, area.height, videos, active],
+  );
+  const visible = useMemo(() => new Set(videos.filter((_, i) => rects[i]).map((v) => v.video_id!)), [videos, rects]);
+  /** Slider position each view is at: the shared one, or (independent) its own frame. */
+  const positionOf = useCallback(
+    (videoId: string) => (!independent || videoId === active ? frame : (labeling.frames[videoId] ?? 0)),
+    [independent, active, frame, labeling.frames],
+  );
+  const frameOf = (videoId: string) => timeline?.frameOf(videoId, positionOf(videoId)) ?? null;
+
+  const versions = useIndexVersions(ids);
   const requests: ViewRequest[] = useMemo(
     () =>
-      timeline
-        ? videos.map((v) => ({videoId: v.video_id!, frame: timeline.frameOf(v.video_id!, frame), version: versions[v.video_id!]}))
+      timeline && hydrated
+        ? videos.map((v) => ({
+            videoId: v.video_id!,
+            frame: visible.has(v.video_id!) ? timeline.frameOf(v.video_id!, positionOf(v.video_id!)) : null,
+            version: versions[v.video_id!],
+          }))
         : [],
-    [videos, timeline, frame, versions],
+    [videos, timeline, hydrated, visible, positionOf, versions],
   );
   const loaded = useGroupFrames(requests);
 
-  // Once this moment is shown, warm the cache for the next steps (and one back).
+  // Once this moment is shown, warm the cache for the next steps (and one back); hidden views
+  // of a synchronized group get this frame too, so switching to one is quick.
   useEffect(() => {
     if (!loaded.confirmed || !timeline) return;
     for (const v of videos) {
       const version = versions[v.video_id!];
-      if (!version) continue;
-      const next = [1, 2, 3, -1, 10].map((d) => timeline.frameOf(v.video_id!, frame + d)).filter((f): f is number => f !== null);
+      const shown = visible.has(v.video_id!);
+      if (!version || (!shown && independent)) continue;
+      const at = positionOf(v.video_id!);
+      const next = (shown ? [1, 2, 3, -1, 10] : [0, 1]).map((d) => timeline.frameOf(v.video_id!, at + d)).filter((f): f is number => f !== null);
       prefetchFrames(v.video_id!, next, version);
     }
-  }, [loaded.confirmed, timeline, videos, versions, frame]);
+  }, [loaded.confirmed, timeline, videos, versions, visible, independent, positionOf]);
 
-  // Keyboard: frames for the group; zoom/pan for the active view; adjustments for all views.
-  const dispatch = useAppDispatch();
-  const activeVideoId = useAppSelector((s) => s.labeling.activeVideoId);
-  const adjustments = useAppSelector((s) => s.labeling.adjustments);
-  const active = videos.find((v) => v.video_id === activeVideoId)?.video_id ?? videos[0]?.video_id ?? null;
+  const adjustments = labeling.adjustments;
   const commands = useRef(new Map<string, ViewCommands>());
   const registerFor = useMemo(() => {
     const cache = new Map<string, (c: ViewCommands | null) => void>();
@@ -152,11 +247,18 @@ function GroupViewer({groupId}: {groupId: string}) {
     [keypoints],
   );
   const styles = useMemo(() => new Map(styleList.map((s) => [s.keypoint.keypoint_id, s])), [styleList]);
-  const labeling = useAppSelector((s) => s.labeling);
   const activeKeypoint = keypoints.some((k) => k.keypoint_id === labeling.activeKeypointId)
     ? labeling.activeKeypointId
     : (keypoints[0]?.keypoint_id ?? null);
-  const labels = useMomentLabels(groupId, timeline ? frame : null);
+  // Synchronized: one moment holds every view. Independent: each shown view's own frame.
+  const wanted: WantedMoments = useMemo(
+    () =>
+      timeline && hydrated
+        ? Object.fromEntries(videos.filter((v) => !independent || visible.has(v.video_id!)).map((v) => [v.video_id!, positionOf(v.video_id!)]))
+        : {},
+    [timeline, hydrated, videos, independent, visible, positionOf],
+  );
+  const labels = useMomentLabels(groupId, wanted);
   const settings = useGetUserSettingsQuery();
   const authorMissing = !!project.data?.settings.require_author && !settings.data?.author;
 
@@ -164,7 +266,7 @@ function GroupViewer({groupId}: {groupId: string}) {
   const shownLabels = (videoId: string) => {
     const view = labels.views[videoId];
     const image = loaded.frames[videoId];
-    return view && image && image.frameIndex === view.frameIndex && image.frameIndex === timeline?.frameOf(videoId, frame) ? view : null;
+    return view && image && image.frameIndex === view.frameIndex && image.frameIndex === frameOf(videoId) ? view : null;
   };
   const observationOf = (videoId: string, keypointId: string | null): Observation | undefined =>
     shownLabels(videoId)?.observations.find((o) => o.keypoint_id === keypointId);
@@ -212,49 +314,68 @@ function GroupViewer({groupId}: {groupId: string}) {
       onClear: () => clearActive(videoId),
     };
   };
-  // Labeled frames (any status) as slider positions, for f/g.
+  // Progress (04 §Labeling progress). The views that count: all of a synchronized group, the
+  // active one when independent.
   const labeledFrames = useListFramesQuery({groupId});
-  const labeledPositions = useMemo(() => {
-    if (!timeline || !labeledFrames.data) return [];
-    const set = new Set<number>();
-    for (const f of labeledFrames.data) {
-      const i = timeline.sharedOf(f.video_id, f.frame_index);
-      if (i !== null) set.add(i);
-    }
-    return [...set].sort((x, y) => x - y);
-  }, [timeline, labeledFrames.data]);
+  const frameRows = useMemo(() => labeledFrames.data ?? [], [labeledFrames.data]);
+  const queue = useGetQueueQuery({groupId});
+  const queueRows = useMemo(() => queue.data ?? [], [queue.data]);
+  const countedKey = independent ? (active ?? '') : ids.join('|');
+  const counted = useMemo(() => (countedKey ? countedKey.split('|') : []), [countedKey]);
+  const lane = useMemo(() => (timeline ? laneStatuses(timeline, counted, frameRows) : new Map()), [timeline, counted, frameRows]);
+  const queuedLane = useMemo(() => (timeline ? queuedPositions(timeline, counted, queueRows) : new Set<number>()), [timeline, counted, queueRows]);
+  // Labeled positions (any status), for f/g.
+  const labeledPositions = useMemo(() => [...lane.keys()].sort((x, y) => x - y), [lane]);
+  const nextNeeded = () =>
+    timeline && range
+      ? nextNeedingLabels({timeline, start: range.start, stop: range.stop, current: base(), videoIds: counted, frames: frameRows, queue: queueRows})
+      : null;
 
-  /** `b`: flag the moment's views, or unflag them if any is flagged. Unflagged frames go back
-   * to complete if every keypoint is there, else in progress (01 §LabeledFrame). */
-  const toggleFlag = () => {
+  /** This view's labels for the frame it is at (status only: no image needed, so this works
+   * for views hidden by the layout too). */
+  const momentLabels = (videoId: string) => {
+    const view = labels.views[videoId];
+    return view && view.frameIndex === frameOf(videoId) ? view : null;
+  };
+  /** `b` flags, `Shift+X` skips the moment's views (independent: the active view), as one undo
+   * step; if any already has that status, it is taken off instead (back to what the
+   * frame's points say: complete, in progress, or unlabeled; 01 §LabeledFrame). */
+  const toggleStatus = (target: 'flagged' | 'skipped') => {
     const shown = videos.flatMap((v) => {
-      const view = shownLabels(v.video_id!);
+      const view = (!independent || v.video_id === active) && momentLabels(v.video_id!);
       return view ? [{videoId: v.video_id!, view}] : [];
     });
-    const flagged = shown.some(({view}) => view.status?.status === 'flagged');
-    for (const {videoId, view} of shown) {
-      if (flagged) {
-        if (view.status?.status !== 'flagged') continue;
-        const present = new Set(view.observations.map((o) => o.keypoint_id));
-        const complete = keypoints.length > 0 && keypoints.every((k) => present.has(k.keypoint_id));
-        void labels.setStatus(videoId, view.frameIndex, complete ? 'complete' : 'in_progress');
-      } else {
-        void labels.setStatus(videoId, view.frameIndex, 'flagged');
-      }
-    }
+    const on = shown.some(({view}) => view.status?.status === target);
+    void labels.setStatuses(
+      shown.flatMap(({videoId, view}): {videoId: string; frameIndex: number; status: 'flagged' | 'skipped' | 'auto'}[] => {
+        const has = view.status?.status === target;
+        if (on) return has ? [{videoId, frameIndex: view.frameIndex, status: 'auto'}] : [];
+        return has ? [] : [{videoId, frameIndex: view.frameIndex, status: target}];
+      }),
+    );
   };
 
   const stepView = (delta: number) => {
     if (videos.length === 0) return;
     const i = Math.max(0, videos.findIndex((v) => v.video_id === active));
-    dispatch(labelingActions.setActiveVideo(videos[(i + delta + videos.length) % videos.length]!.video_id!));
+    activate(videos[(i + delta + videos.length) % videos.length]!.video_id!);
   };
   const [helpOpen, setHelpOpen] = useState(false);
-  const view = active ? commands.current.get(active) : undefined;
-  // Holding a frame key steps only as fast as frames arrive (04 §Hold-to-repeat).
+  const leftRail = useRef<ResizablePanelHandle>(null);
+  const [leftOpen, setLeftOpen] = useState(true);
+  // A remembered collapsed rail is restored without onCollapse: read it once the panes exist.
+  const panesMounted = hydrated && !!timeline;
+  useEffect(() => {
+    if (panesMounted && leftRail.current) setLeftOpen(!leftRail.current.isCollapsed());
+  }, [panesMounted, groupId]);
+  // Looked up when a key is pressed: a view re-registers its commands when it resizes,
+  // without this component rendering again.
+  const view = () => (active ? commands.current.get(active) : undefined);
+  // Holding a frame key steps only as fast as frames arrive (04 §Hold-to-repeat). Steps build
+  // on the last frame asked for, so presses quicker than a render all count.
   const stepFrames = (delta: number) => ({repeat}: {repeat: boolean}) => {
     if (repeat && !loaded.confirmed) return;
-    go(frame + delta);
+    go(base() + delta);
   };
 
   useShortcuts({
@@ -263,16 +384,21 @@ function GroupViewer({groupId}: {groupId: string}) {
     'frame.back10': stepFrames(-10),
     'frame.forward10': stepFrames(10),
     'frame.prevLabeled': () => {
-      const prev = labeledPositions.filter((i) => i < frame).pop();
+      const prev = labeledPositions.filter((i) => i < base()).pop();
       if (prev !== undefined) go(prev);
     },
     'frame.nextLabeled': () => {
-      const next = labeledPositions.find((i) => i > frame);
+      const next = labeledPositions.find((i) => i > base());
       if (next !== undefined) go(next);
     },
-    'frame.first': () => timeline && go(timeline.start),
-    'frame.last': () => timeline && go(timeline.stop - 1),
-    'frame.flag': toggleFlag,
+    'frame.first': () => range && go(range.start),
+    'frame.last': () => range && go(range.stop - 1),
+    'frame.flag': () => toggleStatus('flagged'),
+    'frame.skip': () => toggleStatus('skipped'),
+    'frame.nextNeeded': () => {
+      const next = nextNeeded();
+      if (next !== null) go(next);
+    },
     'keypoint.prev': () => selectKeypoint(stepKeypoint(keypoints, activeKeypoint, -1)),
     'keypoint.next': () => selectKeypoint(stepKeypoint(keypoints, activeKeypoint, 1)),
     'point.clear': () => active && clearActive(active),
@@ -281,13 +407,14 @@ function GroupViewer({groupId}: {groupId: string}) {
     'toggle.autoAdvance': () => dispatch(labelingActions.toggleAutoAdvance()),
     'view.next': () => stepView(1),
     'view.prev': () => stepView(-1),
-    'zoom.in': () => view?.zoom(true),
-    'zoom.out': () => view?.zoom(false),
-    'zoom.reset': () => view?.reset(),
-    'pan.up': () => view?.pan(0, 0.1),
-    'pan.down': () => view?.pan(0, -0.1),
-    'pan.left': () => view?.pan(0.1, 0),
-    'pan.right': () => view?.pan(-0.1, 0),
+    'layout.cycle': () => videos.length > 1 && dispatch(labelingActions.cycleLayout()),
+    'zoom.in': () => view()?.zoom(true),
+    'zoom.out': () => view()?.zoom(false),
+    'zoom.reset': () => view()?.reset(),
+    'pan.up': () => view()?.pan(0, 0.1),
+    'pan.down': () => view()?.pan(0, -0.1),
+    'pan.left': () => view()?.pan(0.1, 0),
+    'pan.right': () => view()?.pan(-0.1, 0),
     'display.brightnessDown': () => dispatch(labelingActions.brightness(false)),
     'display.brightnessUp': () => dispatch(labelingActions.brightness(true)),
     'display.contrastDown': () => dispatch(labelingActions.contrast(false)),
@@ -301,6 +428,19 @@ function GroupViewer({groupId}: {groupId: string}) {
     'app.escape': () => setHelpOpen(false),
   });
 
+  // Save this group's view settings whenever they change.
+  useEffect(() => {
+    if (!hydrated) return;
+    saveGroupPrefs(groupId, {
+      layout: labeling.layout,
+      showNames: labeling.showNames,
+      showLabels: labeling.showLabels,
+      adjustments: labeling.adjustments,
+      activeVideoId: active,
+      ...(independent ? {frames: labeling.frames} : {}),
+    });
+  }, [hydrated, groupId, labeling.layout, labeling.showNames, labeling.showLabels, labeling.adjustments, labeling.frames, active, independent]);
+
   if (group.isError && !group.data) {
     return (
       <section className="sc-page">
@@ -309,11 +449,12 @@ function GroupViewer({groupId}: {groupId: string}) {
       </section>
     );
   }
-  if (!group.data || !timeline) return null;
-  const ready = videos.length > 0 && videos.every((v) => v.index_status === 'ready') && timeline.stop > timeline.start;
+  if (!group.data || !timeline || !range || !hydrated) return null;
+  const ready = videos.length > 0 && videos.every((v) => v.index_status === 'ready') && range.stop > range.start;
+  const showTabs = videos.length > 1 && (layout === 'single' || independent);
 
   return (
-    <section className="sc-label">
+    <section className="sc-label" data-layout={layout}>
       <div className="sc-frame-bar">
         <strong className="text-white">{group.data.group.name}</strong>
         <button type="button" className="sc-link" title={t('label.prev')} aria-label={t('label.prev')} onClick={() => go(frame - 1)}>◀</button>
@@ -323,22 +464,38 @@ function GroupViewer({groupId}: {groupId: string}) {
             type="number"
             className="tabular"
             value={frame}
-            min={timeline.start}
-            max={timeline.stop - 1}
+            min={range.start}
+            max={range.stop - 1}
             onChange={(e) => go(Number(e.target.value))}
           />
-          <span className="sc-muted tabular">{t('label.of', {count: timeline.stop - timeline.start})}</span>
+          <span className="sc-muted tabular">{t('label.of', {count: range.stop - range.start})}</span>
         </label>
         <button type="button" className="sc-link" title={t('label.next')} aria-label={t('label.next')} onClick={() => go(frame + 1)}>▶</button>
-        <input
-          className="sc-slider"
-          type="range"
-          aria-label={t('label.frame')}
-          min={timeline.start}
-          max={Math.max(timeline.start, timeline.stop - 1)}
-          value={frame}
-          onChange={(e) => go(Number(e.target.value))}
-        />
+        <div className="sc-scrubber">
+          <input
+            className="sc-slider"
+            type="range"
+            aria-label={t('label.frame')}
+            min={range.start}
+            max={Math.max(range.start, range.stop - 1)}
+            value={frame}
+            onChange={(e) => go(Number(e.target.value))}
+          />
+          <StatusLane start={range.start} stop={range.stop} current={frame} statuses={lane} queued={queuedLane} onSeek={go} />
+        </div>
+        <button
+          type="button"
+          className="sc-link"
+          aria-expanded={leftOpen}
+          onClick={(e) => {
+            if (leftRail.current?.isCollapsed()) leftRail.current.expand();
+            else leftRail.current?.collapse();
+            e.currentTarget.blur();
+          }}
+        >
+          {t('progress.toggle')}
+        </button>
+        {videos.length > 1 && <LayoutSwitch layout={layout} onChange={(m) => dispatch(labelingActions.setLayout(m))} />}
         <button type="button" className="sc-link" onClick={() => setHelpOpen((o) => !o)} aria-expanded={helpOpen}>
           {t('label.shortcuts')}
         </button>
@@ -350,58 +507,183 @@ function GroupViewer({groupId}: {groupId: string}) {
       {!ready ? (
         <p className="sc-muted">{t('label.notReady')}</p>
       ) : (
-        <div className="sc-label-body">
-        <ViewGrid videos={videos}>
-          {(v) => (
-            <FrameView
-              key={v.video_id}
-              video={v}
-              frame={loaded.frames[v.video_id!] ?? null}
-              requestedFrame={timeline.frameOf(v.video_id!, frame)}
-              loading={!!loaded.loading[v.video_id!]}
-              error={loaded.errors[v.video_id!]}
-              active={v.video_id === active}
-              adjustments={adjustments}
-              onActivate={() => v.video_id !== activeVideoId && dispatch(labelingActions.setActiveVideo(v.video_id!))}
-              registerCommands={registerFor(v.video_id!)}
-              editing={editingFor(v.video_id!)}
-              notes={<AbsentNotes observations={shownLabels(v.video_id!)?.observations ?? []} styles={styles} />}
-              overlay={(geometry, transform, drag) =>
-                labeling.showLabels && (
-                  <ObservationLayer
-                    observations={shownLabels(v.video_id!)?.observations ?? []}
-                    styles={styles}
-                    geometry={geometry}
-                    scale={transform.s}
-                    activeKeypointId={v.video_id === active ? activeKeypoint : null}
-                    showNames={labeling.showNames}
-                    override={drag}
-                  />
-                )
-              }
+        <ResizablePanelGroup direction="horizontal" autoSaveId={`skellyclicker.labeling.panes.${groupId}`} className="sc-label-body">
+          <ResizablePanel
+            id="progress"
+            order={0}
+            ref={leftRail}
+            defaultSize={22}
+            minSize={14}
+            maxSize={45}
+            collapsible
+            collapsedSize={0}
+            onCollapse={() => setLeftOpen(false)}
+            onExpand={() => setLeftOpen(true)}
+          >
+            {leftOpen && <ProgressRail
+              groupId={groupId}
+              videos={videos}
+              frames={frameRows}
+              keypoints={keypoints}
+              viewName={viewNameOf}
+              isCurrent={(videoId, frameIndex) => frameOf(videoId) === frameIndex && (!independent || videoId === active)}
+              canJump={(videoId, frameIndex) => timeline.sharedOf(videoId, frameIndex) !== null}
+              onJump={jumpTo}
+            />}
+          </ResizablePanel>
+          <ResizableHandle />
+          <ResizablePanel id="views" order={1} minSize={30}>
+            <div className="sc-views-column">
+              {showTabs && (
+                <ViewTabs
+                  videos={videos}
+                  active={active}
+                  positions={independent ? Object.fromEntries(ids.map((id) => [id, frameOf(id)])) : null}
+                  onSelect={activate}
+                />
+              )}
+              <div ref={areaRef} className="sc-views">
+                {videos.map((v, i) => {
+                  const rect = rects[i];
+                  const id = v.video_id!;
+                  const isActive = id === active;
+                  const thumbnail = layout === 'focus' && !isActive;
+                  return (
+                    <div
+                      key={id}
+                      className={`sc-view-slot${thumbnail ? ' is-thumbnail' : ''}`}
+                      hidden={!rect}
+                      style={rect ? {left: rect.x, top: rect.y, width: rect.width, height: rect.height} : undefined}
+                    >
+                      <FrameView
+                        video={v}
+                        frame={loaded.frames[id] ?? null}
+                        requestedFrame={frameOf(id)}
+                        loading={!!loaded.loading[id]}
+                        error={loaded.errors[id]}
+                        active={isActive}
+                        adjustments={adjustments}
+                        onActivate={() => activate(id)}
+                        activateOnHover={layout === 'grid' && !independent}
+                        registerCommands={registerFor(id)}
+                        editing={thumbnail ? undefined : editingFor(id)}
+                        notes={<AbsentNotes observations={shownLabels(id)?.observations ?? []} styles={styles} />}
+                        overlay={(geometry, transform, drag) =>
+                          labeling.showLabels && (
+                            <ObservationLayer
+                              observations={shownLabels(id)?.observations ?? []}
+                              styles={styles}
+                              geometry={geometry}
+                              scale={transform.s}
+                              activeKeypointId={isActive ? activeKeypoint : null}
+                              showNames={labeling.showNames && !thumbnail}
+                              override={drag}
+                            />
+                          )
+                        }
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </ResizablePanel>
+          <ResizableHandle />
+          <ResizablePanel id="rail" order={2} defaultSize={16} minSize={10} maxSize={35}>
+            <KeypointRail
+              styles={styleList}
+              activeKeypointId={activeKeypoint}
+              observations={active ? (shownLabels(active)?.observations ?? []) : []}
+              status={<FrameStatusChip status={active ? (shownLabels(active)?.status?.status ?? null) : null} />}
+              viewName={activeVideo ? viewLabel(activeVideo) : ''}
+              autoAdvance={labeling.autoAdvance}
+              showNames={labeling.showNames}
+              showLabels={labeling.showLabels}
+              onSelect={selectKeypoint}
+              onToggleAutoAdvance={() => dispatch(labelingActions.toggleAutoAdvance())}
+              onToggleNames={() => dispatch(labelingActions.toggleNames())}
+              onToggleLabels={() => dispatch(labelingActions.toggleLabels())}
             />
-          )}
-        </ViewGrid>
-        <KeypointRail
-          styles={styleList}
-          activeKeypointId={activeKeypoint}
-          observations={active ? (shownLabels(active)?.observations ?? []) : []}
-          status={<FrameStatusChip status={active ? (shownLabels(active)?.status?.status ?? null) : null} />}
-          viewName={videos.find((v) => v.video_id === active)?.camera_id ?? ''}
-          autoAdvance={labeling.autoAdvance}
-          showNames={labeling.showNames}
-          showLabels={labeling.showLabels}
-          onSelect={selectKeypoint}
-          onToggleAutoAdvance={() => dispatch(labelingActions.toggleAutoAdvance())}
-          onToggleNames={() => dispatch(labelingActions.toggleNames())}
-          onToggleLabels={() => dispatch(labelingActions.toggleLabels())}
-        />
-        </div>
+          </ResizablePanel>
+        </ResizablePanelGroup>
       )}
       {helpOpen && <ShortcutHelp onClose={() => setHelpOpen(false)} />}
       {labels.confirmUndo && <ConfirmUndo request={labels.confirmUndo} onCancel={labels.cancelUndo} />}
     </section>
   );
+}
+
+/** Grid / Focus / Single (04 §Layout). Buttons give focus back, so keys keep working. */
+function LayoutSwitch({layout, onChange}: {layout: LayoutMode; onChange: (mode: LayoutMode) => void}) {
+  const {t} = useTranslation();
+  return (
+    <div className="sc-segmented" role="radiogroup" aria-label={t('label.layout.label')}>
+      {LAYOUT_MODES.map((mode) => (
+        <button
+          key={mode}
+          type="button"
+          role="radio"
+          aria-checked={layout === mode}
+          data-layout={mode}
+          className={layout === mode ? 'is-selected' : ''}
+          title={t(`label.layout.${mode}Help`)}
+          onClick={(e) => {
+            onChange(mode);
+            e.currentTarget.blur();
+          }}
+        >
+          {t(`label.layout.${mode}`)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The view picker (Single layout, and unsynchronized groups, where the slider follows the
+ * picked video). `positions`: each video's own frame, when they differ. */
+function ViewTabs({videos, active, positions, onSelect}: {
+  videos: Video[];
+  active: string | null;
+  positions: Record<string, number | null> | null;
+  onSelect: (videoId: string) => void;
+}) {
+  const {t} = useTranslation();
+  return (
+    <div className="sc-view-tabs" role="tablist" aria-label={t('label.views')}>
+      {videos.map((v) => (
+        <button
+          key={v.video_id}
+          type="button"
+          role="tab"
+          aria-selected={v.video_id === active}
+          data-video-id={v.video_id}
+          onClick={(e) => {
+            onSelect(v.video_id!);
+            e.currentTarget.blur();
+          }}
+        >
+          <span className="sc-mono">{viewLabel(v)}</span>
+          {positions && <span className="sc-muted tabular">{positions[v.video_id!] ?? '–'}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Size of an element, kept current (a callback ref, so it works for elements that mount later). */
+function useElementSize(): [(el: HTMLElement | null) => void, {width: number; height: number}] {
+  const [size, setSize] = useState({width: 0, height: 0});
+  const observer = useRef<ResizeObserver | null>(null);
+  const ref = useCallback((el: HTMLElement | null) => {
+    observer.current?.disconnect();
+    observer.current = null;
+    if (!el) return;
+    observer.current = new ResizeObserver(([entry]) => {
+      if (entry) setSize({width: entry.contentRect.width, height: entry.contentRect.height});
+    });
+    observer.current.observe(el);
+  }, []);
+  return [ref, size];
 }
 
 /** The active view's frame status (01 §LabeledFrame); complete is set automatically. */
@@ -466,8 +748,6 @@ function ConfirmUndo({request, onCancel}: {request: UndoConfirmation; onCancel: 
 const CAPTION_HEIGHT = 18;
 const GAP = 6;
 
-/** Lays the views out to fill the available space without scrolling (fitGrid). Zoom and
- * user-chosen layouts come later (04). */
 /** Index versions (cache keys for frames, 02) of these videos, kept live: an index rebuilt
  * after verification changes its version. */
 function useIndexVersions(videoIds: string[]): Record<string, string | undefined> {
@@ -482,36 +762,5 @@ function useIndexVersions(videoIds: string[]): Record<string, string | undefined
   return useAppSelector(
     (state) => Object.fromEntries(videoIds.map((videoId) => [videoId, api.endpoints.getIndex.select({videoId})(state).data?.index_version])),
     shallowEqual,
-  );
-}
-
-function ViewGrid({videos, children}: {videos: Video[]; children: (video: Video) => ReactNode}) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({width: 0, height: 0});
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry) setSize({width: entry.contentRect.width, height: entry.contentRect.height});
-    });
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  // Views of one group usually share a shape; use the mean aspect ratio for the grid.
-  const aspect = videos.reduce((sum, v) => sum + v.width / v.height, 0) / Math.max(1, videos.length);
-  const fit = fitGrid(videos.length, size.width, size.height, aspect, CAPTION_HEIGHT, GAP);
-  return (
-    <div ref={ref} className="sc-views">
-      <div
-        className="sc-views-grid"
-        style={{
-          gridTemplateColumns: `repeat(${fit.cols}, ${fit.imageWidth}px)`,
-          gridAutoRows: `${fit.imageHeight + CAPTION_HEIGHT}px`,
-          gap: GAP,
-        }}
-      >
-        {fit.imageWidth > 0 && videos.map(children)}
-      </div>
-    </div>
   );
 }

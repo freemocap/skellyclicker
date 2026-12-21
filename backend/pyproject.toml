@@ -18,6 +18,11 @@ dependencies = [
     "freemocap-sdk-server",
 ]
 
+[project.optional-dependencies]
+# Importing labels from the original app: OpenCV decodes frames the way that app did, to check
+# that imported frame numbers point at the same pixels (docs/rewrite/components/11 §Migration).
+legacy-import = ["opencv-python-headless>=4.8"]
+
 [tool.uv.sources]
 skellyclicker-frames = { workspace = true }
 

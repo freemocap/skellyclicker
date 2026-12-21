@@ -69,15 +69,18 @@ Prefix `/api`. (`{pid}` is implied by the single open project. The backend has o
 | GET | `/labels/moment?group_id=&frame=` | All views of one synchronized moment |
 | PUT | `/labels/observations` | Upsert one or more observations (atomic op → one undo entry) |
 | DELETE | `/labels/observations` | Clear by key(s) |
-| PUT | `/labels/frames/{vid}/{i}` | Set LabeledFrame status / note |
+| PUT | `/labels/frames/{vid}/{i}` | Set LabeledFrame status / note. Status `auto` = what the frame's observations give (complete / in progress, or no row if it has none and no note): unflag, unskip |
+| PUT | `/labels/frames` | Set several frames' status in one group as one action (one undo step), e.g. flag every view of a moment |
 | POST | `/groups/{gid}/undo`, `/groups/{gid}/redo` | Undo/redo the group's last action; per group, survives restarts ([01 §Storage](01-project-and-data-model.md#storage-plain-files)) |
 | GET | `/groups/{gid}/sessions` | Sessions that edited this group, with start/end, label, author and edit count |
 | POST | `/groups/{gid}/sessions/{sid}/revert` | Revert a session's changes in this group. `{dry_run, conflicts: "skip"\|"overwrite"}`. Dry run returns clean keys and conflicts; the real run is one undoable action |
 | GET | `/labels/progress?group_id=&tag=` | Aggregates for the progress UI ([04](04-labeling-workspace.md#labeling-progress)) |
-| GET | `/labels/frames?group_id=&status=&keypoint_missing=` | Labeled-frame list with filters |
+| GET | `/labels/frames?group_id=&status=&keypoint_missing=` | Labeled-frame list with filters; rows add `labeled_keypoints`, `origins`, `stale` |
 | GET/POST | `/labels/queue` | To-label queue (sampled / suggested frames) |
 | POST | `/labels/sample` | Job: frame sampling (uniform / k-means) into the queue |
 | POST | `/imports` | Job: dry-run or apply importer ([01](01-project-and-data-model.md#importers)) |
+| POST | `/imports/legacy-csv` | Job (`import`): the original app's CSV + `tracked_points.json` into one group. `dry_run` (default) changes nothing; video/keypoint matches, `on_conflict` (`keep`/`replace`), `use_corrections`, and the dry run's `frame_check` to reuse are passed back when applying. Applying is one `import` action; new keypoints are added to the skeleton (event `project.changed`) |
+| GET | `/imports/{job_id}/report` | The import job's report: matches, counts (new / unchanged / conflicts / past the end / outside the image), frame check (matched, corrections, unchecked, rotated videos), warnings |
 
 ### Calibration & geometry ([05](05-calibration-and-multiview-geometry.md))
 | Method | Path | Purpose |

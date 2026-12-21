@@ -61,6 +61,9 @@ export interface FrameViewProps {
   active: boolean;
   adjustments: Adjustments;
   onActivate: () => void;
+  /** Pointing at the view makes it active (Grid in a synchronized group). Otherwise only a
+   * press does: a Focus thumbnail, or a view whose activation changes the frame slider. */
+  activateOnHover?: boolean;
   /** Registers this view's keyboard commands (null on unmount). */
   registerCommands: (commands: ViewCommands | null) => void;
   editing?: ViewEditing;
@@ -71,13 +74,18 @@ export interface FrameViewProps {
   overlay?: (geometry: ImageGeometry, transform: ViewTransform, drag: MarkerDrag | null) => ReactNode;
 }
 
+/** A view's name: its camera, else its file name. */
+export function viewLabel(video: Video): string {
+  return video.camera_id ?? video.path.split(/[\\/]/).pop() ?? '';
+}
+
 function geometryOf(frame: LoadedFrame | null): ImageGeometry | null {
   return frame
     ? {srcWidth: frame.srcWidth, srcHeight: frame.srcHeight, texWidth: frame.bitmap.width, texHeight: frame.bitmap.height}
     : null;
 }
 
-export function FrameView({video, frame, requestedFrame, loading, error, active, adjustments, onActivate, registerCommands, editing, notes, overlay}: FrameViewProps) {
+export function FrameView({video, frame, requestedFrame, loading, error, active, adjustments, onActivate, activateOnHover = true, registerCommands, editing, notes, overlay}: FrameViewProps) {
   const {t} = useTranslation();
   const container = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
@@ -262,7 +270,7 @@ export function FrameView({video, frame, requestedFrame, loading, error, active,
   return (
     <figure className={`sc-view${active ? ' is-active' : ''}`} data-video-id={video.video_id}>
       <figcaption className="sc-view-caption">
-        <span className="sc-mono">{video.camera_id ?? video.path.split(/[\\/]/).pop()}</span>
+        <span className="sc-mono">{viewLabel(video)}</span>
         <span className="sc-view-meta sc-muted tabular">
           {cursor && (
             <span className="sc-readout" data-x={cursor.x} data-y={cursor.y}>
@@ -283,7 +291,7 @@ export function FrameView({video, frame, requestedFrame, loading, error, active,
         data-src-width={geometry?.srcWidth}
         data-src-height={geometry?.srcHeight}
         data-frame-index={frame?.frameIndex}
-        onPointerEnter={onActivate}
+        onPointerEnter={activateOnHover ? onActivate : undefined}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}

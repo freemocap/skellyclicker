@@ -5,6 +5,7 @@ export const addTagTypes = [
   "groups",
   "videos",
   "labels",
+  "imports",
   "jobs",
   "fs",
   "meta",
@@ -255,6 +256,17 @@ const injectedRtkApi = api
         }),
         invalidatesTags: ["labels"],
       }),
+      putFrameStatuses: build.mutation<
+        PutFrameStatusesApiResponse,
+        PutFrameStatusesApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/labels/frames`,
+          method: "PUT",
+          body: queryArg.putFrameStatusesRequest,
+        }),
+        invalidatesTags: ["labels"],
+      }),
       listFrames: build.query<ListFramesApiResponse, ListFramesApiArg>({
         query: (queryArg) => ({
           url: `/api/labels/frames`,
@@ -330,6 +342,21 @@ const injectedRtkApi = api
           body: queryArg.revertRequest,
         }),
         invalidatesTags: ["labels"],
+      }),
+      importLegacyCsv: build.mutation<
+        ImportLegacyCsvApiResponse,
+        ImportLegacyCsvApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/imports/legacy-csv`,
+          method: "POST",
+          body: queryArg.legacyImportRequest,
+        }),
+        invalidatesTags: ["imports"],
+      }),
+      importReport: build.query<ImportReportApiResponse, ImportReportApiArg>({
+        query: (queryArg) => ({ url: `/api/imports/${queryArg.jobId}/report` }),
+        providesTags: ["imports"],
       }),
       listJobs: build.query<ListJobsApiResponse, ListJobsApiArg>({
         query: (queryArg) => ({
@@ -517,8 +544,13 @@ export type PutFrameStatusApiArg = {
   frameIndex: number;
   frameStatusRequest: FrameStatusRequest;
 };
+export type PutFrameStatusesApiResponse =
+  /** status 200 Successful Response */ ActionResponse;
+export type PutFrameStatusesApiArg = {
+  putFrameStatusesRequest: PutFrameStatusesRequest;
+};
 export type ListFramesApiResponse =
-  /** status 200 Successful Response */ LabeledFrame[];
+  /** status 200 Successful Response */ FrameSummary[];
 export type ListFramesApiArg = {
   groupId: string;
   status?: ("in_progress" | "complete" | "skipped" | "flagged")[];
@@ -562,6 +594,16 @@ export type RevertSessionApiArg = {
   groupId: string;
   sessionId: string;
   revertRequest: RevertRequest;
+};
+export type ImportLegacyCsvApiResponse =
+  /** status 202 Successful Response */ ImportStarted;
+export type ImportLegacyCsvApiArg = {
+  legacyImportRequest: LegacyImportRequest;
+};
+export type ImportReportApiResponse =
+  /** status 200 Successful Response */ LegacyImportReport;
+export type ImportReportApiArg = {
+  jobId: string;
 };
 export type ListJobsApiResponse = /** status 200 Successful Response */ Job[];
 export type ListJobsApiArg = {
@@ -888,8 +930,30 @@ export type ClearObservationsRequest = {
   keys: ObservationKey[];
 };
 export type FrameStatusRequest = {
-  status: "in_progress" | "complete" | "skipped" | "flagged";
+  status: ("in_progress" | "complete" | "skipped" | "flagged") | "auto";
   note?: string | null;
+};
+export type FrameStatusItem = {
+  status: ("in_progress" | "complete" | "skipped" | "flagged") | "auto";
+  note?: string | null;
+  video_id: string;
+  frame_index: number;
+};
+export type PutFrameStatusesRequest = {
+  frames: FrameStatusItem[];
+};
+export type FrameSummary = {
+  video_id: string;
+  frame_index: number;
+  status: "in_progress" | "complete" | "skipped" | "flagged";
+  complete_policy_hash?: string | null;
+  note?: string;
+  updated_at?: string | null;
+  labeled_keypoints: number;
+  origins: (
+    "human" | "accepted_prediction" | "accepted_projection" | "imported"
+  )[];
+  stale: boolean;
 };
 export type VideoProgress = {
   video_id: string;
@@ -967,6 +1031,87 @@ export type RevertRequest = {
   dry_run?: boolean;
   conflicts?: ("skip" | "overwrite") | string[];
 };
+export type ImportStarted = {
+  job: Job;
+};
+export type FrameCorrection = {
+  legacy_video: string;
+  video_id: string;
+  frame_index: number;
+  corrected_index: number;
+};
+export type UncheckedFrame = {
+  legacy_video: string;
+  video_id: string;
+  frame_index: number;
+  reason: string;
+};
+export type RotatedVideo = {
+  legacy_video: string;
+  video_id: string;
+  quarter_turns: number;
+};
+export type FrameCheck = {
+  status: "checked" | "unavailable" | "off";
+  message?: string;
+  checked_frames?: number;
+  matched_frames?: number;
+  corrections?: FrameCorrection[];
+  unresolved?: UncheckedFrame[];
+  rotated?: RotatedVideo[];
+};
+export type LegacyImportRequest = {
+  csv_path: string;
+  tracked_points_path?: string | null;
+  group_id: string;
+  video_map?: {
+    [key: string]: string | null;
+  };
+  keypoint_map?: {
+    [key: string]: string | null;
+  };
+  on_conflict?: "keep" | "replace";
+  check_frames?: boolean;
+  frame_check?: FrameCheck | null;
+  use_corrections?: boolean;
+  dry_run?: boolean;
+};
+export type LegacyVideoReport = {
+  name: string;
+  labeled_frames: number;
+  points: number;
+  video_id: string | null;
+  matched_by: "name" | "chosen" | "none";
+};
+export type LegacyPointReport = {
+  name: string;
+  points: number;
+  in_csv: boolean;
+  in_tracked_points: boolean;
+  target: string | null;
+  matched_by: "name" | "chosen" | "new";
+};
+export type LegacyImportReport = {
+  csv_path: string;
+  tracked_points_path: string | null;
+  group_id: string;
+  videos: LegacyVideoReport[];
+  points: LegacyPointReport[];
+  keypoints_added?: string[];
+  observations?: number;
+  frames?: number;
+  complete_frames?: number;
+  unchanged?: number;
+  conflicts?: number;
+  on_conflict?: "keep" | "replace";
+  out_of_range?: number;
+  out_of_image?: number;
+  collisions?: number;
+  frame_check: FrameCheck;
+  warnings?: string[];
+  applied?: boolean;
+  action_id?: string | null;
+};
 export type FsEntry = {
   name: string;
   path: string;
@@ -1026,6 +1171,7 @@ export const {
   usePutObservationsMutation,
   useClearObservationsMutation,
   usePutFrameStatusMutation,
+  usePutFrameStatusesMutation,
   useListFramesQuery,
   useGetProgressQuery,
   useGetQueueQuery,
@@ -1034,6 +1180,8 @@ export const {
   useRedoMutation,
   useGroupSessionsQuery,
   useRevertSessionMutation,
+  useImportLegacyCsvMutation,
+  useImportReportQuery,
   useListJobsQuery,
   useGetJobQuery,
   useCancelJobMutation,
