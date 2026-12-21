@@ -9,6 +9,12 @@ Commands:
   Environment knobs: ``SKELLYCLICKER_FAKE_EPOCH_S`` (seconds per epoch),
   ``SKELLYCLICKER_FAKE_NAN_EPOCH`` (NaN loss from that epoch), ``SKELLYCLICKER_FAKE_MISREAD``
   (the "loader" shifts one label by 0.5 px), ``SKELLYCLICKER_FAKE_DEVICE`` (reported device).
+- ``serve``: a resident "model" (08 §Session model): loads ``{"checkpoint"}`` (it must exist),
+  then answers ``predict`` requests ``{"id", "video", "index", "frames"}`` by decoding the frames
+  with ``skellyclicker_frames`` and putting keypoint 0 on the barcode video's bright pixel
+  (keypoint k: +10k px in x, +5k px in y; confidence 0.95 − 0.3k, at least 0.05). On other
+  videos keypoint 0 lands on the brightest pixel. ``SKELLYCLICKER_FAKE_PREDICT_S``: seconds per
+  frame.
 - ``sleep``: waits ``{"seconds": s}`` checking for cancel; ``{"ignore_cancel": true}`` doesn't.
 - ``noisy``: writes to stdout from Python and from fd 1 directly (protocol isolation test).
 - ``fail``: raises.
@@ -151,12 +157,54 @@ def train(ctx: Context) -> dict:
     return {"device": "cpu", "checkpoint": str(checkpoint), "predictions": str(path)}
 
 
+def serve(ctx: Context) -> dict:
+    from skellyclicker_frames.index import load_npz
+    from skellyclicker_frames.reader import FrameReader
+    from skellyclicker_frames.testing.barcode import find_bright_pixel
+
+    checkpoint = Path(ctx.request["checkpoint"])
+    if not checkpoint.exists():
+        raise FileNotFoundError(f"no checkpoint {checkpoint}")
+    count = len(ctx.request.get("bodyparts") or [None, None, None])
+    delay = float(os.environ.get("SKELLYCLICKER_FAKE_PREDICT_S", "0"))
+    ctx.progress(1.0, f"Loaded {checkpoint.name}")
+    readers: dict[str, FrameReader] = {}
+    served = 0
+    while True:
+        command = ctx.next_command()
+        if command is None:
+            break
+        rid = command.get("id")
+        if command.get("type") != "predict":
+            ctx.reply_error(rid, f"unknown request {command.get('type')!r}")
+            continue
+        try:
+            key = command["video"]
+            if key not in readers:
+                readers[key] = FrameReader(key, load_npz(command["index"]))
+            frames = []
+            for i in command["frames"]:
+                x, y = find_bright_pixel(readers[key].get(int(i)))
+                time.sleep(delay)
+                frames.append(
+                    [[x + 10.0 * k, y + 5.0 * k, max(0.05, 0.95 - 0.3 * k)] for k in range(count)]
+                )
+            served += len(frames)
+            ctx.reply(rid, {"frames": frames})
+        except Exception as e:  # noqa: BLE001 - one bad request doesn't end the session
+            ctx.reply_error(rid, str(e), type(e).__name__)
+    for reader in readers.values():
+        reader.close()
+    return {"served": served}
+
+
 def main() -> int:
     return run(
         {
             "check": check,
             "script": script,
             "train": train,
+            "serve": serve,
             "sleep": sleep,
             "noisy": noisy,
             "fail": fail,

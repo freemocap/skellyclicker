@@ -50,7 +50,7 @@ JobKind = Literal[
 ]
 JobState = Literal["queued", "running", "succeeded", "failed", "cancelled"]
 JobScope = Literal["project", "user"]
-Resource = Literal["cpu", "io", "gpu"]
+Resource = Literal["cpu", "io", "gpu", "background"]
 TERMINAL: frozenset[str] = frozenset({"succeeded", "failed", "cancelled"})
 PROGRESS_PERSIST_INTERVAL = (
     2.0  # s; progress events are always sent, records written at most this often
@@ -123,6 +123,8 @@ class JobRunner:
             "io": ThreadPoolExecutor(max_workers=1, thread_name_prefix="job-io"),
             # Training: one at a time (each run's worker process gets the whole GPU).
             "gpu": ThreadPoolExecutor(max_workers=1, thread_name_prefix="job-gpu"),
+            # Whole-video prediction (08): long and polite, so it never holds up the others.
+            "background": ThreadPoolExecutor(max_workers=1, thread_name_prefix="job-bg"),
         }
         self._jobs: dict[str, Job] = {}
         self._contexts: dict[str, JobContext] = {}

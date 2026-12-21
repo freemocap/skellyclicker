@@ -206,6 +206,32 @@ class Labeling:
             return None
         return self._store.apply(group_id, "import", self._with_status(group_id, changes))
 
+    def accept_predictions(
+        self, group_id: str, observations: Iterable[Observation], *, overwrite: bool = False
+    ) -> tuple[ActionResult | None, int]:
+        """Copy predictions into labels as one ``accept_predictions`` action (08 §Accept).
+        A keypoint that already has a label keeps it unless ``overwrite``: people win.
+        Returns the action (None if nothing was written) and how many were skipped."""
+        changes = []
+        skipped = 0
+        for obs in observations:
+            self._check_writable(group_id, obs.video_id, obs.frame_index)
+            self._active_keypoint(obs.keypoint_id)
+            assert obs.x is not None and obs.y is not None
+            self._check_point(group_id, obs.video_id, obs.x, obs.y)
+            key = self._label_key(obs.video_id, obs.frame_index, obs.keypoint_id)
+            if not overwrite and self._store.get(group_id, "labels", key) is not None:
+                skipped += 1
+                continue
+            after = obs.model_dump(include={"x", "y", "visibility", "origin", "source_ref"})
+            changes.append(Change("labels", key, after))
+        if not changes:
+            return None, skipped
+        result = self._store.apply(
+            group_id, "accept_predictions", self._with_status(group_id, changes)
+        )
+        return result, skipped
+
     def clear_observations(
         self, group_id: str, keys: Iterable[tuple[str, int, str]]
     ) -> ActionResult | None:

@@ -93,7 +93,7 @@ SPECS: dict[str, EnvSpec] = {
         project="fake",
         module="skellyclicker_worker_fake",
         supported_versions=">=0.1,<1",
-        shared=["common"],
+        shared=["common", "frames"],
         testing=True,
     ),
 }

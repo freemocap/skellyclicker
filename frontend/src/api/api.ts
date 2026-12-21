@@ -4,6 +4,7 @@ import {api as generated, addTagTypes} from './generated';
 export * from './generated';
 
 export const api = generated.enhanceEndpoints({
+  addTagTypes: ['predictionSummary'],
   endpoints: {
     // Opening or closing a project changes every resource: drop all cached data.
     openProject: {invalidatesTags: [...addTagTypes]},
@@ -15,6 +16,14 @@ export const api = generated.enhanceEndpoints({
       },
     },
     createGroup: {invalidatesTags: ['groups']},
+    // Predictions don't change the session list; accepting them changes labels.
+    queryPredictions: {invalidatesTags: []},
+    acceptPredictions: {invalidatesTags: ['labels', 'groups']},
+    // Refetched when background prediction saves (predictions.saved), not on session events.
+    predictionSummary: {providesTags: ['predictionSummary']},
+    startBackgroundPrediction: {invalidatesTags: ['inference', 'jobs']},
+    // A dry run (the live preview) changes nothing.
+    createDataset: {invalidatesTags: (_r, _e, arg) => (arg.createSnapshotRequest.dry_run ? [] : ['datasets'])},
     addVideos: {invalidatesTags: ['groups', 'jobs']},
     // Remembered position is written often (frame changes): write the returned state into
     // the cache instead of refetching everything tagged "settings".

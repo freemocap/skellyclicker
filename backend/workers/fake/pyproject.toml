@@ -6,10 +6,11 @@ version = "0.1.0.dev0"
 description = "Fake SkellyClicker model backend worker (tests)"
 requires-python = ">=3.10"
 license = "AGPL-3.0-or-later"
-dependencies = ["skellyclicker-worker"]
+dependencies = ["skellyclicker-worker", "skellyclicker-frames"]
 
 [tool.uv.sources]
 skellyclicker-worker = { path = "../common" }
+skellyclicker-frames = { path = "../frames" }
 
 [tool.uv]
 # Rebuild this local package whenever its code changes (uv's default looks at pyproject.toml

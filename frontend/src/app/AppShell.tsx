@@ -6,6 +6,7 @@ import {useTranslation} from 'react-i18next';
 import {Navigate, Route, Routes, useLocation, useNavigate} from 'react-router-dom';
 import {useCloseProjectMutation, useGetProjectQuery, useGetUserSettingsQuery, useGetUserStateQuery, useHealthQuery} from '../api/api';
 import {JobTray} from '../features/jobs/JobTray';
+import {DatasetsWorkspace} from '../features/datasets/DatasetsWorkspace';
 import {LabelWorkspace} from '../features/labeling/LabelWorkspace';
 import {ModelsWorkspace} from '../features/models/ModelsWorkspace';
 import {ProjectWorkspace} from '../features/projects/ProjectWorkspace';
@@ -15,7 +16,7 @@ import {backendOrigin} from './backend';
 import {useLive} from './LiveContext';
 import {useAppSelector} from './store';
 
-const TABS = ['project', 'label', 'models', 'settings'] as const;
+const TABS = ['project', 'label', 'datasets', 'models', 'settings'] as const;
 
 export function AppShell() {
   const {t} = useTranslation();
@@ -88,6 +89,8 @@ export function AppShell() {
             <Route path="/project" element={<ProjectWorkspace hasProject={hasProject} />} />
             <Route path="/label" element={needsProject(<LabelWorkspace />)} />
             <Route path="/label/:groupId" element={needsProject(<LabelWorkspace />)} />
+            <Route path="/datasets" element={needsProject(<DatasetsWorkspace />)} />
+            <Route path="/datasets/:snapshotId" element={needsProject(<DatasetsWorkspace />)} />
             <Route path="/models" element={needsProject(<ModelsWorkspace />)} />
             <Route path="/models/:modelId" element={needsProject(<ModelsWorkspace />)} />
             <Route path="/models/:modelId/:runId" element={needsProject(<ModelsWorkspace />)} />

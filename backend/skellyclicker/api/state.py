@@ -28,6 +28,8 @@ from skellyclicker.core.settings import (
     save_settings,
     save_state,
 )
+from skellyclicker.inference.predictions import PredictionStore
+from skellyclicker.inference.sessions import SessionManager
 from skellyclicker.jobs.events import EventBus
 from skellyclicker.jobs.runner import JobRunner
 from skellyclicker.video.server import FrameServer, VideoSource
@@ -48,6 +50,13 @@ class AppState:
         self.project: Project | None = None
         self.labeling: Labeling | None = None
         self.frames: FrameServer | None = None
+        self.predictions: PredictionStore | None = None
+        # Live inference (08): one resident model worker at a time.
+        self.inference = SessionManager(
+            on_change=lambda info: self.bus.publish(
+                "inference.session", ["inference"], info.model_dump(mode="json")
+            )
+        )
         self._quiet = flush_quiet_seconds
         self._last_edit: dict[str, float] = {}
         self._stop = threading.Event()
@@ -123,6 +132,7 @@ class AppState:
         self.project = project
         self.labeling = Labeling(project)
         self.frames = FrameServer(self._video_source)
+        self.predictions = PredictionStore(project)
         self.jobs.attach(project.root / "jobs")
         state = self.user_state()
         state.note_project_opened(str(project.root))
@@ -140,6 +150,7 @@ class AppState:
         # Cancel before taking the lock: running jobs may need it to finish (they then see
         # the cancel, or that the project is gone). Under the lock this only catches stragglers.
         self.jobs.cancel_all()
+        self.inference.close_all()
         with self.lock:
             if self.project is None:
                 return
@@ -150,7 +161,7 @@ class AppState:
                 self.frames.close()
             root = self.project.root
             self.project.close()
-            self.project = self.labeling = self.frames = None
+            self.project = self.labeling = self.frames = self.predictions = None
             self._last_edit.clear()
         log.info("closed project %s", root)
         self.bus.publish("project.closed", ["project"], {"path": str(root)})
@@ -195,5 +206,6 @@ class AppState:
 
     def shutdown(self) -> None:
         self._stop.set()
+        self.inference.shutdown()
         self.close_project()
         self.jobs.shutdown()

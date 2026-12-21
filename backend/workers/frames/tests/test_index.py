@@ -87,3 +87,22 @@ def test_no_video_stream(tmp_path):
             c.mux(p)
     with pytest.raises(FrameIndexError):
         build_frame_index(path)
+
+
+def test_npz_copy_reads_the_same_frames(barcode_video, tmp_path):
+    from skellyclicker_frames.index import load_npz, save_npz
+    from skellyclicker_frames.reader import FrameReader
+    from skellyclicker_frames.testing.barcode import read_barcode
+
+    index = build_frame_index(barcode_video.path)
+    save_npz(index, tmp_path / "index.npz")
+    copy = load_npz(tmp_path / "index.npz")
+    assert np.array_equal(copy.pts, index.pts) and np.array_equal(copy.seek_pts, index.seek_pts)
+    assert copy.time_base == index.time_base and copy.method == index.method
+    assert copy.hidden_packets == index.hidden_packets
+    with FrameReader(barcode_video.path, copy) as reader:
+        last = index.frame_count - 1
+        order = (last, 0, last // 2)
+        assert [read_barcode(reader.get(i)) for i in order] == [
+            barcode_video.expected_barcodes[i] for i in order
+        ]

@@ -1,4 +1,8 @@
-"""The worker runtime: protocol output, heartbeat, cancel, and stdout isolation."""
+"""The worker runtime: protocol output, heartbeat, cancel, and stdout isolation.
+
+A long-lived command (``serve``) reads requests with :meth:`Context.next_command` and answers
+each with :meth:`Context.reply` (``{"type": "reply", "id": ..., "data": ...}``) or
+:meth:`Context.reply_error`. It ends when stdin closes or on cancel."""
 
 from __future__ import annotations
 
@@ -7,6 +11,7 @@ import json
 import math
 import os
 import platform
+import queue
 import sys
 import threading
 import time
@@ -44,6 +49,7 @@ class Context:
         self._channel = channel
         self.request = request
         self.cancel_event = threading.Event()
+        self._commands: queue.Queue[dict[str, Any] | None] = queue.Queue()
 
     def progress(self, fraction: float | None, message: str = "") -> None:
         self._channel.send({"type": "progress", "fraction": fraction, "message": message})
@@ -71,6 +77,21 @@ class Context:
 
     def artifact(self, kind: str, path: str, **info: Any) -> None:
         self._channel.send({"type": "artifact", "kind": kind, "path": path, "info": info})
+
+    def next_command(self, timeout: float | None = None) -> dict[str, Any] | None:
+        """The next request the parent sent (not cancel), or None once stdin closed or the
+        run was cancelled. Raises ``queue.Empty`` after ``timeout`` seconds without one."""
+        if self.cancel_event.is_set():
+            return None
+        return self._commands.get(timeout=timeout)
+
+    def reply(self, request_id: Any, data: dict[str, Any]) -> None:
+        self._channel.send({"type": "reply", "id": request_id, "data": data})
+
+    def reply_error(self, request_id: Any, message: str, error_type: str = "Error") -> None:
+        self._channel.send(
+            {"type": "reply", "id": request_id, "error": message, "error_type": error_type}
+        )
 
     @property
     def cancelled(self) -> bool:
@@ -102,9 +123,15 @@ def _read_commands(ctx: Context) -> None:
             message = json.loads(line)
         except ValueError:
             continue
-        if isinstance(message, dict) and message.get("type") == "cancel":
+        if not isinstance(message, dict):
+            continue
+        if message.get("type") == "cancel":
             ctx.cancel_event.set()
-    # stdin closed: the parent is gone or done talking; nothing to do.
+            ctx._commands.put(None)
+        else:
+            ctx._commands.put(message)
+    # stdin closed: the parent is gone or done talking.
+    ctx._commands.put(None)
 
 
 def run(

@@ -109,6 +109,40 @@ class FrameIndex:
         )
 
 
+def save_npz(index: FrameIndex, path: str | Path) -> None:
+    """Write the index in a numpy-only format, for model workers (their envs have no pyarrow).
+    The app's own index files are parquet; this is a copy made for a worker."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f".tmp-{path.stem}.npz")
+    np.savez(
+        tmp,
+        pts=index.pts,
+        is_keyframe=index.is_keyframe,
+        seek_pts=index.seek_pts,
+        time_base=np.array([index.time_base.numerator, index.time_base.denominator], np.int64),
+        method=np.array(index.method),
+        hidden_packets=np.array(index.hidden_packets, np.int64),
+    )
+    tmp.replace(path)
+
+
+def load_npz(path: str | Path) -> FrameIndex:
+    with np.load(path, allow_pickle=False) as data:
+        num, den = (int(v) for v in data["time_base"])
+        return FrameIndex.from_columns(
+            {
+                "frame_index": np.arange(len(data["pts"]), dtype=np.int64),
+                "pts": data["pts"],
+                "is_keyframe": data["is_keyframe"],
+                "seek_pts": data["seek_pts"],
+            },
+            time_base=Fraction(num, den),
+            method=str(data["method"]),  # type: ignore[arg-type]
+            hidden_packets=int(data["hidden_packets"]),
+        )
+
+
 def _seek_anchors(all_pts: np.ndarray, all_key: np.ndarray, frame_pts: np.ndarray) -> np.ndarray:
     """For each frame, the PTS of the last keyframe at or before it in presentation order."""
     key_pts = np.sort(all_pts[all_key])

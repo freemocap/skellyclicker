@@ -9,6 +9,7 @@ export const addTagTypes = [
   "datasets",
   "backends",
   "models",
+  "inference",
   "runs",
   "jobs",
   "fs",
@@ -500,6 +501,128 @@ const injectedRtkApi = api
         }),
         invalidatesTags: ["models"],
       }),
+      listInferenceSessions: build.query<
+        ListInferenceSessionsApiResponse,
+        ListInferenceSessionsApiArg
+      >({
+        query: () => ({ url: `/api/inference/sessions` }),
+        providesTags: ["inference"],
+      }),
+      startInferenceSession: build.mutation<
+        StartInferenceSessionApiResponse,
+        StartInferenceSessionApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/inference/sessions`,
+          method: "POST",
+          body: queryArg.startSessionRequest,
+        }),
+        invalidatesTags: ["inference"],
+      }),
+      stopInferenceSession: build.mutation<
+        StopInferenceSessionApiResponse,
+        StopInferenceSessionApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/inference/sessions/${queryArg.runId}`,
+          method: "DELETE",
+        }),
+        invalidatesTags: ["inference"],
+      }),
+      queryPredictions: build.mutation<
+        QueryPredictionsApiResponse,
+        QueryPredictionsApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/predictions/query`,
+          method: "POST",
+          body: queryArg.predictionsQuery,
+        }),
+        invalidatesTags: ["inference"],
+      }),
+      startBackgroundPrediction: build.mutation<
+        StartBackgroundPredictionApiResponse,
+        StartBackgroundPredictionApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/inference/background`,
+          method: "POST",
+          body: queryArg.backgroundRequest,
+        }),
+        invalidatesTags: ["inference"],
+      }),
+      predictionSummary: build.query<
+        PredictionSummaryApiResponse,
+        PredictionSummaryApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/predictions/summary`,
+          params: {
+            run_id: queryArg.runId,
+            video_id: queryArg.videoId,
+            min_confidence: queryArg.minConfidence,
+          },
+        }),
+        providesTags: ["inference"],
+      }),
+      predictionCoverage: build.query<
+        PredictionCoverageApiResponse,
+        PredictionCoverageApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/predictions/coverage`,
+          params: {
+            run_id: queryArg.runId,
+          },
+        }),
+        providesTags: ["inference"],
+      }),
+      exportRunPredictions: build.mutation<
+        ExportRunPredictionsApiResponse,
+        ExportRunPredictionsApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/predictions/export`,
+          method: "POST",
+          body: queryArg.exportPredictionsRequest,
+        }),
+        invalidatesTags: ["inference"],
+      }),
+      suggestFrames: build.mutation<
+        SuggestFramesApiResponse,
+        SuggestFramesApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/inference/suggestions`,
+          method: "POST",
+          body: queryArg.suggestRequest,
+        }),
+        invalidatesTags: ["inference"],
+      }),
+      predictedFrames: build.query<
+        PredictedFramesApiResponse,
+        PredictedFramesApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/predictions/frames`,
+          params: {
+            run_id: queryArg.runId,
+            video_id: queryArg.videoId,
+          },
+        }),
+        providesTags: ["inference"],
+      }),
+      acceptPredictions: build.mutation<
+        AcceptPredictionsApiResponse,
+        AcceptPredictionsApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/predictions/accept`,
+          method: "POST",
+          body: queryArg.acceptRequest,
+        }),
+        invalidatesTags: ["inference"],
+      }),
       getTrainingConfig: build.query<
         GetTrainingConfigApiResponse,
         GetTrainingConfigApiArg
@@ -898,6 +1021,61 @@ export type RenameModelApiResponse =
 export type RenameModelApiArg = {
   modelId: string;
   renameModelRequest: RenameModelRequest;
+};
+export type ListInferenceSessionsApiResponse =
+  /** status 200 Successful Response */ SessionInfo[];
+export type ListInferenceSessionsApiArg = void;
+export type StartInferenceSessionApiResponse =
+  /** status 202 Successful Response */ SessionInfo;
+export type StartInferenceSessionApiArg = {
+  startSessionRequest: StartSessionRequest;
+};
+export type StopInferenceSessionApiResponse = unknown;
+export type StopInferenceSessionApiArg = {
+  runId: string;
+};
+export type QueryPredictionsApiResponse =
+  /** status 200 Successful Response */ PredictionsResponse;
+export type QueryPredictionsApiArg = {
+  predictionsQuery: PredictionsQuery;
+};
+export type StartBackgroundPredictionApiResponse =
+  /** status 202 Successful Response */ Job;
+export type StartBackgroundPredictionApiArg = {
+  backgroundRequest: BackgroundRequest;
+};
+export type PredictionSummaryApiResponse =
+  /** status 200 Successful Response */ PredictionSummary;
+export type PredictionSummaryApiArg = {
+  runId: string;
+  videoId: string;
+  minConfidence?: number;
+};
+export type PredictionCoverageApiResponse =
+  /** status 200 Successful Response */ VideoCoverage[];
+export type PredictionCoverageApiArg = {
+  runId: string;
+};
+export type ExportRunPredictionsApiResponse =
+  /** status 202 Successful Response */ ExportStarted2;
+export type ExportRunPredictionsApiArg = {
+  exportPredictionsRequest: ExportPredictionsRequest;
+};
+export type SuggestFramesApiResponse =
+  /** status 200 Successful Response */ SuggestResponse;
+export type SuggestFramesApiArg = {
+  suggestRequest: SuggestRequest;
+};
+export type PredictedFramesApiResponse =
+  /** status 200 Successful Response */ number[];
+export type PredictedFramesApiArg = {
+  runId: string;
+  videoId: string;
+};
+export type AcceptPredictionsApiResponse =
+  /** status 200 Successful Response */ AcceptResponse;
+export type AcceptPredictionsApiArg = {
+  acceptRequest: AcceptRequest;
 };
 export type GetTrainingConfigApiResponse =
   /** status 200 Successful Response */ TrainingConfigInfo;
@@ -1662,6 +1840,141 @@ export type CreateModelRequest = {
 export type RenameModelRequest = {
   name: string;
 };
+export type SessionInfo = {
+  run_id: string;
+  model_id: string | null;
+  checkpoint: string;
+  state: "starting" | "ready" | "failed" | "closed";
+  message?: string;
+  device?: string | null;
+  error?: string | null;
+  started_at: string;
+  served_frames?: number;
+};
+export type StartSessionRequest = {
+  run_id: string;
+};
+export type PredictedPoint = {
+  keypoint_id: string;
+  x: number;
+  y: number;
+  confidence: number;
+};
+export type FramePrediction = {
+  video_id: string;
+  frame_index: number;
+  points: PredictedPoint[];
+};
+export type FrameRef = {
+  video_id: string;
+  frame_index: number;
+};
+export type PredictionsResponse = {
+  items: FramePrediction[];
+  missing: FrameRef[];
+  superseded?: boolean;
+  error?: string | null;
+};
+export type PredictionsQuery = {
+  run_id: string;
+  items: FrameRef[];
+  predict?: boolean;
+  priority?: "visible" | "lookahead";
+  client?: string;
+};
+export type BackgroundRequest = {
+  run_id: string;
+  video_ids: string[];
+  stride?: number;
+  pace?: "low" | "medium" | "full";
+};
+export type PredictionSummary = {
+  frame_count: number;
+  frames: number[];
+  confident: number[];
+};
+export type VideoCoverage = {
+  video_id: string;
+  group_id: string;
+  camera: string;
+  frame_count: number;
+  predicted: number;
+};
+export type ExportStarted2 = {
+  job: Job;
+  path: string;
+};
+export type ExportPredictionsRequest = {
+  run_id: string;
+  video_ids: string[];
+  format?: "csv_long" | "csv_wide" | "dlc_csv" | "dlc_h5" | "parquet";
+};
+export type SuggestReason = {
+  signal: "low_confidence" | "jump" | "disagreement";
+  score: number;
+  keypoint_id?: string | null;
+  value?: number | null;
+  ratio?: number | null;
+  count?: number | null;
+  total?: number | null;
+  gap?: number | null;
+};
+export type FrameSuggestion = {
+  video_id: string;
+  frame_index: number;
+  priority: number;
+  reasons: SuggestReason[];
+};
+export type SuggestResponse = {
+  suggestions: FrameSuggestion[];
+  predicted: {
+    [key: string]: number;
+  };
+  frame_counts: {
+    [key: string]: number;
+  };
+  candidates: {
+    [key: string]: number;
+  };
+};
+export type SuggestRequest = {
+  run_id: string;
+  group_id: string;
+  signals?: ("low_confidence" | "jump" | "disagreement")[];
+  min_confidence?: number;
+  jump_factor?: number;
+  jump_min_px?: number;
+  compare_run_id?: string | null;
+  disagreement_px?: number;
+  max_count?: number;
+  spacing?: number;
+};
+export type AcceptResponse = {
+  action_id: string | null;
+  action: string | null;
+  lines: number;
+  changed: {
+    [key: string]: any;
+  }[];
+  accepted?: number;
+  skipped_existing?: number;
+  below_threshold?: number;
+  outside_image?: number;
+};
+export type AcceptItem = {
+  video_id: string;
+  frame_index: number;
+  keypoint_ids?: string[] | null;
+  x?: number | null;
+  y?: number | null;
+};
+export type AcceptRequest = {
+  run_id: string;
+  group_id: string;
+  items: AcceptItem[];
+  min_confidence?: number;
+  overwrite?: boolean;
+};
 export type TrainingConfigInfo = {
   backend: string;
   display_name: string;
@@ -1865,6 +2178,17 @@ export const {
   useCreateModelMutation,
   useGetModelQuery,
   useRenameModelMutation,
+  useListInferenceSessionsQuery,
+  useStartInferenceSessionMutation,
+  useStopInferenceSessionMutation,
+  useQueryPredictionsMutation,
+  useStartBackgroundPredictionMutation,
+  usePredictionSummaryQuery,
+  usePredictionCoverageQuery,
+  useExportRunPredictionsMutation,
+  useSuggestFramesMutation,
+  usePredictedFramesQuery,
+  useAcceptPredictionsMutation,
   useGetTrainingConfigQuery,
   usePreflightRunMutation,
   useListRunsQuery,

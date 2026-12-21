@@ -294,10 +294,62 @@ def _predict(
     return {"bodyparts": labels["bodyparts"], "checkpoint": snapshot.name, "images": found}
 
 
+def serve(ctx: Context) -> dict:
+    """A resident model (08 §Session model): load ``{"checkpoint", "device"}`` once, then answer
+    ``predict`` requests ``{"id", "video", "index", "frames"}``. Frames are decoded here with
+    ``skellyclicker_frames`` (the app's own decoder: same frame_index, same pixels) from the
+    app's index copy (``.npz``) and passed to DLC as RGB arrays."""
+    from deeplabcut.pose_estimation_pytorch import get_pose_inference_runner
+    from deeplabcut.pose_estimation_pytorch.config.pose import PoseConfig
+    from deeplabcut.pose_estimation_pytorch.utils import resolve_device
+    from skellyclicker_frames.index import load_npz
+    from skellyclicker_frames.reader import FrameReader
+
+    checkpoint = Path(ctx.request["checkpoint"])
+    model_cfg = PoseConfig.from_any(checkpoint.parent / "pytorch_config.yaml")
+    model_cfg.set_nested("device", ctx.request.get("device", "auto"))
+    dev = resolve_device(model_cfg)
+    if str(dev) == "cpu" and ctx.request.get("cpu_threads"):
+        import torch
+
+        # A resident model shouldn't take every core from the app and the rest of the machine.
+        torch.set_num_threads(int(ctx.request["cpu_threads"]))
+    ctx.progress(None, f"Loading {checkpoint.name} on {dev}")
+    runner = get_pose_inference_runner(model_cfg, snapshot_path=checkpoint, device=dev)
+    ctx.artifact("device", dev)
+    ctx.progress(1.0, f"Loaded {checkpoint.name} on {dev}")
+    readers: dict[str, FrameReader] = {}
+    served = 0
+    while True:
+        command = ctx.next_command()
+        if command is None:
+            break
+        rid = command.get("id")
+        if command.get("type") != "predict":
+            ctx.reply_error(rid, f"unknown request {command.get('type')!r}")
+            continue
+        try:
+            key = command["video"]
+            if key not in readers:
+                readers[key] = FrameReader(key, load_npz(command["index"]))
+            images = [readers[key].get(int(i)) for i in command["frames"]]
+            outputs = runner.inference(images)
+            frames = [
+                [[float(v) for v in kp] for kp in out["bodyparts"][0].tolist()] for out in outputs
+            ]
+            served += len(frames)
+            ctx.reply(rid, {"frames": frames})
+        except Exception as e:  # noqa: BLE001 - one bad request doesn't end the session
+            ctx.reply_error(rid, str(e), type(e).__name__)
+    for reader in readers.values():
+        reader.close()
+    return {"served": served}
+
+
 def main() -> int:
     logging.basicConfig(stream=sys.stderr, level=logging.INFO, format="%(message)s")
     return run(
-        {"check": check, "prepare": prepare, "train": train},
+        {"check": check, "prepare": prepare, "train": train, "serve": serve},
         framework="deeplabcut",
         framework_version=lambda: _version("deeplabcut"),
         device=device,

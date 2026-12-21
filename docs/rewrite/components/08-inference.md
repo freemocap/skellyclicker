@@ -2,6 +2,43 @@
 
 [← Plan overview](../README.md)
 
+## Status
+
+**On-the-fly inference and accept (built).**
+- **Sessions** (`backend/skellyclicker/inference/sessions.py`): one resident worker (`serve`) per run, one session at a time, closed after 20 min idle or with the project. `visible` requests go before `lookahead`, and a client's waiting request is dropped once it asks for something newer.
+- **Frames:** the worker decodes them itself with `skellyclicker_frames` from a numpy copy of our frame index (`<index>-<version>.npz`, `save_npz`/`load_npz`), so frame identity holds by construction. On legacy_import, live DLC predictions equal DLC's own predictions from the exported PNGs (0 px).
+- **Worker protocol:** a long-lived command reads requests with `Context.next_command()` and answers with `reply`/`reply_error` messages matched by id.
+- **Live cache** (`inference/predictions.py`): `predictions/live/<run_id>/<video_id>.parquet`, dropped if the video's index version changes.
+- **API** (`api/inference.py`): `GET/POST /inference/sessions`, `DELETE /inference/sessions/{run_id}`, `POST /predictions/query` (cache first, then the session if ready; `missing` and `superseded` in the reply), `GET /predictions/frames`, `POST /predictions/accept`.
+- **Accepting:** one `accept_predictions` action. Existing labels win unless `overwrite`. `min_confidence` (default 0.6, DLC's pcutoff) applies unless a dragged position is given. `origin=accepted_prediction`, `source_ref=run:<id>`.
+- **Label tab:** "Predict with" picks a succeeded run (remembered per project in the browser). Predictions are diamonds in the keypoint's color: dashed below the threshold, faded where a label exists. The look-ahead covers the next 4 frames. `v` accepts the active view, `Shift+V` all views of the moment, `p` shows or hides. Dragging a diamond accepts it at the drop point.
+- **Speed** (DLC ResNet-50, 1920×1080, Apple MPS): about 10 s to load, about 0.3 s per frame (decoding about 45 ms of it). Batching (`batch_size=8`) was slower here.
+- **Tests:** `backend/tests/api/test_inference.py`, e2e `frontend/tests/e2e/m2-predictions.spec.ts`.
+- **Whole videos in the background** (`inference/background.py`, `POST /inference/background {run_id, video_ids, stride, pace}`, job kind `predict_batch` on its own one-thread `background` pool):
+  - Runs through the live session (one model in memory) at `background` priority, below visible and lookahead. Each request is sized to about 1 s of model time, so a frame you step to waits at most about that long.
+  - Rests between requests by pace: `low` = model busy 25% of the time, `medium` 50% (the default), `full` 100%.
+  - Pauses while a training job runs.
+  - Skips frames already predicted, so Stop then Start carries on; `stride` predicts every n-th frame. Writes the cache every 10 s, plus `predictions.saved` events.
+  - Stops when cancelled, when predictions are turned off (`DELETE /inference/sessions/{run_id}` cancels it), or when the model is unloaded. It never starts by itself.
+  - On a CPU, the model gets half the cores (`cpu_threads`).
+  - Measured on legacy_import (DLC, MPS): requests for the frame on screen took at most 0.86 s (mean 0.63 s, including their own inference) while it ran at `medium`.
+- **Confidence strip** under the timeline (`GET /predictions/summary`): for the active view, each predicted frame colored by the share of keypoints at least the accept threshold (green all, amber at least half, red fewer).
+- **Export** (`inference/export.py`, `POST /predictions/export {run_id, video_ids, format}`, `GET /predictions/coverage?run_id`; "Export predictions…" on the run page and in the Label tab's predictions bar):
+  - A permanent copy in `predictions/exports/<run_id>/<timestamp>_<format>/`, which re-indexing doesn't drop, with keypoint and camera names.
+  - `manifest.json` records the run, model, checkpoint and backend, the keypoints (id ↔ name), each video (id, camera, path, frame count, frames predicted, index version, file) and the pixel convention.
+  - Formats: `csv_long` (tidy, one file), `parquet` (the same table), `csv_wide` (one file per video, a row per predicted frame), `dlc_csv` and `dlc_h5` (one file per video in DLC's `analyze_videos` layout, a row for every frame, `likelihood`).
+  - `.h5` uses key `df_with_missing` and the PyTables "fixed" layout. pandas 2 (DLC 3.0's envs) can't read "table" files written by our pandas 3; checked by reading an export in the DLC env.
+  - Coordinates are not converted: DLC uses our convention.
+- **Frame suggestions** (`inference/suggestions.py`, `POST /inference/suggestions`; "Suggest frames…" in the predictions bar):
+  - A preview computed from the run's saved predictions in the group, restricted to the shared range for synchronized groups. Signals:
+    - `low_confidence`: share of keypoints below the threshold
+    - `jump`: a confident keypoint moving more than k× its median speed and at least 15 px between predicted frames up to 10 apart
+    - `disagreement`: with another run, more than N px
+  - Signals are taken in turn, skipping labeled and queued frames and keeping `spacing` frames between suggestions in a video.
+  - "Add to queue" uses `POST /labels/queue` (source = the signal, priority = rank): one undo step. Then `Enter` and the new `Shift+F` / `Shift+G` (previous / next queued) step through them.
+  - Not built: multi-view reprojection (needs calibration, 05), diversity (k-means), and running suggestions as a job over unpredicted frames (predict whole videos first).
+- **Not built yet:** the legacy "machine labels" CSV, annotated videos, pipelines, sessions sharing the GPU lease with training (background pauses instead).
+
 ## Purpose
 
 1. **On-the-fly inference**: while labeling, see model predictions on the frames being viewed right away, without processing the whole video first. This is used to check model quality, to pre-fill labels to correct, and to find frames worth labeling.

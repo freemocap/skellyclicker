@@ -29,6 +29,8 @@ async function startTraining(page: Page): Promise<void> {
 test('M2: install the env, train, train again, cancel', async ({page, request}, testInfo) => {
   const {keypointIds, videoIds} = await setUp(request, 'M2 training');
   await labelFrames(request, keypointIds, videoIds);
+  // Specs share one home: start without the fake env, to install it from the UI.
+  await request.delete('/api/backends/fake/env');
 
   await page.goto('/models');
   await expect(page.getByRole('tab', {name: 'Models'})).toHaveAttribute('aria-selected', 'true');

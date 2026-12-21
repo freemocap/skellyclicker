@@ -21,6 +21,13 @@ import {
 } from '../../api/api';
 import {useAppDispatch, useAppSelector} from '../../app/store';
 import {useLiveTopics} from '../../app/LiveContext';
+import {PREDICTION_PREFIX, PredictionLayer} from '../inference/PredictionLayer';
+import {BackgroundControl} from '../inference/BackgroundPrediction';
+import {ConfidenceStrip} from '../inference/ConfidenceStrip';
+import {ExportPredictionsButton} from '../inference/ExportPredictions';
+import {SuggestButton} from '../inference/Suggestions';
+import {PredictionsBar, RunPicker} from '../inference/PredictionsBar';
+import {useLivePredictions} from '../inference/predictions';
 import {useShortcuts} from '../keys/useShortcuts';
 import {ShortcutHelp} from '../keys/ShortcutHelp';
 import {KeypointRail} from './KeypointRail';
@@ -260,6 +267,22 @@ function GroupViewer({groupId}: {groupId: string}) {
   );
   const labels = useMomentLabels(groupId, wanted);
   const settings = useGetUserSettingsQuery();
+
+  // Model predictions for the frames on screen (08), when a trained run is chosen.
+  const predictionWanted = useMemo(
+    () =>
+      timeline && hydrated
+        ? Object.fromEntries(videos.filter((v) => visible.has(v.video_id!)).map((v) => [v.video_id!, timeline.frameOf(v.video_id!, positionOf(v.video_id!))]))
+        : {},
+    [timeline, hydrated, videos, visible, positionOf],
+  );
+  const frameCounts = useMemo(() => Object.fromEntries(videos.map((v) => [v.video_id!, v.frame_count])), [videos]);
+  const predictions = useLivePredictions(project.data?.project_id, predictionWanted, frameCounts);
+  const [acceptNote, setAcceptNote] = useState<string | null>(null);
+  const stripPositionOf = useCallback(
+    (frameIndex: number) => (timeline && active ? timeline.sharedOf(active, frameIndex) : null),
+    [timeline, active],
+  );
   const authorMissing = !!project.data?.settings.require_author && !settings.data?.author;
 
   /** This view's labels, only if they belong to the image on screen (frame identity, README §4). */
@@ -270,6 +293,33 @@ function GroupViewer({groupId}: {groupId: string}) {
   };
   const observationOf = (videoId: string, keypointId: string | null): Observation | undefined =>
     shownLabels(videoId)?.observations.find((o) => o.keypoint_id === keypointId);
+  /** This view's predictions, only for the image on screen (frame identity, README §4). */
+  const shownPredictions = (videoId: string) => {
+    const image = loaded.frames[videoId];
+    return image && image.frameIndex === frameOf(videoId) ? predictions.pointsFor(videoId, image.frameIndex) : null;
+  };
+  /** Accept the shown predictions of these views (08 §Accept): one undo step; labels win. */
+  const acceptPredictions = (videoIds: string[], moved?: {keypointId: string; point: Point}) => {
+    const items = videoIds.flatMap((videoId) => {
+      const view = shownLabels(videoId);
+      if (!view || !shownPredictions(videoId)) return [];
+      return [moved
+        ? {video_id: videoId, frame_index: view.frameIndex, keypoint_ids: [moved.keypointId], x: moved.point.x, y: moved.point.y}
+        : {video_id: videoId, frame_index: view.frameIndex}];
+    });
+    if (!items.length) {
+      setAcceptNote(t('predictions.nothingShown'));
+      return;
+    }
+    void predictions.accept(groupId, items).then((r) => {
+      if (!r) return;
+      const parts = [t('predictions.accepted', {count: r.accepted ?? 0})];
+      if (r.skipped_existing) parts.push(t('predictions.keptLabels', {count: r.skipped_existing}));
+      if (r.below_threshold) parts.push(t('predictions.belowThreshold', {count: r.below_threshold}));
+      if (r.outside_image) parts.push(t('predictions.outside', {count: r.outside_image}));
+      setAcceptNote(parts.join(' · '));
+    });
+  };
   const selectKeypoint = (id: string | null) => dispatch(labelingActions.setActiveKeypoint(id));
   const advance = () => labeling.autoAdvance && selectKeypoint(stepKeypoint(keypoints, activeKeypoint, 1));
 
@@ -307,10 +357,19 @@ function GroupViewer({groupId}: {groupId: string}) {
     return {
       enabled: !!view && !!activeKeypoint && !authorMissing,
       markers: labeling.showLabels
-        ? (view?.observations ?? []).flatMap((o) => (o.x !== null && o.y !== null ? [{keypointId: o.keypoint_id, x: o.x, y: o.y}] : []))
+        ? [
+            ...(view?.observations ?? []).flatMap((o) => (o.x !== null && o.y !== null ? [{keypointId: o.keypoint_id, x: o.x, y: o.y}] : [])),
+            // Predictions of keypoints without a label here can be dragged to accept them.
+            ...(shownPredictions(videoId) ?? [])
+              .filter((p) => !view?.observations.some((o) => o.keypoint_id === p.keypoint_id))
+              .map((p) => ({keypointId: PREDICTION_PREFIX + p.keypoint_id, x: p.x, y: p.y})),
+          ]
         : [],
       onPlace: (p) => place(videoId, p),
-      onMove: (k, p) => move(videoId, k, p),
+      onMove: (k, p) =>
+        k.startsWith(PREDICTION_PREFIX)
+          ? acceptPredictions([videoId], {keypointId: k.slice(PREDICTION_PREFIX.length), point: p})
+          : move(videoId, k, p),
       onClear: () => clearActive(videoId),
     };
   };
@@ -326,6 +385,8 @@ function GroupViewer({groupId}: {groupId: string}) {
   const queuedLane = useMemo(() => (timeline ? queuedPositions(timeline, counted, queueRows) : new Set<number>()), [timeline, counted, queueRows]);
   // Labeled positions (any status), for f/g.
   const labeledPositions = useMemo(() => [...lane.keys()].sort((x, y) => x - y), [lane]);
+  // Queued positions (sampled or suggested), for Shift+F / Shift+G.
+  const queuedOrder = useMemo(() => [...queuedLane].sort((x, y) => x - y), [queuedLane]);
   const nextNeeded = () =>
     timeline && range
       ? nextNeedingLabels({timeline, start: range.start, stop: range.stop, current: base(), videoIds: counted, frames: frameRows, queue: queueRows})
@@ -387,6 +448,14 @@ function GroupViewer({groupId}: {groupId: string}) {
       const prev = labeledPositions.filter((i) => i < base()).pop();
       if (prev !== undefined) go(prev);
     },
+    'frame.prevQueued': () => {
+      const prev = queuedOrder.filter((i) => i < base()).pop();
+      if (prev !== undefined) go(prev);
+    },
+    'frame.nextQueued': () => {
+      const next = queuedOrder.find((i) => i > base());
+      if (next !== undefined) go(next);
+    },
     'frame.nextLabeled': () => {
       const next = labeledPositions.find((i) => i > base());
       if (next !== undefined) go(next);
@@ -424,6 +493,9 @@ function GroupViewer({groupId}: {groupId: string}) {
     'toggle.markers': () => dispatch(labelingActions.toggleLabels()),
     'edit.undo': () => void labels.undo(),
     'edit.redo': () => void labels.redo(),
+    'predictions.accept': () => active && acceptPredictions([active]),
+    'predictions.acceptAll': () => acceptPredictions(independent ? (active ? [active] : []) : ids),
+    'predictions.toggle': () => predictions.prefs.runId && predictions.setPrefs({show: !predictions.prefs.show}),
     'help.toggle': () => setHelpOpen((o) => !o),
     'app.escape': () => setHelpOpen(false),
   });
@@ -482,6 +554,17 @@ function GroupViewer({groupId}: {groupId: string}) {
             onChange={(e) => go(Number(e.target.value))}
           />
           <StatusLane start={range.start} stop={range.stop} current={frame} statuses={lane} queued={queuedLane} onSeek={go} />
+          {predictions.prefs.runId && predictions.prefs.show && active && (
+            <ConfidenceStrip
+              runId={predictions.prefs.runId}
+              videoId={active}
+              minConfidence={predictions.prefs.minConfidence}
+              start={range.start}
+              stop={range.stop}
+              positionOf={stripPositionOf}
+              onSeek={go}
+            />
+          )}
         </div>
         <button
           type="button"
@@ -496,11 +579,35 @@ function GroupViewer({groupId}: {groupId: string}) {
           {t('progress.toggle')}
         </button>
         {videos.length > 1 && <LayoutSwitch layout={layout} onChange={(m) => dispatch(labelingActions.setLayout(m))} />}
+        <RunPicker live={predictions} />
         <button type="button" className="sc-link" onClick={() => setHelpOpen((o) => !o)} aria-expanded={helpOpen}>
           {t('label.shortcuts')}
         </button>
         <SaveStatus saving={labels.saving} error={labels.error} onDismiss={labels.dismissError} />
       </div>
+      {predictions.prefs.runId && (
+        <PredictionsBar
+          live={predictions}
+          note={acceptNote}
+          onAccept={() => active && acceptPredictions([active])}
+          onAcceptAll={() => acceptPredictions(ids)}
+          canAcceptAll={!independent && videos.length > 1}
+          background={<BackgroundControl runId={predictions.prefs.runId} videos={videos} viewName={viewLabel} />}
+          tools={
+            <>
+              <SuggestButton
+                runId={predictions.prefs.runId}
+                groupId={groupId}
+                minConfidence={predictions.prefs.minConfidence}
+                keypointName={(id) => styles.get(id)?.keypoint.name ?? id}
+                viewName={viewNameOf}
+                onJump={jumpTo}
+              />
+              <ExportPredictionsButton runId={predictions.prefs.runId} groupId={groupId} />
+            </>
+          }
+        />
+      )}
       {authorMissing && (
         <p className="sc-notice sc-notice-warning">{t('label.authorRequired')}</p>
       )}
@@ -570,6 +677,19 @@ function GroupViewer({groupId}: {groupId: string}) {
                         notes={<AbsentNotes observations={shownLabels(id)?.observations ?? []} styles={styles} />}
                         overlay={(geometry, transform, drag) =>
                           labeling.showLabels && (
+                            <>
+                            {shownPredictions(id) && (
+                              <PredictionLayer
+                                points={shownPredictions(id)!}
+                                styles={styles}
+                                geometry={geometry}
+                                scale={transform.s}
+                                minConfidence={predictions.prefs.minConfidence}
+                                labeled={new Set((shownLabels(id)?.observations ?? []).map((o) => o.keypoint_id))}
+                                showNames={labeling.showNames && !thumbnail}
+                                override={drag}
+                              />
+                            )}
                             <ObservationLayer
                               observations={shownLabels(id)?.observations ?? []}
                               styles={styles}
@@ -579,6 +699,7 @@ function GroupViewer({groupId}: {groupId: string}) {
                               showNames={labeling.showNames && !thumbnail}
                               override={drag}
                             />
+                            </>
                           )
                         }
                       />

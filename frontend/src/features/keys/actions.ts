@@ -24,6 +24,8 @@ export const ACTIONS = [
   {id: 'frame.first', category: 'frames', defaultKeys: ['Home']},
   {id: 'frame.last', category: 'frames', defaultKeys: ['End']},
   {id: 'frame.nextNeeded', category: 'frames', defaultKeys: ['Enter']},
+  {id: 'frame.prevQueued', category: 'frames', defaultKeys: ['Shift+KeyF'], repeat: true},
+  {id: 'frame.nextQueued', category: 'frames', defaultKeys: ['Shift+KeyG'], repeat: true},
   {id: 'frame.flag', category: 'frames', defaultKeys: ['KeyB']},
   {id: 'frame.skip', category: 'frames', defaultKeys: ['Shift+KeyX']},
 
@@ -33,6 +35,8 @@ export const ACTIONS = [
   {id: 'point.absent', category: 'points', defaultKeys: ['KeyX']},
   {id: 'point.occluded', category: 'points', defaultKeys: ['KeyO']},
   {id: 'toggle.autoAdvance', category: 'points', defaultKeys: ['KeyC']},
+  {id: 'predictions.accept', category: 'points', defaultKeys: ['KeyV']},
+  {id: 'predictions.acceptAll', category: 'points', defaultKeys: ['Shift+KeyV']},
 
   {id: 'view.next', category: 'view', defaultKeys: ['Tab']},
   {id: 'view.prev', category: 'view', defaultKeys: ['Shift+Tab']},
@@ -52,6 +56,7 @@ export const ACTIONS = [
   {id: 'display.reset', category: 'display', defaultKeys: ['Digit5']},
   {id: 'toggle.names', category: 'display', defaultKeys: ['KeyN']},
   {id: 'toggle.markers', category: 'display', defaultKeys: ['Comma']},
+  {id: 'predictions.toggle', category: 'display', defaultKeys: ['KeyP']},
 
   {id: 'edit.undo', category: 'edit', defaultKeys: ['Mod+KeyZ'], repeat: true},
   {id: 'edit.redo', category: 'edit', defaultKeys: ['Mod+Shift+KeyZ', 'Mod+KeyY'], repeat: true},

@@ -19,6 +19,7 @@ dependencies = [
     "packaging>=24",
     "tomlkit>=0.12",
     "freemocap-sdk-server",
+    "tables>=3.9",
 ]
 
 [project.optional-dependencies]

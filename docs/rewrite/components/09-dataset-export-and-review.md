@@ -138,6 +138,8 @@ frontend/src/features/datasets/
 
 ## Status
 
+- **UI (built):** the **Datasets** tab (`frontend/src/features/datasets/`): snapshots newest first; a new snapshot (groups, frame status, a per-video cap, split strategy, test fraction, seed) with a live dry-run preview of the counts and checks (`SnapshotForm`, also used by the Train dialog); a snapshot's page (selection, split, counts per split and keypoint, checks, labels changed since, the models and iterations that trained on it); its DeepLabCut export (make it, folder, checks) and the review grid: exported PNGs with the labels read back from the exported files drawn on (SVG, +0.5 px for the pixel-center convention), filter by split, paging, a large view with coordinates. e2e: `frontend/tests/e2e/m2-datasets.spec.ts`.
+
 **M2 step 1 (backend, built):** `datasets/` (`models.py`, `selection.py`, `splits.py`, `snapshot.py`, `checks.py`, `export.py`), the DLC adapter's dataset half (`backends/dlc/adapter.py`), `api/datasets.py`, and `skellyclicker dataset list|snapshot|export`.
 - Snapshot ids are readable and numbered per project, `<project>_dataset_<n>` (`core/readable_ids.py`: lower-case slug of the project name; the number is taken by creating the folder, so it's never reused while the folder exists; a dry run takes none).
 - Snapshots: `datasets/<sid>/snapshot.json` (JSON only for now, no `items.parquet`), with the frozen skeleton, the videos' paths and sizes, each item's observations, and `frame_dhash` from the verified index. Default selection: complete frames, every label origin, active keypoints.

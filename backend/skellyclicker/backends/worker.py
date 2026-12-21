@@ -120,6 +120,7 @@ class WorkerProcess:
         self._terminated_at: float | None = None
         self._log_file: TextIO | None = None
         self._threads: list[threading.Thread] = []
+        self._send_lock = threading.Lock()
 
     # -- lifecycle ------------------------------------------------------------------------
 
@@ -246,6 +247,14 @@ class WorkerProcess:
         with contextlib.suppress(OSError, ValueError):
             self._send({"type": "cancel"})
 
+    def send(self, message: dict[str, Any]) -> None:
+        """Send a request to a long-lived command (``serve``); its replies come through
+        ``on_message``. Raises WorkerError if the worker is gone."""
+        try:
+            self._send(message)
+        except (OSError, ValueError, AssertionError) as e:
+            raise WorkerError(f"the worker is not running: {e}", code="worker_died") from e
+
     def kill(self) -> None:
         self._signal_tree(force=True)
         if self.proc is not None:
@@ -324,8 +333,9 @@ class WorkerProcess:
 
     def _send(self, message: dict[str, Any]) -> None:
         assert self.proc is not None and self.proc.stdin is not None
-        self.proc.stdin.write(json.dumps(message) + "\n")
-        self.proc.stdin.flush()
+        with self._send_lock:
+            self.proc.stdin.write(json.dumps(message) + "\n")
+            self.proc.stdin.flush()
 
     def _read_stdout(self) -> None:
         assert self.proc is not None and self.proc.stdout is not None

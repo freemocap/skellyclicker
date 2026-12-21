@@ -15,6 +15,7 @@ import {
   type MetricPoint,
   type RunRecord,
 } from '../../api/api';
+import {ExportPredictionsButton} from '../inference/ExportPredictions';
 import {useLiveTopics} from '../../app/LiveContext';
 import {formatPx, isActive} from './format';
 
@@ -48,6 +49,7 @@ export function RunView({runId, backTo}: {runId: string; backTo: string}) {
         <h2 className="sc-title sc-ellipsis">{record.name}</h2>
         <span className={`sc-run-${record.state}`}>{t(`models.state.${record.state}`)}</span>
         <span className="sc-spacer" />
+        {record.state === 'succeeded' && <ExportPredictionsButton runId={runId} className="sc-link" />}
         {active && (
           <ButtonSm text={t('models.run.cancel')} buttonType="secondary" disabled={cancelling.isLoading}
             onClick={() => void cancel({runId})} />

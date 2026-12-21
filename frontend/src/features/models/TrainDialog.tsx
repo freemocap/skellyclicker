@@ -18,10 +18,9 @@ import {
   type EnvStatus,
   type HealthWarning,
   type ModelInfo,
-  type SnapshotSummary,
-  type SplitSpec,
 } from '../../api/api';
 import {Field} from '../../components/Field';
+import {DEFAULT_SNAPSHOT, SnapshotForm, SplitPreview, useSnapshotPreview} from '../datasets/SnapshotForm';
 import {SubmitButton} from '../../components/SubmitButton';
 import {Dialog} from './Dialog';
 
@@ -54,7 +53,6 @@ export function TrainDialog({initialModelId, models, envs, onManageEnv, onClose,
   const skeleton = useGetSkeletonQuery();
   const datasets = useListDatasetsQuery();
   const [createDataset, creatingDataset] = useCreateDatasetMutation();
-  const [preview, previewing] = useCreateDatasetMutation();
   const [createModel, creatingModel] = useCreateModelMutation();
   const [startRun, starting] = useStartRunMutation();
 
@@ -67,8 +65,7 @@ export function TrainDialog({initialModelId, models, envs, onManageEnv, onClose,
   );
   const [snapshotId, setSnapshotId] = useState<string | null>(null);
   const chosenSnapshot = snapshotId ?? (datasets.data ? snapshots[0]?.snapshot_id ?? NEW : null);
-  const [snapshotName, setSnapshotName] = useState('');
-  const [split, setSplit] = useState<SplitSpec>({strategy: 'random_frame', unit: 'moment', test_fraction: 0.2, seed: 42});
+  const [newSnapshotRequest, setNewSnapshotRequest] = useState<CreateSnapshotRequest>(DEFAULT_SNAPSHOT);
   const [runName, setRunName] = useState('');
   const [warnings, setWarnings] = useState<HealthWarning[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -99,19 +96,7 @@ export function TrainDialog({initialModelId, models, envs, onManageEnv, onClose,
   const compatible = (m: ModelInfo) => m.keypoints.join('\n') === keypointNames.join('\n');
 
   // Live preview of a new snapshot's split.
-  const newSnapshotRequest: CreateSnapshotRequest = {name: snapshotName.trim(), split};
-  const previewKey = JSON.stringify(newSnapshotRequest);
-  const [previewed, setPreviewed] = useState<SnapshotSummary | null>(null);
-  useEffect(() => {
-    if (chosenSnapshot !== NEW) return;
-    const timer = setTimeout(() => {
-      void preview({createSnapshotRequest: {...JSON.parse(previewKey), dry_run: true}})
-        .unwrap()
-        .then(setPreviewed)
-        .catch(() => setPreviewed(null));
-    }, 250);
-    return () => clearTimeout(timer);
-  }, [chosenSnapshot, previewKey, preview]);
+  const {preview: previewed, loading: previewing, error: previewError} = useSnapshotPreview(chosenSnapshot === NEW ? newSnapshotRequest : null);
 
   const busy = creatingDataset.isLoading || creatingModel.isLoading || starting.isLoading;
   const blockingWarnings = warnings?.filter((w) => w.severity === 'error') ?? [];
@@ -216,21 +201,8 @@ export function TrainDialog({initialModelId, models, envs, onManageEnv, onClose,
 </Field>
         {chosenSnapshot === NEW ? (
           <div className="sc-subform">
-            <Field label={t('models.trainDialog.snapshotName')}>
-<input value={snapshotName} placeholder={t('models.trainDialog.optional')} onChange={(e) => setSnapshotName(e.target.value)} />
-</Field>
-            <Field label={t('models.trainDialog.splitBy')}>
-<select value={split.strategy} onChange={(e) => setSplit({...split, strategy: e.target.value as SplitSpec['strategy']})}>
-                <option value="random_frame">{t('models.trainDialog.split.random_frame')}</option>
-                <option value="by_video">{t('models.trainDialog.split.by_video')}</option>
-                <option value="by_group">{t('models.trainDialog.split.by_group')}</option>
-              </select>
-</Field>
-            <Field label={t('models.trainDialog.testFraction')}>
-<input type="number" min={0} max={0.9} step={0.05} value={split.test_fraction}
-                onChange={(e) => setSplit({...split, test_fraction: Number(e.target.value)})} />
-</Field>
-            <SplitPreview summary={previewed} loading={previewing.isLoading} />
+            <SnapshotForm value={newSnapshotRequest} onChange={(r) => { setNewSnapshotRequest(r); setWarnings(null); }} showSelection={false} />
+            <SplitPreview summary={previewed} loading={previewing} error={previewError} />
           </div>
         ) : snapshot ? (
           <SplitPreview summary={snapshot} loading={false} />
@@ -265,22 +237,6 @@ export function TrainDialog({initialModelId, models, envs, onManageEnv, onClose,
         </div>
       </form>
     </Dialog>
-  );
-}
-
-function SplitPreview({summary, loading}: {summary: SnapshotSummary | null; loading: boolean}) {
-  const {t} = useTranslation();
-  if (!summary) return loading ? <p className="sc-help">{t('models.trainDialog.previewing')}</p> : null;
-  const count = (split: string) => summary.stats.by_split[split]?.items ?? 0;
-  return (
-    <div className="sc-split-preview">
-      <span className="tabular">
-        {t('models.trainDialog.counts', {total: summary.stats.items, train: count('train'), test: count('test')})}
-      </span>
-      {summary.checks.filter((c) => c.level !== 'info').map((c) => (
-        <span key={c.check + c.message} className={c.level === 'error' ? 'sc-notice sc-notice-danger' : 'sc-notice sc-notice-warning'}>{c.message}</span>
-      ))}
-    </div>
   );
 }
 

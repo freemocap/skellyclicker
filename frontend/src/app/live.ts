@@ -127,6 +127,12 @@ export class Live {
       case 'run.warning':
         dispatch(api.util.invalidateTags(['runs', 'models']));
         break;
+      case 'inference.session':
+        dispatch(api.util.invalidateTags(['inference']));
+        break;
+      case 'predictions.saved':
+        dispatch(api.util.invalidateTags(['predictionSummary']));
+        break;
       case 'models.changed':
         dispatch(api.util.invalidateTags(['models']));
         break;

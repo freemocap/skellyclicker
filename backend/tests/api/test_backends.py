@@ -113,7 +113,7 @@ def test_install_through_the_api_survives_closing_the_project(tmp_path, monkeypa
 
 def test_changed_worker_code_makes_the_env_outdated_and_install_replaces_it(tmp_path, monkeypatch):
     workers = tmp_path / "workers"
-    for folder in ("common", "fake"):
+    for folder in ("common", "frames", "fake"):
         shutil.copytree(workers_root() / folder, workers / folder)
     monkeypatch.setenv("SKELLYCLICKER_WORKERS_DIR", str(workers))
     envs = EnvManager(tmp_path / "home", include_testing=True)
@@ -178,7 +178,14 @@ def test_use_an_existing_env_installs_only_our_packages(fake_home, tmp_path, mon
             ["uv", "pip", "list", "--python", str(py)], capture_output=True, text=True, check=True
         ).stdout
         names = {line.split()[0] for line in installed.splitlines()[2:]}
-        assert names == {"skellyclicker-worker", "skellyclicker-worker-fake"}
+        # Our packages; frame access brings PyAV (numpy only because this env had none).
+        assert names == {
+            "skellyclicker-worker",
+            "skellyclicker-worker-fake",
+            "skellyclicker-frames",
+            "av",
+            "numpy",
+        }
 
         # Forgetting it leaves the env itself alone.
         assert client.delete("/api/backends/fake/env").json()["state"] == "missing"
