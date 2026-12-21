@@ -1,0 +1,36 @@
+# DeepLabCut worker env (docs/rewrite/components/06 §DeepLabCut). Built by the app from uv.lock
+# into ~/.skellyclicker/envs/dlc-<lockhash>/; never part of the main app env.
+[project]
+name = "skellyclicker-worker-dlc"
+version = "0.1.0.dev0"
+description = "DeepLabCut worker for SkellyClicker"
+requires-python = ">=3.10,<3.13"
+license = "AGPL-3.0-or-later"
+dependencies = [
+    "deeplabcut>=3.0.0rc7,<3.1",
+    "torch>=2.1",
+    "torchvision",
+    "tables>=3.8",  # CollectedData .h5 files
+    "skellyclicker-worker",
+    "skellyclicker-frames",
+]
+
+[tool.uv.sources]
+skellyclicker-worker = { path = "../common" }
+skellyclicker-frames = { path = "../frames" }
+
+[tool.uv]
+# Rebuild this local package whenever its code changes (uv's default looks at pyproject.toml
+# only), so worker environments never get a stale cached build.
+cache-keys = [{ file = "pyproject.toml" }, { file = "**/*.py" }]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["skellyclicker_worker_dlc"]
+
+[tool.ruff]
+extend = "../../../pyproject.toml"
+target-version = "py310"

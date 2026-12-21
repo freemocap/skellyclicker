@@ -8,7 +8,7 @@
 import {TransportService, type ApplicationKind} from '@freemocap/client';
 import {LogStore} from '@freemocap/ui';
 import {z} from 'zod';
-import {api, addTagTypes, forgetProject, type Job} from '../api/api';
+import {api, addTagTypes, forgetProject, type Job, type MetricPoint, type RunRecord} from '../api/api';
 import {websocketUrl} from './backend';
 import {connectionChanged, type AppDispatch, type ConnectionStateName} from './store';
 
@@ -101,6 +101,41 @@ export class Live {
         break;
       case 'project.changed': // e.g. an import added keypoints
         dispatch(api.util.invalidateTags(['projects', 'labels', 'groups']));
+        break;
+      case 'run.metric': {
+        // Append to the open run's metrics (fetched whole on mount and reconnect).
+        const point = event.data as unknown as MetricPoint & {run_id: string};
+        const {run_id: runId, ...metric} = point;
+        dispatch(
+          api.util.updateQueryData('getRunMetrics', {runId}, (points: MetricPoint[]) => {
+            if ((points.at(-1)?.seq ?? 0) < metric.seq) points.push(metric);
+          }),
+        );
+        break;
+      }
+      case 'run.progress': {
+        const {run_id: runId, progress, message} = event.data as {run_id: string; progress: number | null; message: string};
+        dispatch(
+          api.util.updateQueryData('getRun', {runId}, (run: RunRecord) => {
+            Object.assign(run, {progress, message});
+          }),
+        );
+        break;
+      }
+      case 'run.created':
+      case 'run.state':
+      case 'run.warning':
+        dispatch(api.util.invalidateTags(['runs', 'models']));
+        break;
+      case 'models.changed':
+        dispatch(api.util.invalidateTags(['models']));
+        break;
+      case 'backends.changed':
+        dispatch(api.util.invalidateTags(['backends']));
+        break;
+      case 'dataset.created':
+      case 'dataset.exported':
+        dispatch(api.util.invalidateTags(['datasets']));
         break;
       case 'project.closed':
         forgetProject(dispatch);

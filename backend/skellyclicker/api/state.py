@@ -14,6 +14,7 @@ import time
 from pathlib import Path
 
 from skellyclicker.api.errors import classify, no_project
+from skellyclicker.backends.envs import EnvManager
 from skellyclicker.core.labeling import Labeling
 from skellyclicker.core.legacy_export import write_legacy_export
 from skellyclicker.core.models import ProjectSettings, Skeleton
@@ -40,6 +41,7 @@ class AppState:
         self, home: Path | None = None, *, flush_quiet_seconds: float = FLUSH_QUIET_SECONDS
     ) -> None:
         self.home = home  # per-user settings folder; None = ~/.skellyclicker
+        self.envs = EnvManager(home)  # worker environments, shared by all projects
         self.bus = EventBus()
         self.jobs = JobRunner(self.bus, error_mapper=lambda e: classify(e)[1:])
         self.lock = threading.RLock()

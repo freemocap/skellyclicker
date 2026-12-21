@@ -1,0 +1,19 @@
+version = 1
+revision = 3
+requires-python = ">=3.10"
+
+[[package]]
+name = "skellyclicker-worker"
+version = "0.1.0.dev0"
+source = { directory = "../common" }
+
+[[package]]
+name = "skellyclicker-worker-fake"
+version = "0.1.0.dev0"
+source = { editable = "." }
+dependencies = [
+    { name = "skellyclicker-worker" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "skellyclicker-worker", directory = "../common" }]

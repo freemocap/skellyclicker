@@ -7,6 +7,7 @@ import {Navigate, Route, Routes, useLocation, useNavigate} from 'react-router-do
 import {useCloseProjectMutation, useGetProjectQuery, useGetUserSettingsQuery, useGetUserStateQuery, useHealthQuery} from '../api/api';
 import {JobTray} from '../features/jobs/JobTray';
 import {LabelWorkspace} from '../features/labeling/LabelWorkspace';
+import {ModelsWorkspace} from '../features/models/ModelsWorkspace';
 import {ProjectWorkspace} from '../features/projects/ProjectWorkspace';
 import {AuthorPrompt} from '../features/settings/AuthorPrompt';
 import {SettingsWorkspace} from '../features/settings/SettingsWorkspace';
@@ -14,7 +15,7 @@ import {backendOrigin} from './backend';
 import {useLive} from './LiveContext';
 import {useAppSelector} from './store';
 
-const TABS = ['project', 'label', 'settings'] as const;
+const TABS = ['project', 'label', 'models', 'settings'] as const;
 
 export function AppShell() {
   const {t} = useTranslation();
@@ -87,6 +88,9 @@ export function AppShell() {
             <Route path="/project" element={<ProjectWorkspace hasProject={hasProject} />} />
             <Route path="/label" element={needsProject(<LabelWorkspace />)} />
             <Route path="/label/:groupId" element={needsProject(<LabelWorkspace />)} />
+            <Route path="/models" element={needsProject(<ModelsWorkspace />)} />
+            <Route path="/models/:modelId" element={needsProject(<ModelsWorkspace />)} />
+            <Route path="/models/:modelId/:runId" element={needsProject(<ModelsWorkspace />)} />
             <Route path="/settings" element={<SettingsWorkspace />} />
             <Route path="*" element={<Navigate to="/project" replace />} />
           </Routes>

@@ -19,7 +19,8 @@ export default defineConfig({
   webServer: {
     command: `npm run build && cd .. && uv run skellyclicker serve --port ${PORT}`,
     url: `http://127.0.0.1:${PORT}/api/health`,
-    env: {SKELLYCLICKER_HOME: home},
+    // The fake training backend (06): trains in ~0.1 s an epoch, no deep-learning framework.
+    env: {SKELLYCLICKER_HOME: home, SKELLYCLICKER_FAKE_BACKEND: '1', SKELLYCLICKER_FAKE_EPOCH_S: '0.1'},
     reuseExistingServer: false,
     timeout: 180_000,
   },

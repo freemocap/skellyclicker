@@ -221,3 +221,47 @@ kbd { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; p
 .sc-import-corrections { margin: 0; padding-left: 20px; max-height: 160px; overflow: auto; }
 .sc-import-footer { position: sticky; bottom: 0; }
 .sc-subtitle { margin: 8px 0 0; font-size: 0.95em; }
+
+/* Models (07) */
+.sc-models { display: grid; grid-template-columns: 260px minmax(0, 1fr); height: 100%; min-height: 0; }
+.sc-models-list { display: flex; flex-direction: column; gap: 10px; padding: 16px 12px; border-right: 1px solid var(--color-border-hairline); overflow: auto; }
+.sc-models-main { overflow: auto; min-width: 0; }
+.sc-model-items { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sc-model-item { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-radius: 6px; text-decoration: none; color: inherit; }
+.sc-model-item:hover { background: var(--color-bg-elevated); }
+.sc-model-item[aria-current='page'] { background: var(--color-surface-raised); box-shadow: inset 2px 0 0 var(--color-info); }
+.sc-model-name { color: var(--color-text-primary); font-weight: 500; }
+.sc-models-envs { margin-top: auto; display: flex; flex-direction: column; gap: 4px; padding-top: 8px; border-top: 1px solid var(--color-border-hairline); }
+.sc-env-line { font-size: 11px; }
+.sc-env-ready { color: var(--color-success); }
+.sc-env-installing { color: var(--color-info-text, var(--color-info)); }
+.sc-env-missing { color: var(--color-text-muted); }
+.sc-env-outdated, .sc-env-broken { color: var(--color-warning-text); }
+.sc-strong { color: var(--color-text-primary); font-weight: 600; }
+.sc-title-input { font: inherit; font-size: 13px; font-weight: 600; color: var(--color-text-primary); background: var(--color-surface-control); border: 1px solid var(--color-border-control); border-radius: 4px; padding: 2px 6px; }
+.sc-facts { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 4px 12px; margin: 0; }
+.sc-facts dt { color: var(--color-text-muted); }
+.sc-facts dd { margin: 0; color: var(--color-text-primary); min-width: 0; }
+.sc-table { width: 100%; border-collapse: collapse; }
+.sc-table th { text-align: left; font-weight: 500; color: var(--color-text-muted); padding: 3px 8px; border-bottom: 1px solid var(--color-border-hairline); }
+.sc-table td { padding: 4px 8px; color: var(--color-text-primary); border-bottom: 1px solid var(--color-border-hairline); }
+.sc-table a { color: var(--color-info-text, var(--color-info)); }
+.sc-table .sc-num { text-align: right; }
+.sc-run-succeeded { color: var(--color-success); }
+.sc-run-failed { color: var(--color-danger-text); }
+.sc-run-cancelled { color: var(--color-text-muted); }
+.sc-run-queued, .sc-run-preparing, .sc-run-training, .sc-run-evaluating { color: var(--color-info-text, var(--color-info)); }
+.sc-charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
+.sc-log { margin: 6px 0 0; max-height: 280px; overflow: auto; font-family: 'JetBrains Mono Variable', ui-monospace, monospace; font-size: 11px; white-space: pre-wrap; color: var(--color-text-muted); }
+.sc-details > summary { cursor: pointer; color: var(--color-text-muted); padding: 2px 0; }
+.sc-details[open] > summary { margin-bottom: 8px; }
+.sc-plain-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.sc-plain-list .sc-badge-pill { margin-left: 6px; }
+.sc-notice-info { background: var(--color-info-surface); color: var(--color-text-primary); }
+.sc-dialog-body { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 16px; min-width: 560px; max-width: 720px; }
+.sc-train-form .sc-field { grid-template-columns: 160px minmax(0, 1fr); }
+.sc-field > .sc-field-stack { display: flex; flex-direction: column; gap: 3px; padding-top: 0; color: inherit; }
+.sc-field-stack .sc-help { font-size: 11px; }
+.sc-subform { display: flex; flex-direction: column; gap: 8px; padding-left: 12px; border-left: 2px solid var(--color-border-hairline); }
+.sc-split-preview { display: flex; flex-direction: column; gap: 4px; color: var(--color-text-primary); }
+.sc-warnings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }

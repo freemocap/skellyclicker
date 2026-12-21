@@ -12,6 +12,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ValidationError
 from skellyclicker_frames.reader import FrameIdentityError
 
+from skellyclicker.backends.envs import EnvError
+from skellyclicker.backends.worker import WorkerError
 from skellyclicker.core.labeling import AuthorRequiredError, GroupBlockedError, LabelingError
 from skellyclicker.core.labels.store import UndoNeedsConfirmation
 from skellyclicker.core.lock import ProjectLockedError
@@ -93,6 +95,11 @@ def classify(exc: BaseException) -> tuple[int, str, str, dict[str, Any]]:
                     "started_at": exc.started_at,
                 },
             )
+        case EnvError():
+            return _ENV_STATUS.get(exc.code, 422), exc.code, msg, {}
+        case WorkerError():
+            details = {"error_type": exc.error_type, "log_tail": exc.stderr_tail[-20:]}
+            return 500, exc.code, msg, details
         case FrameIdentityError():
             return 500, "frame_identity_mismatch", msg, {}
         case IndexError():
@@ -121,8 +128,17 @@ def classify(exc: BaseException) -> tuple[int, str, str, dict[str, Any]]:
     return 500, "internal_error", msg, {}
 
 
+_ENV_STATUS = {
+    "busy": 409,
+    "unknown_backend": 404,
+    "missing": 404,
+    "env_not_ready": 409,
+    "uv_missing": 503,
+    "worker_sources_missing": 503,
+}
+
 HANDLED: tuple[type[BaseException], ...] = (
-    ApiError, ProjectLockedError, SchemaTooNewError, SyncCheckError, ReAddDecisionNeeded, LabelingError,
+    ApiError, EnvError, WorkerError, ProjectLockedError, SchemaTooNewError, SyncCheckError, ReAddDecisionNeeded, LabelingError,
     UndoNeedsConfirmation, FrameIdentityError, IndexError, KeyError, FileNotFoundError, FileExistsError,
     OSError, ValidationError, ValueError,
 )  # fmt: skip

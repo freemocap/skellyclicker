@@ -1080,11 +1080,14 @@ dependencies = [
     { name = "fastapi" },
     { name = "freemocap-sdk-server" },
     { name = "numpy" },
+    { name = "packaging" },
     { name = "pandas" },
     { name = "pillow" },
     { name = "pyarrow" },
     { name = "pydantic" },
+    { name = "pyyaml" },
     { name = "skellyclicker-frames" },
+    { name = "tomlkit" },
     { name = "typer" },
     { name = "uvicorn", extra = ["standard"] },
 ]
@@ -1101,11 +1104,14 @@ requires-dist = [
     { name = "freemocap-sdk-server", editable = "../freemocap_sdk/packages/server" },
     { name = "numpy", specifier = ">=2" },
     { name = "opencv-python-headless", marker = "extra == 'legacy-import'", specifier = ">=4.8" },
+    { name = "packaging", specifier = ">=24" },
     { name = "pandas", specifier = ">=2.2" },
     { name = "pillow", specifier = ">=11" },
     { name = "pyarrow", specifier = ">=17" },
     { name = "pydantic", specifier = ">=2.11" },
+    { name = "pyyaml", specifier = ">=6" },
     { name = "skellyclicker-frames", editable = "backend/workers/frames" },
+    { name = "tomlkit", specifier = ">=0.12" },
     { name = "typer", specifier = ">=0.12" },
     { name = "uvicorn", extras = ["standard"], specifier = ">=0.32" },
 ]
@@ -1146,6 +1152,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/91/87/250059077b15ef8892c054aa12a5cf4c7dc9e546c5d91bc07ccfb04c6e56/starlette-1.11.2.tar.gz", hash = "sha256:1b1fea89bb142be4c71d5f5570ad4f113a418c5909c5bb351a69a041a4cd89dc", size = 2752172, upload-time = "2026-12-19T14:19:32.972Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/4f/c5/fe416a5a1e7666ad242bfe3fc875a3e0bc41636d0dbe55392ea6cabdda36/starlette-1.11.2-py3-none-any.whl", hash = "sha256:90b90d0111f9dee1411d613b4a57efb31e6cd8c3f506efddd5f7b15dd32e1aa1", size = 81601, upload-time = "2026-12-19T14:19:31.431Z" },
+]
+
+[[package]]
+name = "tomlkit"
+version = "0.15.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/c9/85/4a7c68111c057a6498f5bc721ef93b388b420bb31d7020759f18a5f0c2ec/tomlkit-0.15.3.tar.gz", hash = "sha256:b3c3020ec1a4bd469d12e31fb4da938e7f6ba758cdbec3fd9047db63120eaf81", size = 204435, upload-time = "2026-11-24T07:21:10.422Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c3/49/6b0a22e69c844c0b18cb66c206bdd791693d0cf845badc5f84e6448f2192/tomlkit-0.15.3-py3-none-any.whl", hash = "sha256:a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1", size = 55467, upload-time = "2026-11-24T07:21:11.239Z" },
 ]
 
 [[package]]

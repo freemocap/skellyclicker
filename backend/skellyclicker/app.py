@@ -20,13 +20,17 @@ from pydantic import BaseModel
 
 import skellyclicker
 from skellyclicker.api import (
+    backends,
+    datasets,
     errors,
     fs,
     groups,
     imports,
     jobs,
     labels,
+    models,
     projects,
+    runs,
     settings,
     videos,
     ws,
@@ -105,7 +109,21 @@ def create_app(
     app.state.skellyclicker = app_state
     app.state.log_hub = log_hub
     errors.install(app)
-    for module in (projects, settings, groups, videos, labels, imports, jobs, fs):
+    modules = (
+        projects,
+        settings,
+        groups,
+        videos,
+        labels,
+        imports,
+        datasets,
+        backends,
+        models,
+        runs,
+        jobs,
+        fs,
+    )
+    for module in modules:
         app.include_router(
             module.router,
             prefix="/api",

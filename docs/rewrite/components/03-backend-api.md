@@ -93,24 +93,30 @@ Prefix `/api`. (`{pid}` is implied by the single open project. The backend has o
 ### Datasets ([09](09-dataset-export-and-review.md))
 | Method | Path | Purpose |
 |--------|------|---------|
-| POST | `/datasets/preview` | Selection → counts, split preview, warnings (no writes) |
-| POST | `/datasets` | Create snapshot (job) |
-| GET | `/datasets`, `/datasets/{sid}` | List / manifest |
-| POST | `/datasets/{sid}/exports` | Export for backend X (job) |
-| GET | `/datasets/{sid}/exports/{backend}/review?offset&limit` | Read-back items for the review viewer |
-| GET | `/datasets/{sid}/exports/{backend}/checks` | Automated check report |
-| GET | `/datasets/{sid}/exports/{backend}/images/{item}` | The exported image file itself |
+| POST | `/datasets` | Create a snapshot (selection, split, `parent_snapshot_id`); `dry_run: true` is the preview: counts per split × group × keypoint and checks, nothing saved. Synchronous: no frames are decoded |
+| GET | `/datasets`, `/datasets/{sid}` | List (summaries + exported backends) / one, with `stale_items` (labels changed since) |
+| POST | `/datasets/{sid}/exports` | Export for a backend (`dlc`) as an `export` job; one at a time per snapshot and backend |
+| GET | `/datasets/{sid}/exports/{backend}` | Manifest + check report (`checks.json`) |
+| GET | `/datasets/{sid}/exports/{backend}/review?offset&limit&split` | Items read back from the exported files |
+| GET | `/datasets/{sid}/exports/{backend}/files/{path}` | An exported PNG itself (paths outside the export refused) |
 
 ### Models, training, inference ([06](06-model-backends.md), [07](07-training-and-monitoring.md), [08](08-inference.md))
 | Method | Path | Purpose |
 |--------|------|---------|
-| GET | `/backends` | Installed backends, versions, capabilities, env health |
-| POST | `/backends/{name}/install` | Job: create/repair worker env |
+| GET | `/backends`, `/backends/{name}` | Each backend's worker env: missing / installing / ready / outdated / broken, managed or existing, framework version, device, last check |
+| POST | `/backends/{name}/install` | Job (`env_install`, user-scoped: survives closing the project): build the managed env from the lockfile (`repair: true` rebuilds), then check it |
+| POST | `/backends/{name}/use-existing` | Job: adopt an existing env (`python`: interpreter or env folder); installs only our worker packages, then checks |
+| POST | `/backends/{name}/check` | Job: run the env's check again |
+| DELETE | `/backends/{name}/env` | Delete the managed env / forget an existing one (left untouched) |
 | GET | `/backends/{name}/config-schema` | JSON Schema of training params (drives the settings form) |
 | GET/POST/PUT/DELETE | `/configs/training`, `/configs/inference` | Saved TOML configs in `configs/` ([07](07-training-and-monitoring.md#training-config-files)). Read and write as parsed values, validated against the backend schema; the file on disk stays TOML |
-| POST | `/runs` | Start training (snapshot + backend + config) → job |
-| GET | `/runs`, `/runs/{rid}` | Run detail, config, status |
-| GET | `/runs/{rid}/metrics` | Full metric history (for reload; live via WS) |
+| GET | `/backends/{name}/training-config` | JSON Schema of the training parameters + defaults (drives the form) |
+| POST | `/runs/preflight` | The pre-flight warnings `POST /runs` would give, nothing started |
+| POST | `/runs` | Start training (snapshot + backend + config). Errors → `422 preflight_failed`, warnings without `confirm_warnings` → `409 preflight_warnings` (both list them in `details.warnings`). Else `202 {run, job, warnings}`: a `train` job on the `gpu` queue (one at a time); exports the snapshot first if needed. Events `run.created/state/progress/metric/warning` on topics `runs`, `run:<id>` |
+| GET | `/runs`, `/runs/{rid}` | Run records: state, config, device, environment, checkpoints, latest metrics, evaluation, warnings, error |
+| GET | `/runs/{rid}/metrics?after_seq` | Metric history (canonical names, `seq` for gap-free live append) |
+| GET | `/runs/{rid}/log?lines` | Tail of the worker's output |
+| POST | `/runs/{rid}/cancel` | Stop at the end of the epoch, SIGTERM after 30 s |
 | GET | `/runs/{rid}/checkpoints` | Checkpoints + eval summaries |
 | POST | `/runs/{rid}/evaluate` | Job: evaluate a checkpoint on the held-out split |
 | GET/POST | `/models` | Registered models (run + checkpoint) |

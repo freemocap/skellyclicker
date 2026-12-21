@@ -22,7 +22,7 @@ import {SubmitButton} from './SubmitButton';
 
 export type PickerMode = 'folder' | 'project' | 'videos' | 'file';
 /** Which remembered folder (user state `last_dirs`) the picker starts in and updates. */
-export type PlaceKey = 'projects' | 'recordings' | 'imports';
+export type PlaceKey = 'projects' | 'recordings' | 'imports' | 'envs';
 
 export interface PathPickerProps {
   title: string;

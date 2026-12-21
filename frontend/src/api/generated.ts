@@ -6,6 +6,10 @@ export const addTagTypes = [
   "videos",
   "labels",
   "imports",
+  "datasets",
+  "backends",
+  "models",
+  "runs",
   "jobs",
   "fs",
   "meta",
@@ -358,6 +362,206 @@ const injectedRtkApi = api
         query: (queryArg) => ({ url: `/api/imports/${queryArg.jobId}/report` }),
         providesTags: ["imports"],
       }),
+      listDatasets: build.query<ListDatasetsApiResponse, ListDatasetsApiArg>({
+        query: () => ({ url: `/api/datasets` }),
+        providesTags: ["datasets"],
+      }),
+      createDataset: build.mutation<
+        CreateDatasetApiResponse,
+        CreateDatasetApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/datasets`,
+          method: "POST",
+          body: queryArg.createSnapshotRequest,
+        }),
+        invalidatesTags: ["datasets"],
+      }),
+      getDataset: build.query<GetDatasetApiResponse, GetDatasetApiArg>({
+        query: (queryArg) => ({ url: `/api/datasets/${queryArg.snapshotId}` }),
+        providesTags: ["datasets"],
+      }),
+      exportDataset: build.mutation<
+        ExportDatasetApiResponse,
+        ExportDatasetApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/datasets/${queryArg.snapshotId}/exports`,
+          method: "POST",
+          body: queryArg.startExportRequest,
+        }),
+        invalidatesTags: ["datasets"],
+      }),
+      getDatasetExport: build.query<
+        GetDatasetExportApiResponse,
+        GetDatasetExportApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/datasets/${queryArg.snapshotId}/exports/${queryArg.backend}`,
+        }),
+        providesTags: ["datasets"],
+      }),
+      reviewDatasetExport: build.query<
+        ReviewDatasetExportApiResponse,
+        ReviewDatasetExportApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/datasets/${queryArg.snapshotId}/exports/${queryArg.backend}/review`,
+          params: {
+            offset: queryArg.offset,
+            limit: queryArg.limit,
+            split: queryArg.split,
+          },
+        }),
+        providesTags: ["datasets"],
+      }),
+      datasetExportFile: build.query<
+        DatasetExportFileApiResponse,
+        DatasetExportFileApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/datasets/${queryArg.snapshotId}/exports/${queryArg.backend}/files/${queryArg.path}`,
+        }),
+        providesTags: ["datasets"],
+      }),
+      listBackends: build.query<ListBackendsApiResponse, ListBackendsApiArg>({
+        query: () => ({ url: `/api/backends` }),
+        providesTags: ["backends"],
+      }),
+      getBackendEnv: build.query<GetBackendEnvApiResponse, GetBackendEnvApiArg>(
+        {
+          query: (queryArg) => ({ url: `/api/backends/${queryArg.name}` }),
+          providesTags: ["backends"],
+        },
+      ),
+      installBackendEnv: build.mutation<
+        InstallBackendEnvApiResponse,
+        InstallBackendEnvApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/backends/${queryArg.name}/install`,
+          method: "POST",
+          body: queryArg.installEnvRequest,
+        }),
+        invalidatesTags: ["backends"],
+      }),
+      useExistingBackendEnv: build.mutation<
+        UseExistingBackendEnvApiResponse,
+        UseExistingBackendEnvApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/backends/${queryArg.name}/use-existing`,
+          method: "POST",
+          body: queryArg.useExistingEnvRequest,
+        }),
+        invalidatesTags: ["backends"],
+      }),
+      checkBackendEnv: build.mutation<
+        CheckBackendEnvApiResponse,
+        CheckBackendEnvApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/backends/${queryArg.name}/check`,
+          method: "POST",
+        }),
+        invalidatesTags: ["backends"],
+      }),
+      removeBackendEnv: build.mutation<
+        RemoveBackendEnvApiResponse,
+        RemoveBackendEnvApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/backends/${queryArg.name}/env`,
+          method: "DELETE",
+        }),
+        invalidatesTags: ["backends"],
+      }),
+      listModels: build.query<ListModelsApiResponse, ListModelsApiArg>({
+        query: () => ({ url: `/api/models` }),
+        providesTags: ["models"],
+      }),
+      createModel: build.mutation<CreateModelApiResponse, CreateModelApiArg>({
+        query: (queryArg) => ({
+          url: `/api/models`,
+          method: "POST",
+          body: queryArg.createModelRequest,
+        }),
+        invalidatesTags: ["models"],
+      }),
+      getModel: build.query<GetModelApiResponse, GetModelApiArg>({
+        query: (queryArg) => ({ url: `/api/models/${queryArg.modelId}` }),
+        providesTags: ["models"],
+      }),
+      renameModel: build.mutation<RenameModelApiResponse, RenameModelApiArg>({
+        query: (queryArg) => ({
+          url: `/api/models/${queryArg.modelId}`,
+          method: "PATCH",
+          body: queryArg.renameModelRequest,
+        }),
+        invalidatesTags: ["models"],
+      }),
+      getTrainingConfig: build.query<
+        GetTrainingConfigApiResponse,
+        GetTrainingConfigApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/backends/${queryArg.name}/training-config`,
+        }),
+        providesTags: ["runs"],
+      }),
+      preflightRun: build.mutation<PreflightRunApiResponse, PreflightRunApiArg>(
+        {
+          query: (queryArg) => ({
+            url: `/api/runs/preflight`,
+            method: "POST",
+            body: queryArg.startRunRequest,
+          }),
+          invalidatesTags: ["runs"],
+        },
+      ),
+      listRuns: build.query<ListRunsApiResponse, ListRunsApiArg>({
+        query: () => ({ url: `/api/runs` }),
+        providesTags: ["runs"],
+      }),
+      startRun: build.mutation<StartRunApiResponse, StartRunApiArg>({
+        query: (queryArg) => ({
+          url: `/api/runs`,
+          method: "POST",
+          body: queryArg.startRunRequest,
+        }),
+        invalidatesTags: ["runs"],
+      }),
+      getRun: build.query<GetRunApiResponse, GetRunApiArg>({
+        query: (queryArg) => ({ url: `/api/runs/${queryArg.runId}` }),
+        providesTags: ["runs"],
+      }),
+      getRunMetrics: build.query<GetRunMetricsApiResponse, GetRunMetricsApiArg>(
+        {
+          query: (queryArg) => ({
+            url: `/api/runs/${queryArg.runId}/metrics`,
+            params: {
+              after_seq: queryArg.afterSeq,
+            },
+          }),
+          providesTags: ["runs"],
+        },
+      ),
+      getRunLog: build.query<GetRunLogApiResponse, GetRunLogApiArg>({
+        query: (queryArg) => ({
+          url: `/api/runs/${queryArg.runId}/log`,
+          params: {
+            lines: queryArg.lines,
+          },
+        }),
+        providesTags: ["runs"],
+      }),
+      cancelRun: build.mutation<CancelRunApiResponse, CancelRunApiArg>({
+        query: (queryArg) => ({
+          url: `/api/runs/${queryArg.runId}/cancel`,
+          method: "POST",
+        }),
+        invalidatesTags: ["runs"],
+      }),
       listJobs: build.query<ListJobsApiResponse, ListJobsApiArg>({
         query: (queryArg) => ({
           url: `/api/jobs`,
@@ -604,6 +808,135 @@ export type ImportReportApiResponse =
   /** status 200 Successful Response */ LegacyImportReport;
 export type ImportReportApiArg = {
   jobId: string;
+};
+export type ListDatasetsApiResponse =
+  /** status 200 Successful Response */ SnapshotSummary[];
+export type ListDatasetsApiArg = void;
+export type CreateDatasetApiResponse =
+  /** status 201 Successful Response */ SnapshotSummary;
+export type CreateDatasetApiArg = {
+  createSnapshotRequest: CreateSnapshotRequest;
+};
+export type GetDatasetApiResponse =
+  /** status 200 Successful Response */ SnapshotDetail;
+export type GetDatasetApiArg = {
+  snapshotId: string;
+};
+export type ExportDatasetApiResponse =
+  /** status 202 Successful Response */ ExportStarted;
+export type ExportDatasetApiArg = {
+  snapshotId: string;
+  startExportRequest: StartExportRequest;
+};
+export type GetDatasetExportApiResponse =
+  /** status 200 Successful Response */ ExportSummary;
+export type GetDatasetExportApiArg = {
+  snapshotId: string;
+  backend: string;
+};
+export type ReviewDatasetExportApiResponse =
+  /** status 200 Successful Response */ ReviewPage;
+export type ReviewDatasetExportApiArg = {
+  snapshotId: string;
+  backend: string;
+  offset?: number;
+  limit?: number;
+  split?: ("train" | "val" | "test") | null;
+};
+export type DatasetExportFileApiResponse =
+  /** status 200 Successful Response */ Blob;
+export type DatasetExportFileApiArg = {
+  snapshotId: string;
+  backend: string;
+  path: string;
+};
+export type ListBackendsApiResponse =
+  /** status 200 Successful Response */ EnvStatus[];
+export type ListBackendsApiArg = void;
+export type GetBackendEnvApiResponse =
+  /** status 200 Successful Response */ EnvStatus;
+export type GetBackendEnvApiArg = {
+  name: string;
+};
+export type InstallBackendEnvApiResponse =
+  /** status 202 Successful Response */ EnvJobStarted;
+export type InstallBackendEnvApiArg = {
+  name: string;
+  installEnvRequest: InstallEnvRequest;
+};
+export type UseExistingBackendEnvApiResponse =
+  /** status 202 Successful Response */ EnvJobStarted;
+export type UseExistingBackendEnvApiArg = {
+  name: string;
+  useExistingEnvRequest: UseExistingEnvRequest;
+};
+export type CheckBackendEnvApiResponse =
+  /** status 202 Successful Response */ EnvJobStarted;
+export type CheckBackendEnvApiArg = {
+  name: string;
+};
+export type RemoveBackendEnvApiResponse =
+  /** status 200 Successful Response */ EnvStatus;
+export type RemoveBackendEnvApiArg = {
+  name: string;
+};
+export type ListModelsApiResponse =
+  /** status 200 Successful Response */ ModelInfo[];
+export type ListModelsApiArg = void;
+export type CreateModelApiResponse =
+  /** status 201 Successful Response */ ModelInfo;
+export type CreateModelApiArg = {
+  createModelRequest: CreateModelRequest;
+};
+export type GetModelApiResponse =
+  /** status 200 Successful Response */ ModelInfo;
+export type GetModelApiArg = {
+  modelId: string;
+};
+export type RenameModelApiResponse =
+  /** status 200 Successful Response */ ModelInfo;
+export type RenameModelApiArg = {
+  modelId: string;
+  renameModelRequest: RenameModelRequest;
+};
+export type GetTrainingConfigApiResponse =
+  /** status 200 Successful Response */ TrainingConfigInfo;
+export type GetTrainingConfigApiArg = {
+  name: string;
+};
+export type PreflightRunApiResponse =
+  /** status 200 Successful Response */ HealthWarning[];
+export type PreflightRunApiArg = {
+  startRunRequest: StartRunRequest;
+};
+export type ListRunsApiResponse =
+  /** status 200 Successful Response */ RunRecord[];
+export type ListRunsApiArg = void;
+export type StartRunApiResponse =
+  /** status 202 Successful Response */ RunStarted;
+export type StartRunApiArg = {
+  startRunRequest: StartRunRequest;
+};
+export type GetRunApiResponse = /** status 200 Successful Response */ RunRecord;
+export type GetRunApiArg = {
+  runId: string;
+};
+export type GetRunMetricsApiResponse =
+  /** status 200 Successful Response */ MetricPoint[];
+export type GetRunMetricsApiArg = {
+  runId: string;
+  afterSeq?: number;
+};
+export type GetRunLogApiResponse =
+  /** status 200 Successful Response */ string[];
+export type GetRunLogApiArg = {
+  runId: string;
+  lines?: number;
+};
+export type CancelRunApiResponse =
+  /** status 200 Successful Response */ RunRecord;
+export type CancelRunApiArg = {
+  runId: string;
 };
 export type ListJobsApiResponse = /** status 200 Successful Response */ Job[];
 export type ListJobsApiArg = {
@@ -1112,6 +1445,339 @@ export type LegacyImportReport = {
   applied?: boolean;
   action_id?: string | null;
 };
+export type SnapshotSelection = {
+  group_ids?: string[] | null;
+  tags_include?: string[];
+  tags_exclude?: string[];
+  frame_status?: ("complete" | "in_progress")[];
+  origins?: (
+    "human" | "accepted_prediction" | "accepted_projection" | "imported"
+  )[];
+  keypoints?: string[] | null;
+  max_frames_per_video?: number | null;
+  include_absent_as?: "missing" | "skip_frame";
+};
+export type SplitSpec = {
+  strategy?: "random_frame" | "by_video" | "by_group" | "by_tag" | "manual";
+  unit?: "frame" | "moment";
+  test_fraction?: number;
+  val_fraction?: number;
+  seed?: number;
+  stratify_by?: "none" | "group" | "tag";
+  manual?: {
+    [key: string]: "train" | "val" | "test";
+  };
+};
+export type SplitCount = {
+  items?: number;
+  moments?: number;
+  visible_by_keypoint?: {
+    [key: string]: number;
+  };
+};
+export type SnapshotStats = {
+  items: number;
+  by_split: {
+    [key: string]: SplitCount;
+  };
+  by_split_and_group: {
+    [key: string]: {
+      [key: string]: number;
+    };
+  };
+  by_video: {
+    [key: string]: number;
+  };
+};
+export type CheckResult = {
+  check: string;
+  level: "error" | "warn" | "info";
+  message: string;
+  count?: number;
+  examples?: string[];
+};
+export type SnapshotSummary = {
+  snapshot_id: string;
+  name: string;
+  created_at: string;
+  selection: SnapshotSelection;
+  split: SplitSpec;
+  keypoint_ids: string[];
+  stats: SnapshotStats;
+  checks: CheckResult[];
+  parent_snapshot_id: string | null;
+  exports?: string[];
+};
+export type CreateSnapshotRequest = {
+  name?: string;
+  selection?: SnapshotSelection;
+  split?: SplitSpec;
+  parent_snapshot_id?: string | null;
+  dry_run?: boolean;
+};
+export type SnapshotDetail = {
+  snapshot_id: string;
+  name: string;
+  created_at: string;
+  selection: SnapshotSelection;
+  split: SplitSpec;
+  keypoint_ids: string[];
+  stats: SnapshotStats;
+  checks: CheckResult[];
+  parent_snapshot_id: string | null;
+  exports?: string[];
+  stale_items: number;
+};
+export type ExportStarted = {
+  job: Job;
+};
+export type ExportOptions = {
+  scorer?: string;
+  task?: string | null;
+};
+export type StartExportRequest = {
+  backend?: "dlc";
+  options?: ExportOptions;
+};
+export type ManifestKeypoint = {
+  keypoint_id: string;
+  name: string;
+  column: number;
+};
+export type ExportItem = {
+  video_id: string;
+  frame_index: number;
+  split: "train" | "val" | "test";
+  path: string;
+  sha256: string;
+  content_hash: number;
+};
+export type ExportManifest = {
+  snapshot_id: string;
+  backend: string;
+  adapter_version: string;
+  framework_target: string;
+  options: {
+    [key: string]: any;
+  };
+  conversion: string;
+  keypoints: ManifestKeypoint[];
+  items: ExportItem[];
+  decoder: {
+    [key: string]: string;
+  };
+  created_at?: string;
+  notes?: string[];
+};
+export type ExportSummary = {
+  backend: string;
+  path: string;
+  manifest: ExportManifest;
+  checks: CheckResult[];
+};
+export type ReviewPoint = {
+  name: string;
+  x: number | null;
+  y: number | null;
+  visible: boolean;
+};
+export type ReviewItem = {
+  image_path: string;
+  split: ("train" | "val" | "test") | null;
+  points: ReviewPoint[];
+  source?: string | null;
+};
+export type ReviewPage = {
+  total: number;
+  items: ReviewItem[];
+};
+export type EnvStatus = {
+  name: string;
+  display_name: string;
+  framework: string;
+  supported_versions: string;
+  testing: boolean;
+  state: "missing" | "installing" | "ready" | "outdated" | "broken";
+  kind?: ("managed" | "external") | null;
+  python?: string | null;
+  env_dir?: string | null;
+  framework_version?: string | null;
+  device?: {
+    [key: string]: any;
+  };
+  checked_at?: string | null;
+  error?: string | null;
+  install_job_id?: string | null;
+  problems?: string[];
+};
+export type EnvJobStarted = {
+  job: Job;
+  status: EnvStatus;
+};
+export type InstallEnvRequest = {
+  repair?: boolean;
+};
+export type UseExistingEnvRequest = {
+  python: string;
+};
+export type ModelRun = {
+  run_id: string;
+  name: string;
+  state:
+    | "queued"
+    | "preparing"
+    | "training"
+    | "evaluating"
+    | "succeeded"
+    | "failed"
+    | "cancelled";
+  iteration: number | null;
+  shuffle: number | null;
+  snapshot_id: string;
+  created_at: string;
+  net_type?: string | null;
+  epochs?: number | null;
+  test_rmse_px?: number | null;
+  train_rmse_px?: number | null;
+};
+export type ModelInfo = {
+  model_id: string;
+  name: string;
+  backend: string;
+  path: string;
+  keypoints: string[];
+  edges: string[][];
+  created_at: string;
+  last_used_at: string | null;
+  iterations: {
+    [key: string]: any;
+  }[];
+  runs: ModelRun[];
+};
+export type CreateModelRequest = {
+  name: string;
+  backend?: string;
+  keypoint_ids?: string[] | null;
+};
+export type RenameModelRequest = {
+  name: string;
+};
+export type TrainingConfigInfo = {
+  backend: string;
+  display_name: string;
+  json_schema: {
+    [key: string]: any;
+  };
+  defaults: {
+    [key: string]: any;
+  };
+};
+export type HealthWarning = {
+  code: string;
+  severity: "info" | "warn" | "error";
+  message: string;
+  suggestion?: string;
+  step?: number | null;
+  at?: string;
+};
+export type StartRunRequest = {
+  snapshot_id: string;
+  backend?: string;
+  name?: string;
+  config?: {
+    [key: string]: any;
+  };
+  confirm_warnings?: boolean;
+  model_id?: string | null;
+};
+export type Checkpoint = {
+  path: string;
+  epochs?: number | null;
+  best?: boolean;
+};
+export type KeypointError = {
+  name: string;
+  count: number;
+  rmse_px: number | null;
+  median_px: number | null;
+};
+export type SplitEvaluation = {
+  images: number;
+  points: number;
+  rmse_px: number | null;
+  median_px: number | null;
+  pck: {
+    [key: string]: number | null;
+  };
+  keypoints: KeypointError[];
+};
+export type Evaluation = {
+  checkpoint: string;
+  splits: {
+    [key: string]: SplitEvaluation;
+  };
+  missing_predictions?: number;
+  computed_at?: string;
+};
+export type RunError = {
+  code: string;
+  message: string;
+  log_tail?: string[];
+};
+export type RunRecord = {
+  run_id: string;
+  name: string;
+  snapshot_id: string;
+  backend: string;
+  config: {
+    [key: string]: any;
+  };
+  state?:
+    | "queued"
+    | "preparing"
+    | "training"
+    | "evaluating"
+    | "succeeded"
+    | "failed"
+    | "cancelled";
+  job_id?: string | null;
+  created_at?: string;
+  started_at?: string | null;
+  finished_at?: string | null;
+  progress?: number | null;
+  message?: string;
+  device?: string | null;
+  model_id?: string | null;
+  model_path?: string | null;
+  iteration?: number | null;
+  shuffle?: number | null;
+  environment?: {
+    [key: string]: any;
+  };
+  app_version?: string;
+  checkpoints?: Checkpoint[];
+  latest?: {
+    [key: string]: number | null;
+  };
+  evaluation?: Evaluation | null;
+  warnings?: HealthWarning[];
+  error?: RunError | null;
+};
+export type RunStarted = {
+  run: RunRecord;
+  job: Job;
+  warnings: HealthWarning[];
+};
+export type MetricPoint = {
+  seq: number;
+  step: number | null;
+  name: string;
+  split: "train" | "val" | "test";
+  value: number | null;
+  nan?: boolean;
+  raw_name: string;
+  ts: number;
+};
 export type FsEntry = {
   name: string;
   path: string;
@@ -1182,6 +1848,31 @@ export const {
   useRevertSessionMutation,
   useImportLegacyCsvMutation,
   useImportReportQuery,
+  useListDatasetsQuery,
+  useCreateDatasetMutation,
+  useGetDatasetQuery,
+  useExportDatasetMutation,
+  useGetDatasetExportQuery,
+  useReviewDatasetExportQuery,
+  useDatasetExportFileQuery,
+  useListBackendsQuery,
+  useGetBackendEnvQuery,
+  useInstallBackendEnvMutation,
+  useUseExistingBackendEnvMutation,
+  useCheckBackendEnvMutation,
+  useRemoveBackendEnvMutation,
+  useListModelsQuery,
+  useCreateModelMutation,
+  useGetModelQuery,
+  useRenameModelMutation,
+  useGetTrainingConfigQuery,
+  usePreflightRunMutation,
+  useListRunsQuery,
+  useStartRunMutation,
+  useGetRunQuery,
+  useGetRunMetricsQuery,
+  useGetRunLogQuery,
+  useCancelRunMutation,
   useListJobsQuery,
   useGetJobQuery,
   useCancelJobMutation,

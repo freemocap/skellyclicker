@@ -1,12 +1,15 @@
 """Job runner: background execution, persistence, cancellation, events.
 
-Jobs run in a thread pool per resource class (``cpu`` and ``io`` for now; ``gpu`` comes with
-training, 07). A job function receives a :class:`JobContext` to report progress and logs and
+Jobs run in a thread pool per resource class: ``cpu``, ``io``, and ``gpu`` (training runs, one
+at a time, 07). A job function receives a :class:`JobContext` to report progress and logs and
 to check for cancellation; what it returns becomes the job's ``result``.
 
 Job records are written to ``<project>/jobs/<job_id>.json`` (and logs to ``.log``) so they
 show after a restart; a record left ``queued`` or ``running`` at startup becomes
 ``failed (backend restarted)``.
+
+Jobs submitted with ``scope="user"`` (installing a worker environment) don't belong to a
+project: they keep running and stay listed when projects open and close, and aren't persisted.
 """
 
 from __future__ import annotations
@@ -46,7 +49,8 @@ JobKind = Literal[
     "proxy",
 ]
 JobState = Literal["queued", "running", "succeeded", "failed", "cancelled"]
-Resource = Literal["cpu", "io"]
+JobScope = Literal["project", "user"]
+Resource = Literal["cpu", "io", "gpu"]
 TERMINAL: frozenset[str] = frozenset({"succeeded", "failed", "cancelled"})
 PROGRESS_PERSIST_INTERVAL = (
     2.0  # s; progress events are always sent, records written at most this often
@@ -117,12 +121,15 @@ class JobRunner:
         self._executors: dict[Resource, ThreadPoolExecutor] = {
             "cpu": ThreadPoolExecutor(max_workers=cpu_workers, thread_name_prefix="job-cpu"),
             "io": ThreadPoolExecutor(max_workers=1, thread_name_prefix="job-io"),
+            # Training: one at a time (each run's worker process gets the whole GPU).
+            "gpu": ThreadPoolExecutor(max_workers=1, thread_name_prefix="job-gpu"),
         }
         self._jobs: dict[str, Job] = {}
         self._contexts: dict[str, JobContext] = {}
         self._futures: dict[str, Future] = {}
         self._lock = threading.RLock()
         self._jobs_dir: Path | None = None
+        self._user_scoped: set[str] = set()
         self._last_persist: dict[str, float] = {}
 
     # -- project binding ----------------------------------------------------------
@@ -131,7 +138,7 @@ class JobRunner:
         """Bind to a project's jobs folder (None when no project is open) and load its records."""
         with self._lock:
             self._jobs_dir = jobs_dir
-            self._jobs = {}
+            self._jobs = {jid: j for jid, j in self._jobs.items() if jid in self._user_scoped}
             if jobs_dir is None or not jobs_dir.exists():
                 return
             for path in sorted(jobs_dir.glob("*.json")):
@@ -149,10 +156,16 @@ class JobRunner:
                     self._persist(job, force=True)
                 self._jobs[job.job_id] = job
 
-    def cancel_all(self, timeout: float = 10.0) -> None:
-        """Cancel every unfinished job and wait for them (used before closing a project)."""
+    def cancel_all(self, timeout: float = 10.0, *, scope: JobScope | None = "project") -> None:
+        """Cancel every unfinished job of ``scope`` (None: all) and wait for them. Closing a
+        project cancels the project's jobs; user-scoped ones keep running."""
         with self._lock:
-            futures = [(jid, f) for jid, f in self._futures.items() if not f.done()]
+            futures = [
+                (jid, f)
+                for jid, f in self._futures.items()
+                if not f.done()
+                and (scope is None or (jid in self._user_scoped) == (scope == "user"))
+            ]
         for jid, _ in futures:
             self.cancel(jid)
         deadline = time.monotonic() + timeout
@@ -161,7 +174,7 @@ class JobRunner:
                 f.result(timeout=max(0.0, deadline - time.monotonic()))
 
     def shutdown(self) -> None:
-        self.cancel_all()
+        self.cancel_all(scope=None)
         for ex in self._executors.values():
             ex.shutdown(wait=True, cancel_futures=True)
 
@@ -181,6 +194,8 @@ class JobRunner:
         return sorted(jobs, key=lambda j: j.created_at, reverse=True)
 
     def log_path(self, job_id: str) -> Path | None:
+        if job_id in self._user_scoped:
+            return None
         return self._jobs_dir / f"{job_id}.log" if self._jobs_dir else None
 
     # -- running ------------------------------------------------------------------
@@ -193,12 +208,15 @@ class JobRunner:
         params: dict[str, Any] | None = None,
         resource: Resource = "cpu",
         message: str = "",
+        scope: JobScope = "project",
     ) -> Job:
         job = Job(
             job_id=uuid7(), kind=kind, created_at=utc_now(), params=params or {}, message=message
         )
         ctx = JobContext(self, job)
         with self._lock:
+            if scope == "user":
+                self._user_scoped.add(job.job_id)
             self._jobs[job.job_id] = job
             self._contexts[job.job_id] = ctx
             self._persist(job, force=True)
@@ -327,7 +345,7 @@ class JobRunner:
         return ["jobs", f"job:{job.job_id}"]
 
     def _persist(self, job: Job, *, force: bool = False) -> None:
-        if self._jobs_dir is None:
+        if self._jobs_dir is None or job.job_id in self._user_scoped:
             return
         now = time.monotonic()
         if not force and now - self._last_persist.get(job.job_id, 0.0) < PROGRESS_PERSIST_INTERVAL:

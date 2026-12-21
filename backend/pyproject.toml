@@ -15,6 +15,9 @@ dependencies = [
     "uvicorn[standard]>=0.32",
     "pillow>=11",
     "typer>=0.12",
+    "pyyaml>=6",
+    "packaging>=24",
+    "tomlkit>=0.12",
     "freemocap-sdk-server",
 ]
 

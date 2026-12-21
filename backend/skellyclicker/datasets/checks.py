@@ -1,0 +1,133 @@
+"""Dataset checks (09 §Automated checks). Snapshot checks are framework-agnostic; export
+checks (frame identity, coordinate round trip, keypoint order, image mode) live in
+:mod:`skellyclicker.datasets.export`."""
+
+from __future__ import annotations
+
+import itertools
+import math
+from collections import Counter, defaultdict
+
+from skellyclicker.datasets.models import CheckResult, DatasetSnapshot
+
+LEAKAGE_FRAME_GAP = 5  # frames of one video closer than this are near-duplicates
+LOW_COUNT = 20  # fewer labeled frames than this rarely trains a usable model
+IMBALANCE_SHARE = 0.5
+
+
+def _result(check, level, message, keys) -> CheckResult:
+    keys = list(keys)
+    return CheckResult(
+        check=check, level=level, message=message, count=len(keys), examples=keys[:5]
+    )
+
+
+def snapshot_checks(s: DatasetSnapshot, *, low_count: int = LOW_COUNT) -> list[CheckResult]:
+    out: list[CheckResult] = []
+    names = {k.keypoint_id: k.name for k in s.skeleton.keypoints}
+
+    seen = Counter(i.key for i in s.items)
+    dupes = [k for k, n in seen.items() if n > 1]
+    if dupes:
+        out.append(
+            _result("duplicate_items", "error", "The same frame appears more than once.", dupes)
+        )
+
+    oob, nan = [], []
+    for item in s.items:
+        v = s.videos[item.video_id]
+        for o in item.observations:
+            if o.visibility == "absent":
+                continue
+            if o.x is None or o.y is None or not (math.isfinite(o.x) and math.isfinite(o.y)):
+                nan.append(f"{item.key} {names.get(o.keypoint_id, o.keypoint_id)}")
+            elif not (-0.5 <= o.x <= v.width - 0.5 and -0.5 <= o.y <= v.height - 0.5):
+                oob.append(f"{item.key} {names.get(o.keypoint_id, o.keypoint_id)}")
+    if nan:
+        out.append(_result("nan_coords", "error", "Placed points without finite coordinates.", nan))
+    if oob:
+        out.append(_result("out_of_bounds", "error", "Placed points outside the image.", oob))
+
+    by_split = Counter(i.split for i in s.items)
+    wanted = {"train": True, "test": s.split.test_fraction > 0, "val": s.split.val_fraction > 0}
+    for split, needed in wanted.items():
+        if needed and not by_split[split]:
+            out.append(_result("empty_split", "error", f"The {split} split is empty.", []))
+
+    for split in ("train", "test", "val"):
+        if not by_split[split]:
+            continue
+        visible = s.stats.by_split[split].visible_by_keypoint
+        missing = [names.get(k, k) for k in s.keypoint_ids if not visible.get(k)]
+        if missing:
+            out.append(
+                _result(
+                    "keypoint_absent_in_split",
+                    "warn",
+                    f"No placed {', '.join(missing)} in the {split} split (its metrics will be NaN).",
+                    missing,
+                )
+            )
+
+    moments: dict[str, set[str]] = defaultdict(set)
+    for i in s.items:
+        moments[i.moment].add(i.split)
+    split_moments = [m for m, splits in moments.items() if len(splits) > 1]
+    if split_moments:
+        out.append(
+            _result(
+                "split_leakage",
+                "warn",
+                "Views of the same moment are in different splits.",
+                split_moments,
+            )
+        )
+    near = _near_pairs(s)
+    if near:
+        level, message = (
+            (
+                "info",
+                (
+                    "Random frame splits put neighboring frames (near-duplicates) in training "
+                    "and test, so test scores will look better than they are."
+                ),
+            )
+            if s.split.strategy in ("random_frame", "manual")
+            else ("warn", "Neighboring frames of one video are in training and test.")
+        )
+        out.append(_result("split_leakage", level, message, near))
+
+    if len(s.items) < low_count:
+        out.append(
+            _result(
+                "low_count",
+                "warn",
+                f"Only {len(s.items)} labeled frames; models usually need at least {low_count}.",
+                [],
+            )
+        )
+    if len(s.stats.by_video) > 1:
+        video, n = max(s.stats.by_video.items(), key=lambda kv: kv[1])
+        if n > IMBALANCE_SHARE * len(s.items):
+            out.append(
+                _result(
+                    "imbalance",
+                    "info",
+                    f"One video has {n} of {len(s.items)} frames.",
+                    [video],
+                )
+            )
+    return out
+
+
+def _near_pairs(s: DatasetSnapshot) -> list[str]:
+    by_video: dict[str, list[tuple[int, str]]] = defaultdict(list)
+    for i in s.items:
+        by_video[i.video_id].append((i.frame_index, i.split))
+    pairs = []
+    for vid, frames in by_video.items():
+        frames.sort()
+        for (fa, sa), (fb, sb) in itertools.pairwise(frames):
+            if fb - fa < LEAKAGE_FRAME_GAP and {sa, sb} == {"train", "test"}:
+                pairs.append(f"{vid}:{fa}/{fb}")
+    return pairs
