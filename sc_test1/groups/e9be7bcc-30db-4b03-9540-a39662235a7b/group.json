@@ -1,0 +1,61 @@
+{
+  "schema_version": 1,
+  "group": {
+    "group_id": "e9be7bcc-30db-4b03-9540-a39662235a7b",
+    "name": "2026-08-13T10_30_34_gmt-6_imported",
+    "kind": "synchronized",
+    "video_ids": [
+      "daba50bf-5f49-478e-a0ff-8c507be91581",
+      "59447403-b932-49d3-9132-c91531685a85"
+    ],
+    "tags": [],
+    "include_in_datasets": true,
+    "notes": "",
+    "calibration_id": null,
+    "sync": {
+      "method": "frame_index",
+      "offsets": {},
+      "timestamps_path": null
+    },
+    "allow_length_mismatch": false,
+    "removed_at": null
+  },
+  "videos": {
+    "daba50bf-5f49-478e-a0ff-8c507be91581": {
+      "video_id": "daba50bf-5f49-478e-a0ff-8c507be91581",
+      "group_id": "e9be7bcc-30db-4b03-9540-a39662235a7b",
+      "camera_id": "cam_0",
+      "path": "/Users/philipqueen/freemocap_data/recordings/2026-08-13T10_30_34_gmt-6_imported/synchronized_videos/Cam_0.mp4",
+      "fingerprint": "aa72831f40437299c16660a4525fdd5c",
+      "width": 1920,
+      "height": 1080,
+      "frame_count": 873,
+      "fps_nominal": 29.97,
+      "is_vfr": false,
+      "codec": "mpeg4",
+      "rotation": 0,
+      "index_status": "ready",
+      "index_warnings": [],
+      "removed_at": null,
+      "include_in_datasets": true
+    },
+    "59447403-b932-49d3-9132-c91531685a85": {
+      "video_id": "59447403-b932-49d3-9132-c91531685a85",
+      "group_id": "e9be7bcc-30db-4b03-9540-a39662235a7b",
+      "camera_id": "cam_1",
+      "path": "/Users/philipqueen/freemocap_data/recordings/2026-08-13T10_30_34_gmt-6_imported/synchronized_videos/Cam_2.mp4",
+      "fingerprint": "1301aa8a41c031e897308ae5cf4084da",
+      "width": 1920,
+      "height": 1080,
+      "frame_count": 873,
+      "fps_nominal": 29.97,
+      "is_vfr": false,
+      "codec": "mpeg4",
+      "rotation": 0,
+      "index_status": "ready",
+      "index_warnings": [],
+      "removed_at": null,
+      "include_in_datasets": true
+    }
+  }
+}

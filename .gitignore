@@ -176,3 +176,7 @@ skellyclicker/.DS_Store
 .DS_Store
 .vscode/settings.json
 CLAUDE.md
+
+# SkellyClicker rewrite
+.DS_Store
+backend/tests/fixtures/.cache/

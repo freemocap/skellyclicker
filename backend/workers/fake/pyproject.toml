@@ -1,0 +1,29 @@
+# The fake backend (docs/rewrite/components/11 §Fake backend): a pure-Python worker with scripted
+# results, so environments, jobs and the UI can be tested without a framework or a GPU.
+[project]
+name = "skellyclicker-worker-fake"
+version = "0.1.0.dev0"
+description = "Fake SkellyClicker model backend worker (tests)"
+requires-python = ">=3.10"
+license = "AGPL-3.0-or-later"
+dependencies = ["skellyclicker-worker", "skellyclicker-frames"]
+
+[tool.uv.sources]
+skellyclicker-worker = { path = "../common" }
+skellyclicker-frames = { path = "../frames" }
+
+[tool.uv]
+# Rebuild this local package whenever its code changes (uv's default looks at pyproject.toml
+# only), so worker environments never get a stale cached build.
+cache-keys = [{ file = "pyproject.toml" }, { file = "**/*.py" }]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["skellyclicker_worker_fake"]
+
+[tool.ruff]
+extend = "../../../pyproject.toml"
+target-version = "py310"

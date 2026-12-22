@@ -1,0 +1,30 @@
+# The original Tkinter + OpenCV + DeepLabCut app, kept runnable until the
+# rewrite passes its M2 acceptance walkthrough (docs/rewrite/components/11).
+# It is NOT a member of the root uv workspace: its pins (DeepLabCut, numpy 1.26)
+# conflict with the new app. Install it into its own environment.
+[project]
+name = "legacy-skellyclicker"
+version = "0.1.0"
+description = "The original SkellyClicker labeling app (Tkinter + OpenCV + DeepLabCut)"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "colorbrewer>=0.3",
+    "deeplabcut==3.0.0rc13",
+    "numpy==1.26.2",
+    "opencv-contrib-python>=4.8.1.78",
+    "pandas==2.1.4",
+    "pillow>=11.1.0",
+    "pydantic==2.11.0",
+    "pyyaml>=6.0.2",
+]
+
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["legacy_skellyclicker*"]
+
+[tool.setuptools.package-data]
+legacy_skellyclicker = ["ui/assets/*"]

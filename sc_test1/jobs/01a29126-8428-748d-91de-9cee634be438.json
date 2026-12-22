@@ -1,0 +1,24 @@
+{
+  "job_id": "01a29126-8428-748d-91de-9cee634be438",
+  "kind": "index",
+  "state": "succeeded",
+  "progress": 1.0,
+  "message": "indexed 2/2 videos",
+  "created_at": "2026-12-20T01:52:30.248396Z",
+  "started_at": "2026-12-20T01:52:30.251837Z",
+  "finished_at": "2026-12-20T01:52:30.741266Z",
+  "params": {
+    "group_id": "2934e898-d8c2-40ce-99df-feec30c94f41",
+    "paths": [
+      "/Users/philipqueen/_freemocap_data/recording_sessions/synchronization_test/synchronized_videos/synced_Cam_0.mp4",
+      "/Users/philipqueen/_freemocap_data/recording_sessions/synchronization_test/synchronized_videos/synced_Cam_2.mp4"
+    ]
+  },
+  "result": {
+    "video_ids": [
+      "8512b000-6988-4eb7-a214-7bc382bcba6d",
+      "fc77887f-3ea9-4452-a1cb-13df530213ce"
+    ]
+  },
+  "error": null
+}
