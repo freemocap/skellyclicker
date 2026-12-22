@@ -3,7 +3,8 @@
 The index file ``video_index/<video_id>.parquet`` has one row per frame:
 ``frame_index, pts, time_s, is_keyframe, seek_pts`` and, after the verification pass,
 ``dhash, content_hash``. Index-level facts (time base, how it was built, warnings) are in
-the parquet schema metadata.
+the parquet schema metadata. An image set's index also has a ``file`` column: the image of
+each frame (02 §Image sets).
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 from pydantic import BaseModel
+from skellyclicker_frames.images import build_image_set_index
 from skellyclicker_frames.index import FrameIndex, IndexMethod, build_frame_index
 from skellyclicker_frames.verify import verify_index
 
@@ -42,6 +44,7 @@ def report_for(index: FrameIndex, probe: VideoProbe | None, *, verified: bool) -
         if (
             probe.container_frame_count is not None
             and probe.container_frame_count != index.frame_count
+            and not index.is_image_set  # images left out are in the index's own warnings
         ):
             warnings.append(
                 f"container reports {probe.container_frame_count} frames; the index has "
@@ -123,6 +126,15 @@ def index_video(
     return report_for(index, probe, verified=False)
 
 
+def index_image_set(
+    folder: str | Path, index_path: str | Path, files: list[str] | None = None
+) -> IndexReport:
+    """Index an image set: ``files`` (in that order), or every image in ``folder``."""
+    index = build_image_set_index(folder, files)
+    write_index(index, index_path)
+    return report_for(index, None, verified=False)
+
+
 def verify_video_index(
     video_path: str | Path, index_path: str | Path, probe: VideoProbe | None = None
 ) -> IndexReport:
@@ -136,6 +148,9 @@ def verify_video_index(
     result = verify_index(video_path, stored.index)
     index = stored.index
     extra: list[str] = []
+    if not result.ok and index.is_image_set:
+        # An image set's frames are its file list; re-listing the folder could renumber them.
+        raise RuntimeError(f"{video_path}: {result.message}")
     if not result.ok:
         extra.append(
             f"packet index disagreed with decoder ({result.message}); rebuilt by full decode"

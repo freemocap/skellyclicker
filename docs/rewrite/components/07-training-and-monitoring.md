@@ -157,6 +157,8 @@ The **best checkpoint** is selected by a chosen metric (default: val `rmse_px`; 
 
 ## Model registry
 
+**Adopted DeepLabCut models (built, `importers/dlc.py`).** Importing a DeepLabCut project with trained PyTorch shuffles copies it into `models/<task slug>/`: files of 1 MB or more (weights, images, videos) are hard-linked, the rest copied (falls back to copying across disks); symlinks stay links; TensorFlow `dlc-models/` is left out; `config.yaml`'s `project_path` is updated. The registry (`skellyclicker_model.json`) gets `imported_from`, the DeepLabCut bodyparts and skeleton, and every iteration the project used (`snapshot_id: null`: an imported iteration has no snapshot of ours), so the next training is the next iteration. Each shuffle with `snapshot-*.pt` (detector snapshots excluded) becomes a `succeeded` run (`snapshot_id: ""`, `config.imported_from`, checkpoints with epochs and `best`), which can predict at once. Training a new snapshot in it needs the snapshot's keypoints to be the bodyparts in order (the import report says whether they are); otherwise it trains in a new model as usual. Hard-linked files are never written in place: DeepLabCut adds new files per iteration and our staging replaces files.
+
 A finished run + chosen checkpoint can be **registered as a Model** (`models/<model_id>.json`: model_id, run_id, checkpoint, backend, skeleton hash, metrics, notes). Inference ([08](08-inference.md)) uses Models, not raw checkpoints. A skeleton hash mismatch with the current project skeleton is a warning when loading. Keypoints are mapped by `keypoint_id`, and missing ones are reported.
 
 ## Module layout

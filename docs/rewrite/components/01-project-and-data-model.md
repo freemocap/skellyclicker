@@ -84,6 +84,12 @@ my_project/
 
 `video_root_hints` drive **relinking**. When a video path is missing, the backend searches these roots for a file with the same content fingerprint (see Video) and offers to relink it.
 
+**Relinking (built, `video/relink.py`).** A video (or image set) whose file isn't at its path is listed in its group's `missing_video_ids`; the Project page says how many and offers "Find moved videos…", and the video row "Relink…". Frames from a missing file are a 404 `file_not_found`; labels and predictions are untouched. A new path is accepted only if it holds the same frames, since labels are tied to the frame index:
+- **same file**: the fingerprint matches (for an image set: the index's images, by name and size, are all in the folder);
+- **same frames**: the fingerprint differs (remuxed, metadata changed, padded, an image set copied next to other images), but the size matches, the stored index decodes on it (exact PTS), and 8 sampled frames show the stored verified `dhash` (≤ 2 bits apart). An unverified video can only be relinked to the same file.
+
+Anything else is refused with the reason. The search (dry run) walks the named folder and the `video_root_hints` (6 levels, hidden folders skipped, 200 000 entries at most): same file or folder name first, then the moved parent of a video already found (`/Volumes/old/a/c.mp4` → `/Volumes/new/a/c.mp4`), then the fingerprint of up to 300 video files (renamed files). The report lists each missing video with where it was found and how, or the candidates refused; applying sets `path` and `fingerprint` (index, labels and predictions stay), drops the frame server's readers, and adds the searched folder to `video_root_hints`. `POST /videos/relink`, `GET /videos/relink/{job}/report`; tests `backend/tests/api/test_relink.py`, e2e `m2-relink.spec.ts`.
+
 ### User settings and remembered state
 
 Some things belong to the person, not the project. They live in `~/.skellyclicker/` and are read and written through `/settings/user` and `/state/user` ([03](03-backend-api.md#projects--settings)). Two people sharing a project folder each keep their own.
@@ -216,7 +222,8 @@ class Video(BaseModel):
     video_id: str                  # uuid; never the file stem
     group_id: str
     camera_id: str | None          # stable camera name within a synchronized group (e.g. "cam_0")
-    path: str                      # absolute or project-relative
+    path: str                      # absolute or project-relative; an image set's folder
+    media: Literal["video", "images"]  # "images": an image set, a folder of stills used like a video (02 §Image sets); schema 2
     fingerprint: str               # hash of size + first/last 4 MB + container duration (fast, stable)
     width: int
     height: int
@@ -385,7 +392,7 @@ Features specific to G3:
 - **Per-group and per-tag stats:** labeled frames, complete frames, per-keypoint coverage, label-origin mix (human vs accepted). See [04 §Progress](04-labeling-workspace.md#labeling-progress).
 - **Frame sampling to pick what to label** (replaces DLC's `extract_frames`): uniform, k-means on downsampled frames (as DLC does), or "frames the model is unsure about" ([08](08-inference.md#frame-suggestions)). Sampled frames become a **to-label queue** (rows in the group's `queue.csv`), not labels.
 - **Dataset snapshots** ([09](09-dataset-export-and-review.md)) pick by group/tag/status, always from included groups and videos only, so a dataset can be "all complete frames from groups tagged `animal:M12` + 20% of `session:2026-05`".
-- **Relinking** when videos move (by fingerprint), with a bulk "re-root" for moved drives.
+- **Relinking** when videos move (by fingerprint, or by picture), with a search that follows a moved drive. Built: see §Project above.
 - **No copying** of videos. Disk use grows only with frame caches (bounded, deletable) and dataset exports.
 
 ## Versioning and migration
@@ -400,14 +407,22 @@ Features specific to G3:
 |--------|---------|
 | Current SkellyClicker CSV (wide: `video, frame, {p}_x, {p}_y`) + `tracked_points.json` | Video names → Video by stem match within a chosen group (the user confirms). Non-NaN pairs → `visible` observations, `origin=imported`. Frames with any value → `LabeledFrame(in_progress)`, or `complete` if all points are present |
 | Current machine-labels CSV (from `merge_csvs_for_skellyclicker`) | PredictionSet with `model_id = imported:<file>` |
-| DLC project (`labeled-data/*/CollectedData_*.h5\|csv`) | Images map back to `(video, frame_index)` via `imgNNNN.png` naming. Frame numbers are verified by matching pixels against our decode (see 02). Points come from the DLC config `bodyparts` |
+| DLC project (`labeled-data/*/CollectedData_*.csv`) | Each folder goes on a matching video (of the project, or a file found on disk), or becomes an image set when the video is gone. Images map to frames via `imgNNNN.png` naming, verified by picture. Built: see below |
 | SLEAP `.slp` | Read with `sleap-io` (in the main env; it is lightweight). Videos matched by path or fingerprint |
 | Lightning Pose `CollectedData.csv` | Same as DLC CSV |
 | YOLO `labels/*.txt` | Needs image→video mapping. Only supported for datasets that SkellyClicker exported itself (the manifest holds the mapping) |
 
 All importers run as dry-run first, then show a report (matched videos, frames, conflicts with existing labels) before writing.
 
-**Status (M1, legacy CSV built):** `importers/legacy.py`, `POST /imports/legacy-csv`, the group's "Import labels…" dialog, and `skellyclicker import legacy-csv`. Videos match by file stem (or camera id) among the group's active videos; points by name, then by slug (`Left Ear` → `left_ear`); unmatched points become new keypoints (in `tracked_points.json` order, which also brings points that have no labels yet). Every match can be changed or set to "don't import". Points the group already has at the same place count as unchanged; elsewhere they are conflicts, kept by default. Points past the video's end or outside the image are left out and counted. Imported observations are `visible`, `origin=imported`, `source_ref=legacy:<csv name>`, coordinates unchanged (the current app stored integer pixel indices, which are pixel centers here). Frame status follows from the points as for any edit. Applying is one `import` action, so one undo takes it back; keypoints it added stay. Not yet: the generic `/imports` endpoint, machine-label CSVs, DLC/SLEAP/LP/YOLO importers.
+**Status (M1, legacy CSV built):** `importers/legacy.py`, `POST /imports/legacy-csv`, the group's "Import labels…" dialog, and `skellyclicker import legacy-csv`. Videos match by file stem (or camera id) among the group's active videos; points by name, then by slug (`Left Ear` → `left_ear`); unmatched points become new keypoints (in `tracked_points.json` order, which also brings points that have no labels yet). Every match can be changed or set to "don't import". Points the group already has at the same place count as unchanged; elsewhere they are conflicts, kept by default. Points past the video's end or outside the image are left out and counted. Imported observations are `visible`, `origin=imported`, `source_ref=legacy:<csv name>`, coordinates unchanged (the current app stored integer pixel indices, which are pixel centers here). Frame status follows from the points as for any edit. Applying is one `import` action, so one undo takes it back; keypoints it added stay. Not yet: the generic `/imports` endpoint, machine-label CSVs, SLEAP/LP/YOLO importers.
+
+**Status (DLC project, built):** `importers/dlc.py`, `POST /imports/dlc` + `GET /imports/dlc/{job}/report`, "Import DeepLabCut project…" on the Project page. The DeepLabCut project is only read. Single-animal projects only (multi-animal is refused); labels from `CollectedData_<scorer>.h5` (the table DeepLabCut trains from; pandas + PyTables, fixed or table format, the image path as one index column or three), else `CollectedData_<scorer>.csv` (parsed without pandas' guessing). With both, the .h5 is read, the CSV is the fallback when the .h5 can't be read, and a difference between them is a warning; `<video>_labeled` folders ignored.
+- **Where each `labeled-data` folder goes.** Candidates by name (the folder is the video's stem, or our export's `<group>_<stem>`): the project's videos, `video_sets` paths, the DeepLabCut project's `videos/`, and folders the user names (searched 3 levels deep). Each candidate is checked by picture, with the legacy importer's frame check (02 thumbnails, ±5 frames, rotation): a labeled image `img<N>` against frame N. The best candidate with at least half of the images matching is chosen; otherwise the folder becomes an **image set** of all its images (02 §Image sets). The user can pick another candidate, any video of the project, a video file, an image set, or "don't import". A video file is added to the target group.
+- Images that show a neighboring frame get the corrected number (on by default); labeled images that match no frame of the chosen video become an image set of their own (or are left out).
+- New videos and image sets go to one group: a new unsynchronized group named after the task, or a chosen group (not synchronized when there are image sets).
+- Bodyparts map to keypoints like the legacy importer's points (name, slug, chosen, or added); DeepLabCut's skeleton edges between mapped keypoints are added. A bodypart left empty on a labeled image imports as `absent` (DeepLabCut trained on it as "not there"). `origin=imported`, `source_ref=dlc:<task>/<folder>/<image>`, coordinates unchanged (pixel centers at integers in both). One `import` action per group.
+- **Trained model** (PyTorch only): adopted as a Model, see [07](07-training-and-monitoring.md) §Adopted DeepLabCut models.
+- A dry run's frame checks (`checks`) are sent back when applying, so nothing is decoded twice. Tests: `backend/tests/api/test_import_dlc.py`, e2e `m2-dlc-import.spec.ts`; checked by hand on a project trained here (matched both folders to their recordings through `video_sets`, 19/19 images) and on the same labels with the videos unreachable (two image sets).
 
 ## API surface (summary; full list in 03)
 

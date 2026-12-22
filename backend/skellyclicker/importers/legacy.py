@@ -360,8 +360,13 @@ def check_frames(
     ours: OurFrames,
     legacy_reader: LegacyReader = read_legacy_frames,
     progress: Progress | None = None,
+    *,
+    shown_by: str = "OpenCV",
 ) -> FrameCheck:
-    """Compare the original app's frames with ours for ``(legacy name, video, frames)``."""
+    """Compare the original app's frames with ours for ``(legacy name, video, frames)``.
+
+    ``legacy_reader`` gives the pictures labeled as those frame numbers (by default, what the
+    original app's OpenCV read showed); ``shown_by`` names their source in the report."""
     check = FrameCheck(status="checked")
     total = sum(len(f) for _, _, f in targets) or 1
     done = 0
@@ -393,9 +398,9 @@ def check_frames(
                 )
         if turns is None:
             reason = (
-                "OpenCV returned no frames"
+                f"{shown_by} returned no frames"
                 if first is None
-                else f"OpenCV shows {legacy.shape[1]}×{legacy.shape[0]}, the video is "
+                else f"{shown_by} shows {legacy.shape[1]}×{legacy.shape[0]}, the video is "
                 f"{video.width}×{video.height}"
             )
             check.unresolved += [
@@ -416,7 +421,7 @@ def check_frames(
             if not legacy.ok[j]:
                 check.unresolved.append(
                     UncheckedFrame(legacy_video=name, video_id=video.video_id, frame_index=i,
-                                   reason="OpenCV returned no frame")
+                                   reason=f"{shown_by} returned no frame")
                 )  # fmt: skip
                 continue
             check.checked_frames += 1
@@ -431,7 +436,7 @@ def check_frames(
             if scores[best] > NOT_SAME_PICTURE:
                 check.unresolved.append(
                     UncheckedFrame(legacy_video=name, video_id=video.video_id, frame_index=i,
-                                   reason="no nearby frame looks like what OpenCV showed")
+                                   reason=f"no nearby frame looks like what {shown_by} showed")
                 )  # fmt: skip
             elif best != i and scores[best] < d0 / 2:
                 check.corrections.append(

@@ -14,6 +14,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, Self
 
+from skellyclicker_frames.images import image_size
+
 import skellyclicker
 from skellyclicker.core import migrations
 from skellyclicker.core.atomic import atomic_write_json, atomic_write_text
@@ -42,8 +44,13 @@ from skellyclicker.geometry.calibration import (
     calibration_path,
     load_calibration,
 )
-from skellyclicker.video.indexer import IndexReport, index_video
-from skellyclicker.video.probe import VideoProbe, probe_video
+from skellyclicker.video.indexer import IndexReport, index_image_set, index_video
+from skellyclicker.video.probe import (
+    IMAGE_SET_FORMAT,
+    VideoProbe,
+    image_set_fingerprint,
+    probe_video,
+)
 
 PROJECT_FILE = "skellyclicker_project.json"
 LOCK_FILE = ".skellyclicker.lock"
@@ -78,6 +85,8 @@ class AddPlan:
     matches: dict[str, str]  # path → ignored video_id with the same fingerprint
     restored: list[Video] = field(default_factory=list)
     new: list[Video] = field(default_factory=list)
+    image_files: dict[str, list[str]] = field(default_factory=dict)
+    """video_id → the images of an image set made of some of its folder's images, in order."""
 
     @property
     def videos(self) -> list[Video]:
@@ -484,6 +493,7 @@ class Project:
             group_id=group_id,
             camera_id=camera_id,
             path=probe.path,
+            media="images" if probe.container_format == IMAGE_SET_FORMAT else "video",
             fingerprint=probe.fingerprint,
             width=probe.width,
             height=probe.height,
@@ -517,12 +527,16 @@ class Project:
     ) -> AddPlan:
         """Step 1 (fast): probe, match against ignored videos, sync check on container metadata.
 
+        A folder is added as an image set (02 §Image sets): all its images, in natural order.
         Raises :class:`ReAddDecisionNeeded` or :class:`SyncCheckError`; changes nothing.
         """
         gf = self.groups[group_id]
         paths = [Path(p) for p in paths]
         if camera_ids is not None and len(camera_ids) != len(paths):
             raise ValueError("camera_ids must match paths")
+        if gf.group.kind == "synchronized" and any(p.is_dir() for p in paths):
+            raise ValueError("image folders can't be in a synchronized group: their images are "
+                             "not moments in time")  # fmt: skip
         probes = [probe_video(p) for p in paths]
 
         ignored = {v.fingerprint: v for v in gf.videos.values() if not v.is_active}
@@ -554,12 +568,37 @@ class Project:
         self._check_group(gf, gf.active_videos() + plan.videos)
         return plan
 
+    def plan_image_set(self, plan: AddPlan, folder: str | Path, files: list[str]) -> Video:
+        """Add to ``plan`` an image set of some images of ``folder`` (in this order), e.g. the
+        labeled images of a DeepLabCut folder that match no video."""
+        gf = self.groups[plan.group_id]
+        if gf.group.kind == "synchronized":
+            raise ValueError("image sets can't be in a synchronized group")
+        if not files:
+            raise ValueError("an image set needs at least one image")
+        folder = Path(folder)
+        probe = probe_video(folder).model_copy(
+            update={
+                "fingerprint": image_set_fingerprint(folder, files),
+                "container_frame_count": len(files),
+                **dict(zip(("width", "height"), image_size(folder / files[0]), strict=True)),
+            }
+        )
+        video = self._video_from_probe(plan.group_id, probe, None)
+        plan.new.append(video)
+        plan.image_files[video.video_id] = list(files)
+        return video
+
     def index_add_plan(
         self, plan: AddPlan, progress: Callable[[int, int], None] | None = None
     ) -> None:
         """Step 2 (slow, no project state touched): build frame indexes for the new videos."""
         for i, video in enumerate(plan.new):
-            report = index_video(video.path, self.index_path(video.video_id))
+            files = plan.image_files.get(video.video_id)
+            if files is not None:
+                report = index_image_set(video.path, self.index_path(video.video_id), files)
+            else:
+                report = index_video(video.path, self.index_path(video.video_id))
             video.frame_count = report.frame_count
             video.is_vfr = report.is_vfr
             video.index_status = "ready"
@@ -650,6 +689,26 @@ class Project:
         self.index_path(video_id).unlink(missing_ok=True)
         # TODO(08): delete the video's prediction sets.
         self.save_group(group_id)
+
+    def missing_videos(self, group_id: str | None = None) -> list[Video]:
+        """Active videos (of a group, or all) whose file or image folder isn't at its path."""
+        groups = [self.groups[group_id]] if group_id else self.active_groups()
+        return [v for gf in groups for v in gf.active_videos() if not Path(v.path).exists()]
+
+    def relink_video(self, video_id: str, path: str | Path, fingerprint: str) -> Video:
+        """Point a video at its new place, checked to hold the same frames (video/relink.py).
+        Its frame index, labels and predictions stay as they are."""
+        video = self.video(video_id)
+        video.path = str(Path(path).expanduser().resolve())
+        video.fingerprint = fingerprint
+        self.save_group(video.group_id)
+        return video
+
+    def add_video_root_hint(self, root: str | Path) -> None:
+        root = str(Path(root).expanduser().resolve())
+        if root not in self.file.video_root_hints:
+            self.file.video_root_hints.append(root)
+            self.save_project()
 
     def video(self, video_id: str) -> Video:
         for gf in self.groups.values():

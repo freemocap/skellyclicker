@@ -1,4 +1,8 @@
-"""Container/stream metadata and the video content fingerprint (docs/rewrite/components/01 §Video, 02)."""
+"""Container/stream metadata and the video content fingerprint (docs/rewrite/components/01 §Video, 02).
+
+A folder is probed as an image set (02 §Image sets): its first image gives the size, and the
+fingerprint covers the names and sizes of its images.
+"""
 
 from __future__ import annotations
 
@@ -7,8 +11,13 @@ from pathlib import Path
 
 import av
 from pydantic import BaseModel
+from skellyclicker_frames.images import image_size, list_images
 
 FINGERPRINT_CHUNK = 4 * 1024 * 1024
+VIDEO_EXTENSIONS = frozenset(
+    {".mp4", ".mov", ".avi", ".mkv", ".m4v", ".webm", ".mpg", ".mpeg", ".mts", ".m2ts", ".wmv"}
+)
+IMAGE_SET_FORMAT = "images"  # VideoProbe.container_format of a folder of images
 
 # Pixel formats the app treats as ordinary; anything else gets a probe warning.
 _COMMON_PIX_FMTS = {"yuv420p", "yuvj420p", "nv12"}
@@ -49,8 +58,43 @@ def fingerprint(path: str | Path, duration_s: float | None) -> str:
     return h.hexdigest()[:32]
 
 
+def image_set_fingerprint(folder: Path, names: list[str]) -> str:
+    h = hashlib.sha256(b"images;")
+    for name in names:
+        h.update(f"{name}={(folder / name).stat().st_size};".encode())
+    return h.hexdigest()[:32]
+
+
+def probe_image_set(path: str | Path) -> VideoProbe:
+    folder = Path(path)
+    names = list_images(folder)
+    if not names:
+        raise ValueError(f"no images in {folder}")
+    width, height = image_size(folder / names[0])
+    with av.open(str(folder / names[0])) as container:
+        cctx = container.streams.video[0].codec_context
+        codec, pix_fmt = cctx.name, cctx.pix_fmt
+    return VideoProbe(
+        path=str(folder.resolve()),
+        size_bytes=sum((folder / n).stat().st_size for n in names),
+        fingerprint=image_set_fingerprint(folder, names),
+        container_format=IMAGE_SET_FORMAT,
+        codec=codec,
+        pix_fmt=pix_fmt,
+        width=width,
+        height=height,
+        fps_nominal=None,
+        container_frame_count=len(names),
+        duration_s=None,
+        rotation=0,
+    )
+
+
 def probe_video(path: str | Path) -> VideoProbe:
+    """A video file's metadata, or an image set's if ``path`` is a folder."""
     path = Path(path)
+    if path.is_dir():
+        return probe_image_set(path)
     with av.open(str(path)) as container:
         if not container.streams.video:
             raise ValueError(f"no video stream in {path}")

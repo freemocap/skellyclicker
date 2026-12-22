@@ -17,12 +17,10 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
 from skellyclicker.core.project import PROJECT_FILE
+from skellyclicker.video.probe import VIDEO_EXTENSIONS
 
 router = APIRouter(tags=["fs"])
 
-VIDEO_EXTENSIONS = frozenset(
-    {".mp4", ".mov", ".avi", ".mkv", ".m4v", ".webm", ".mpg", ".mpeg", ".mts", ".m2ts", ".wmv"}
-)
 MAX_ENTRIES = 5000
 
 

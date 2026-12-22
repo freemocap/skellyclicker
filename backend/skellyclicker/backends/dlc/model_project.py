@@ -49,7 +49,9 @@ _locks_guard = threading.Lock()
 
 class IterationEntry(BaseModel):
     iteration: int
-    snapshot_id: str
+    snapshot_id: str | None
+    """The dataset snapshot staged as this iteration; None for an iteration of an imported
+    DeepLabCut project (its labels are only in ``training-datasets/iteration-N/``)."""
     staged_at: datetime = Field(default_factory=utc_now)
 
 
@@ -69,6 +71,8 @@ class ModelRegistry(BaseModel):
     iterations: list[IterationEntry] = []
     runs: list[RunEntry] = []
     last_used_at: datetime | None = None
+    imported_from: str | None = None
+    """The DeepLabCut project this model was copied from (01 §Importers), if any."""
 
 
 class ModelIncompatible(ValueError):

@@ -1,10 +1,12 @@
-/** User settings (01 §User settings): the author name and keyboard shortcuts (04). */
+/** User settings (01 §User settings): the author name, keyboard shortcuts (04) and the debug
+ * report (03 §Meta). */
 import {ButtonSm} from '@freemocap/ui';
 import {useEffect, useState, type FormEvent} from 'react';
 import {useTranslation} from 'react-i18next';
 import {useLocation} from 'react-router-dom';
 import {apiErrorMessage, useGetUserSettingsQuery, usePutUserSettingsMutation} from '../../api/api';
 import {KeybindingsEditor} from '../keys/KeybindingsEditor';
+import {DebugReportCard} from './DebugReportCard';
 
 export function SettingsWorkspace() {
   const {t} = useTranslation();
@@ -41,6 +43,7 @@ export function SettingsWorkspace() {
         {error && <p className="sc-notice sc-notice-danger" role="alert">{t('errors.generic', {message: error})}</p>}
       </form>
       <KeybindingsEditor />
+      <DebugReportCard />
     </section>
   );
 }

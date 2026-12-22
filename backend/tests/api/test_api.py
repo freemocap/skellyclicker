@@ -1,4 +1,6 @@
 import io
+import logging
+import shutil
 import time
 
 import pytest
@@ -221,6 +223,40 @@ def test_frame_caching_headers(client, group):
     assert Image.open(io.BytesIO(small.content)).size == (160, 120)
     assert small.headers["x-source-width"] == "640"
     assert client.get(f"/api/videos/{vid}/frames/90").status_code == 404
+
+
+def test_image_folder_is_an_image_set(client, state, project, tmp_path):
+    import numpy as np
+    from skellyclicker_frames.testing.barcode import render_frame
+    from skellyclicker_frames.testing.images import write_image
+
+    folder = tmp_path / "pictures"
+    folder.mkdir()
+    for n in (12, 3, 7):
+        write_image(folder / f"img{n:03d}.png", render_frame(n, 640, 480))
+    synced = client.post("/api/groups", json={"name": "s", "kind": "synchronized"}).json()
+    r = client.post(
+        f"/api/groups/{synced['group']['group_id']}/videos", json={"paths": [str(folder)]}
+    )
+    assert r.status_code == 422, r.text
+
+    gid = client.post("/api/groups", json={"name": "pics", "kind": "unsynchronized"}).json()
+    gid = gid["group"]["group_id"]
+    r = client.post(f"/api/groups/{gid}/videos", json={"paths": [str(folder)]})
+    assert r.status_code == 202, r.text
+    jobs = wait_jobs(state)
+    assert all(j.state == "succeeded" for j in jobs), [(j.kind, j.error) for j in jobs]
+    (video,) = client.get(f"/api/groups/{gid}").json()["videos"]
+    assert video["media"] == "images"
+    assert video["frame_count"] == 3 and video["index_status"] == "ready"
+    assert (video["width"], video["height"]) == (640, 480)
+    for i, n in enumerate((3, 7, 12)):
+        r = client.get(f"/api/videos/{video['video_id']}/frames/{i}?format=png")
+        assert r.status_code == 200
+        rgb = np.asarray(Image.open(io.BytesIO(r.content)).convert("RGB"))
+        np.testing.assert_array_equal(rgb, render_frame(n, 640, 480))
+    kp = project["skeleton"]["keypoints"][0]["keypoint_id"]
+    assert put(client, video["video_id"], 2, kp, 10.0, 20.0).status_code == 200
 
 
 # -- labels ------------------------------------------------------------------------
@@ -576,3 +612,54 @@ def test_author_suggestion_and_asked_flag(client):
     assert (
         client.patch("/api/state/user", json={"author_asked": True}).json()["author_asked"] is True
     )
+
+
+def test_debug_report_without_project(client):
+    r = client.get("/api/debug")
+    assert r.status_code == 200, r.text
+    report = r.json()
+    assert report["project"] is None
+    assert report["app"]["version"]
+    assert report["errors"] == []
+
+
+def test_debug_report_with_project(client, state, group, tmp_path):
+    client.put("/api/settings/user", json={"author": "Ada"})
+    logging.getLogger("skellyclicker.test").warning("something odd")
+    # A video whose file is gone shows as missing.
+    gone = group["videos"][0]["path"]
+    moved = tmp_path / "moved.mp4"
+    shutil.copy(gone, moved)
+    video = next(
+        v for g in state.project.groups.values() for v in g.videos.values() if v.path == gone
+    )
+    video.path = str(moved)
+    moved.unlink()
+
+    report = client.get("/api/debug").json()
+    assert report["errors"] == []
+    assert "Ada" not in str(report)  # the author name stays out
+    assert report["settings"]["author"] == "(set)"
+    proj = report["project"]
+    assert proj["name"] == "mice"
+    assert [k["name"] for k in proj["keypoints"]] == ["nose", "eye", "tail"]
+    (g,) = proj["groups"]
+    assert len(g["videos"]) == len(SYNC)
+    by_path = {v["path"]: v for v in g["videos"]}
+    assert by_path[str(moved)]["exists"] is False
+    assert sum(v["exists"] is True for v in g["videos"]) == len(SYNC) - 1
+    assert {j["kind"] for j in report["jobs"]} >= {"index"}
+    assert any("something odd" in line for line in report["logs"])
+
+
+def test_debug_report_survives_a_failing_section(client, state, project, monkeypatch):
+    def boom():
+        raise RuntimeError("no envs today")
+
+    monkeypatch.setattr(state.envs, "statuses", boom)
+    r = client.get("/api/debug")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["environments"] == []
+    assert body["errors"] == ["environments: RuntimeError: no envs today"]
+    assert body["project"]["name"] == "mice"

@@ -371,3 +371,27 @@ def test_migration_runner(tmp_path):
     assert list((root / "backups").glob("v1-*/skellyclicker_project.json"))
     with pytest.raises(migrations.SchemaTooNewError):
         migrations.migrate(root, 5, target=1)
+
+
+def test_migration_to_2_adds_video_media(tmp_path, barcode_videos):
+    root = tmp_path / "proj"
+    with Project.create(root, "t", author="a") as p:
+        gid = p.create_group("g", "single").group_id
+        p.add_videos(gid, [barcode_videos["h264_cfr"].path])
+    # Make it a schema 1 project: no "media" on videos.
+    group_file = root / "groups" / gid / "group.json"
+    raw = json.loads(group_file.read_text())
+    raw["schema_version"] = 1
+    for v in raw["videos"].values():
+        del v["media"]
+    group_file.write_text(json.dumps(raw))
+    project_file = root / "skellyclicker_project.json"
+    project_file.write_text(
+        json.dumps({**json.loads(project_file.read_text()), "schema_version": 1})
+    )
+
+    with Project.open(root, author="a") as p:
+        assert p.file.schema_version == 2
+        assert [v.media for v in p.groups[gid].videos.values()] == ["video"]
+    assert json.loads(group_file.read_text())["schema_version"] == 2
+    assert list((root / "backups").glob(f"v1-*/groups/{gid}/group.json"))

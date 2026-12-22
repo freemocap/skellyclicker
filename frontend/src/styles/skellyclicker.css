@@ -50,6 +50,8 @@ body { background: var(--color-bg-secondary); color: var(--color-text-muted); fo
 .sc-group-list, .sc-video-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .sc-group-head { display: flex; align-items: center; gap: 12px; }
 .sc-video { display: grid; grid-template-columns: minmax(0, 1fr) 90px 110px 120px; gap: 8px; align-items: center; }
+.sc-video-missing { gap: 8px; }
+.sc-video-note { grid-column: 1 / -1; margin: 0; }
 .sc-status { font-size: 11px; }
 .sc-status-ready, .sc-job-succeeded { color: var(--color-success); }
 .sc-status-indexing, .sc-status-pending, .sc-job-running, .sc-job-queued { color: var(--color-info-text, var(--color-info)); }
@@ -215,6 +217,9 @@ kbd { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; p
 .sc-import-summary { font-weight: 600; color: var(--color-text-primary); }
 .sc-import-table td, .sc-import-table th { text-align: left; padding: 3px 8px 3px 0; }
 .sc-import-table td:first-child { max-width: 280px; }
+.sc-relink-table { width: 100%; }
+.sc-relink-table td { vertical-align: top; }
+.sc-relink-path { overflow-wrap: anywhere; }
 .sc-import-table select { background: var(--color-surface-control); color: var(--color-text-primary); border: 1px solid var(--color-border-control); border-radius: 4px; font: inherit; padding: 2px 4px; max-width: 240px; }
 .sc-import-table select:focus-visible { outline: 2px solid var(--color-info-strong); outline-offset: 1px; }
 .sc-import-conflicts { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }

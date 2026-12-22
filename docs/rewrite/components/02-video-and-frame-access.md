@@ -40,6 +40,20 @@ The index pass also records:
 
 During the build, sorting packets by PTS gives presentation order. A **verification decode pass** (optional, run in the background after indexing) decodes every frame, confirms the decoder yields exactly the indexed PTS in order, and stores two 64-bit hashes per frame: a perceptual `dhash` (survives re-encoding and other decoders; coarse, so a shortlist rather than proof) and an exact `content_hash` of the RGB bytes (for comparing two decodes made with our own code). These let the exporter, importer and dataset review check frame identity cheaply ([09](09-dataset-export-and-review.md)). If the packet scan disagrees with the decoder (e.g. packets that hold several frames), the index is **rebuilt from a full decode** and the report says so.
 
+## Image sets
+
+A folder of still images can stand in for a video (`Video.media = "images"`, 01 §Video): a DeepLabCut `labeled-data/<video>/` folder whose video is gone (01 §Importers), or any folder of pictures. It is labeled, reviewed, exported and trained on like video frames.
+
+- **Frame identity:** when the set is indexed, its images (`.png .jpg .jpeg .bmp .tif .tiff`, not hidden) are listed in natural order (`img2` before `img10`), or the importer gives the list. The list is stored in the index (a `file` column in the parquet, `files` in a worker's npz copy) and `frame_index` `i` is the `i`-th file of it, whatever the folder holds later. `pts` is `0..N-1`, the time base 1, the method `images`.
+- **One size per set:** images of another size than the first are left out of the index, with a warning (labels are in one pixel grid per video).
+- **Decoding:** each image is decoded by PyAV and converted by the same `frame_to_rgb`, in the app and in workers (`FrameReader` reads an image set when its index has `files`). Nothing is seeked; a missing or unreadable image raises `FrameIdentityError`.
+- **Verification** decodes every image and stores `dhash`/`content_hash` like for a video. A failure is an error, never a rebuild: re-listing the folder could renumber frames.
+- **Fingerprint:** a hash of the images' names and sizes. Rotation is 0 (EXIF orientation is not applied, like rotation metadata on videos), `fps_nominal` is none.
+- **Not in synchronized groups:** the images aren't moments in time, so there is nothing to sync. Calibration and multi-view geometry don't apply.
+- **Relinking** (01 §Project): the folder must hold every image in the index; a missing folder serves 404 `file_not_found` like a missing video file.
+
+Code: `skellyclicker_frames/images.py` (listing, natural order, `build_image_set_index`, `decode_image`), `index.py`, `reader.py`, `verify.py`; in the app `video/probe.py` (a folder is probed as an image set) and `video/indexer.py` (`index_image_set`). Adding a folder path to a group adds an image set (`POST /groups/{gid}/videos`, "Choose image folder…" in Add recording).
+
 ## Exact frame decoding
 
 ```python
@@ -155,6 +169,7 @@ backend/workers/frames/skellyclicker_frames/
   colors.py         # the single yuv→rgb path
   hashing.py        # dhash, content_hash
   verify.py         # verification decode pass
+  images.py         # image sets: a folder of images as frames (§Image sets)
   testing/barcode.py  # synthetic video generator + barcode decoder (here so worker envs can run check 5)
 ```
 
@@ -162,5 +177,5 @@ The app's `indexer.py` stores the index as parquet and runs the verification pas
 
 ## Open questions
 
-- Is any lab footage in formats PyAV/FFmpeg handles poorly (e.g. proprietary camera containers, image sequences)? Image-folder "videos" (a sequence of PNG/TIFF) are easy to support with a different reader behind the same interface. Should they be in M1?
+- Is any lab footage in formats PyAV/FFmpeg handles poorly (e.g. proprietary camera containers)? ~~Image sequences~~: built as image sets (above).
 - ~~Default image format for labeling?~~ Decided: JPEG q92, with PNG as the lossless toggle (WebP encode cost measured too high; see the frame endpoint above).

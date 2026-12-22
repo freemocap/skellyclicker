@@ -6,14 +6,32 @@ the project's JSON and CSV files are copied to ``backups/v{from}-{timestamp}/``.
 
 from __future__ import annotations
 
+import json
 import shutil
 from collections.abc import Callable
 from pathlib import Path
 
+from skellyclicker.core.atomic import atomic_write_json
 from skellyclicker.core.models import PROJECT_SCHEMA_VERSION, utc_now
 
 Migration = Callable[[Path], None]
-MIGRATIONS: dict[int, Migration] = {}
+
+
+def _set_version(path: Path, version: int) -> None:
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    raw["schema_version"] = version
+    atomic_write_json(path, raw)
+
+
+def _to_2(root: Path) -> None:
+    """2: videos gain ``media`` ("video" or "images", for image sets). Every existing video is
+    a video file, which is the default, so only the version numbers change."""
+    for group_file in root.glob("groups/*/group.json"):
+        _set_version(group_file, 2)
+    _set_version(root / "skellyclicker_project.json", 2)
+
+
+MIGRATIONS: dict[int, Migration] = {2: _to_2}
 
 
 class SchemaTooNewError(RuntimeError):

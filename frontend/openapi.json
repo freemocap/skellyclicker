@@ -2881,6 +2881,170 @@
         }
       }
     },
+    "/api/videos/relink": {
+      "post": {
+        "tags": [
+          "videos"
+        ],
+        "summary": "Relink Videos",
+        "description": "Point moved videos (and image sets) at their new place (job ``relink``). A path is\naccepted when it has the video's fingerprint, or its frames show the same pictures as the\nverified index; never a different video. A dry run also searches ``roots`` and the\nproject's video folders for missing videos. Report: ``GET /videos/relink/{job_id}/report``.",
+        "operationId": "relink_videos",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelinkStarted"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/videos/relink/{job_id}/report": {
+      "get": {
+        "tags": [
+          "videos"
+        ],
+        "summary": "Relink Report",
+        "operationId": "relink_report",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelinkReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
     "/api/labels": {
       "get": {
         "tags": [
@@ -4276,6 +4440,170 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/LegacyImportReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/api/imports/dlc": {
+      "post": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Import Dlc Project",
+        "description": "Labels (and the trained model) of a DeepLabCut project (01 \u00a7Importers). Each\n``labeled-data`` folder goes on a matching video of the project, a video file found on disk\n(added to the group), or an image set of its images. With ``dry_run`` (the default) nothing\nchanges and ``GET /imports/dlc/{job_id}/report`` says what would.",
+        "operationId": "import_dlc_project",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DlcImportRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportStarted"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/imports/dlc/{job_id}/report": {
+      "get": {
+        "tags": [
+          "imports"
+        ],
+        "summary": "Dlc Import Report",
+        "operationId": "dlc_import_report",
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Job Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DlcImportReport"
                 }
               }
             }
@@ -7892,6 +8220,78 @@
         }
       }
     },
+    "/api/debug": {
+      "get": {
+        "tags": [
+          "meta"
+        ],
+        "summary": "Get Debug Report",
+        "description": "Read-only snapshot of the backend for bug reports (versions, project, jobs, runs,\nenvironments, logs). Never fails: unreadable sections are listed in ``errors``.",
+        "operationId": "get_debug_report",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DebugReport"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "tags": [
@@ -8988,6 +9388,105 @@
         "type": "object",
         "title": "CreateSnapshotRequest"
       },
+      "DebugReport": {
+        "properties": {
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Generated At"
+          },
+          "app": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "App",
+            "default": {}
+          },
+          "settings": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Settings",
+            "default": {}
+          },
+          "project": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project"
+          },
+          "jobs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Jobs",
+            "default": []
+          },
+          "runs": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Runs",
+            "default": []
+          },
+          "models": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Models",
+            "default": []
+          },
+          "environments": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Environments",
+            "default": []
+          },
+          "inference_sessions": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Inference Sessions",
+            "default": []
+          },
+          "logs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Logs",
+            "default": []
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "generated_at"
+        ],
+        "title": "DebugReport"
+      },
       "DefaultPaths": {
         "properties": {
           "projects_root": {
@@ -9031,6 +9530,537 @@
         },
         "type": "object",
         "title": "DefaultPaths"
+      },
+      "DlcCandidate": {
+        "properties": {
+          "target": {
+            "$ref": "#/components/schemas/FolderTarget"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "found_by": {
+            "type": "string",
+            "enum": [
+              "name",
+              "video_sets",
+              "dlc_videos",
+              "search"
+            ],
+            "title": "Found By"
+          },
+          "checked": {
+            "type": "integer",
+            "title": "Checked",
+            "default": 0
+          },
+          "matched": {
+            "type": "integer",
+            "title": "Matched",
+            "default": 0
+          },
+          "corrected": {
+            "type": "integer",
+            "title": "Corrected",
+            "default": 0
+          },
+          "score": {
+            "type": "number",
+            "title": "Score",
+            "default": 0.0
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          }
+        },
+        "type": "object",
+        "required": [
+          "target",
+          "label",
+          "found_by"
+        ],
+        "title": "DlcCandidate"
+      },
+      "DlcFolderReport": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "images": {
+            "type": "integer",
+            "title": "Images"
+          },
+          "labeled_images": {
+            "type": "integer",
+            "title": "Labeled Images"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/DlcCandidate"
+            },
+            "type": "array",
+            "title": "Candidates"
+          },
+          "target": {
+            "$ref": "#/components/schemas/FolderTarget"
+          },
+          "chosen_by": {
+            "type": "string",
+            "enum": [
+              "check",
+              "user",
+              "default"
+            ],
+            "title": "Chosen By"
+          },
+          "to_video": {
+            "type": "integer",
+            "title": "To Video",
+            "default": 0
+          },
+          "to_image_set": {
+            "type": "integer",
+            "title": "To Image Set",
+            "default": 0
+          },
+          "left_out": {
+            "type": "integer",
+            "title": "Left Out",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "images",
+          "labeled_images",
+          "points",
+          "candidates",
+          "target",
+          "chosen_by"
+        ],
+        "title": "DlcFolderReport"
+      },
+      "DlcImportReport": {
+        "properties": {
+          "dlc_path": {
+            "type": "string",
+            "title": "Dlc Path"
+          },
+          "task": {
+            "type": "string",
+            "title": "Task"
+          },
+          "scorer": {
+            "type": "string",
+            "title": "Scorer"
+          },
+          "engine": {
+            "type": "string",
+            "title": "Engine"
+          },
+          "bodyparts": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Bodyparts"
+          },
+          "folders": {
+            "items": {
+              "$ref": "#/components/schemas/DlcFolderReport"
+            },
+            "type": "array",
+            "title": "Folders"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/LegacyPointReport"
+            },
+            "type": "array",
+            "title": "Points"
+          },
+          "keypoints_added": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Keypoints Added",
+            "default": []
+          },
+          "edges_added": {
+            "items": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Edges Added",
+            "default": []
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "group_name": {
+            "type": "string",
+            "title": "Group Name"
+          },
+          "new_group": {
+            "type": "boolean",
+            "title": "New Group"
+          },
+          "checks": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "$ref": "#/components/schemas/FrameCheck"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Checks",
+            "default": {}
+          },
+          "observations": {
+            "type": "integer",
+            "title": "Observations",
+            "default": 0
+          },
+          "absent": {
+            "type": "integer",
+            "title": "Absent",
+            "default": 0
+          },
+          "frames": {
+            "type": "integer",
+            "title": "Frames",
+            "default": 0
+          },
+          "unchanged": {
+            "type": "integer",
+            "title": "Unchanged",
+            "default": 0
+          },
+          "conflicts": {
+            "type": "integer",
+            "title": "Conflicts",
+            "default": 0
+          },
+          "on_conflict": {
+            "type": "string",
+            "enum": [
+              "keep",
+              "replace"
+            ],
+            "title": "On Conflict",
+            "default": "keep"
+          },
+          "out_of_image": {
+            "type": "integer",
+            "title": "Out Of Image",
+            "default": 0
+          },
+          "collisions": {
+            "type": "integer",
+            "title": "Collisions",
+            "default": 0
+          },
+          "new_video_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "New Video Ids",
+            "default": []
+          },
+          "model": {
+            "$ref": "#/components/schemas/DlcModelReport"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings",
+            "default": []
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied",
+            "default": false
+          },
+          "action_ids": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Action Ids",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "dlc_path",
+          "task",
+          "scorer",
+          "engine",
+          "bodyparts",
+          "folders",
+          "points",
+          "group_name",
+          "new_group",
+          "model"
+        ],
+        "title": "DlcImportReport"
+      },
+      "DlcImportRequest": {
+        "properties": {
+          "dlc_path": {
+            "type": "string",
+            "title": "Dlc Path"
+          },
+          "group_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Id"
+          },
+          "group_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Name"
+          },
+          "folder_targets": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/FolderTarget"
+            },
+            "type": "object",
+            "title": "Folder Targets",
+            "default": {}
+          },
+          "unmatched": {
+            "type": "string",
+            "enum": [
+              "image_set",
+              "skip"
+            ],
+            "title": "Unmatched",
+            "default": "image_set"
+          },
+          "search_paths": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Search Paths",
+            "default": []
+          },
+          "keypoint_map": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Keypoint Map",
+            "default": {}
+          },
+          "on_conflict": {
+            "type": "string",
+            "enum": [
+              "keep",
+              "replace"
+            ],
+            "title": "On Conflict",
+            "default": "keep"
+          },
+          "use_corrections": {
+            "type": "boolean",
+            "title": "Use Corrections",
+            "default": true
+          },
+          "adopt_model": {
+            "type": "boolean",
+            "title": "Adopt Model",
+            "default": true
+          },
+          "checks": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "additionalProperties": {
+                    "$ref": "#/components/schemas/FrameCheck"
+                  },
+                  "type": "object"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checks"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "dlc_path"
+        ],
+        "title": "DlcImportRequest"
+      },
+      "DlcModelReport": {
+        "properties": {
+          "adoptable": {
+            "type": "boolean",
+            "title": "Adoptable"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "model_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model Id"
+          },
+          "iterations": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Iterations",
+            "default": []
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/DlcRunReport"
+            },
+            "type": "array",
+            "title": "Runs",
+            "default": []
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes",
+            "default": 0
+          },
+          "linked_bytes": {
+            "type": "integer",
+            "title": "Linked Bytes",
+            "default": 0
+          },
+          "copied_bytes": {
+            "type": "integer",
+            "title": "Copied Bytes",
+            "default": 0
+          },
+          "retrainable": {
+            "type": "boolean",
+            "title": "Retrainable",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "adoptable"
+        ],
+        "title": "DlcModelReport"
+      },
+      "DlcRunReport": {
+        "properties": {
+          "iteration": {
+            "type": "integer",
+            "title": "Iteration"
+          },
+          "shuffle": {
+            "type": "integer",
+            "title": "Shuffle"
+          },
+          "checkpoints": {
+            "type": "integer",
+            "title": "Checkpoints"
+          },
+          "best_epochs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Epochs"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "iteration",
+          "shuffle",
+          "checkpoints",
+          "best_epochs"
+        ],
+        "title": "DlcRunReport"
       },
       "EnvJobStarted": {
         "properties": {
@@ -9495,6 +10525,37 @@
           "checks"
         ],
         "title": "ExportSummary"
+      },
+      "FolderTarget": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "video",
+              "file",
+              "images",
+              "skip"
+            ],
+            "title": "Kind"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "title": "FolderTarget",
+        "description": "Where a ``labeled-data`` folder's labels go: a project video (``ref`` = video_id), a\nvideo file to add (``ref`` = its path), an image set of its images, or nowhere."
       },
       "FrameCheck": {
         "properties": {
@@ -10067,6 +11128,13 @@
             "type": "array",
             "title": "Problems"
           },
+          "missing_video_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Video Ids"
+          },
           "shared_frame_range": {
             "anyOf": [
               {
@@ -10103,6 +11171,7 @@
           "videos",
           "removed_videos",
           "problems",
+          "missing_video_ids",
           "shared_frame_range",
           "labeled_frames",
           "complete_frames"
@@ -10309,6 +11378,7 @@
               "index",
               "verify",
               "import",
+              "relink",
               "sample",
               "export",
               "train",
@@ -12224,6 +13294,172 @@
         ],
         "title": "RecentProject"
       },
+      "RelinkItem": {
+        "properties": {
+          "video_id": {
+            "type": "string",
+            "title": "Video Id"
+          },
+          "group_id": {
+            "type": "string",
+            "title": "Group Id"
+          },
+          "group_name": {
+            "type": "string",
+            "title": "Group Name"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "media": {
+            "type": "string",
+            "title": "Media"
+          },
+          "old_path": {
+            "type": "string",
+            "title": "Old Path"
+          },
+          "missing": {
+            "type": "boolean",
+            "title": "Missing"
+          },
+          "new_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "New Path"
+          },
+          "how": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "fingerprint",
+                  "pictures"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "How"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          },
+          "tried": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tried",
+            "default": []
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "video_id",
+          "group_id",
+          "group_name",
+          "name",
+          "media",
+          "old_path",
+          "missing"
+        ],
+        "title": "RelinkItem"
+      },
+      "RelinkReport": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RelinkItem"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "searched": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Searched"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "default": false
+          },
+          "applied": {
+            "type": "boolean",
+            "title": "Applied",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "searched"
+        ],
+        "title": "RelinkReport"
+      },
+      "RelinkRequest": {
+        "properties": {
+          "paths": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Paths",
+            "default": {}
+          },
+          "roots": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Roots",
+            "default": []
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "RelinkRequest"
+      },
+      "RelinkStarted": {
+        "properties": {
+          "job": {
+            "$ref": "#/components/schemas/Job"
+          }
+        },
+        "type": "object",
+        "required": [
+          "job"
+        ],
+        "title": "RelinkStarted"
+      },
       "RenameModelRequest": {
         "properties": {
           "name": {
@@ -14057,6 +15293,15 @@
           "path": {
             "type": "string",
             "title": "Path"
+          },
+          "media": {
+            "type": "string",
+            "enum": [
+              "video",
+              "images"
+            ],
+            "title": "Media",
+            "default": "video"
           },
           "fingerprint": {
             "type": "string",

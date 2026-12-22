@@ -294,6 +294,22 @@ const injectedRtkApi = api
         query: (queryArg) => ({ url: `/api/videos/${queryArg.videoId}/index` }),
         providesTags: ["videos"],
       }),
+      relinkVideos: build.mutation<RelinkVideosApiResponse, RelinkVideosApiArg>(
+        {
+          query: (queryArg) => ({
+            url: `/api/videos/relink`,
+            method: "POST",
+            body: queryArg.relinkRequest,
+          }),
+          invalidatesTags: ["videos"],
+        },
+      ),
+      relinkReport: build.query<RelinkReportApiResponse, RelinkReportApiArg>({
+        query: (queryArg) => ({
+          url: `/api/videos/relink/${queryArg.jobId}/report`,
+        }),
+        providesTags: ["videos"],
+      }),
       getLabels: build.query<GetLabelsApiResponse, GetLabelsApiArg>({
         query: (queryArg) => ({
           url: `/api/labels`,
@@ -448,6 +464,26 @@ const injectedRtkApi = api
       }),
       importReport: build.query<ImportReportApiResponse, ImportReportApiArg>({
         query: (queryArg) => ({ url: `/api/imports/${queryArg.jobId}/report` }),
+        providesTags: ["imports"],
+      }),
+      importDlcProject: build.mutation<
+        ImportDlcProjectApiResponse,
+        ImportDlcProjectApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/imports/dlc`,
+          method: "POST",
+          body: queryArg.dlcImportRequest,
+        }),
+        invalidatesTags: ["imports"],
+      }),
+      dlcImportReport: build.query<
+        DlcImportReportApiResponse,
+        DlcImportReportApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/imports/dlc/${queryArg.jobId}/report`,
+        }),
         providesTags: ["imports"],
       }),
       listDatasets: build.query<ListDatasetsApiResponse, ListDatasetsApiArg>({
@@ -807,6 +843,13 @@ const injectedRtkApi = api
         }),
         providesTags: ["fs"],
       }),
+      getDebugReport: build.query<
+        GetDebugReportApiResponse,
+        GetDebugReportApiArg
+      >({
+        query: () => ({ url: `/api/debug` }),
+        providesTags: ["meta"],
+      }),
       health: build.query<HealthApiResponse, HealthApiArg>({
         query: () => ({ url: `/api/health` }),
         providesTags: ["meta"],
@@ -972,6 +1015,16 @@ export type GetIndexApiResponse =
 export type GetIndexApiArg = {
   videoId: string;
 };
+export type RelinkVideosApiResponse =
+  /** status 202 Successful Response */ RelinkStarted;
+export type RelinkVideosApiArg = {
+  relinkRequest: RelinkRequest;
+};
+export type RelinkReportApiResponse =
+  /** status 200 Successful Response */ RelinkReport;
+export type RelinkReportApiArg = {
+  jobId: string;
+};
 export type GetLabelsApiResponse =
   /** status 200 Successful Response */ LabelsResponse;
 export type GetLabelsApiArg = {
@@ -1061,6 +1114,16 @@ export type ImportLegacyCsvApiArg = {
 export type ImportReportApiResponse =
   /** status 200 Successful Response */ LegacyImportReport;
 export type ImportReportApiArg = {
+  jobId: string;
+};
+export type ImportDlcProjectApiResponse =
+  /** status 202 Successful Response */ ImportStarted;
+export type ImportDlcProjectApiArg = {
+  dlcImportRequest: DlcImportRequest;
+};
+export type DlcImportReportApiResponse =
+  /** status 200 Successful Response */ DlcImportReport;
+export type DlcImportReportApiArg = {
   jobId: string;
 };
 export type ListDatasetsApiResponse =
@@ -1270,6 +1333,9 @@ export type BrowseApiArg = {
   show?: "folders" | "videos" | "all";
   hidden?: boolean;
 };
+export type GetDebugReportApiResponse =
+  /** status 200 Successful Response */ DebugReport;
+export type GetDebugReportApiArg = void;
 export type HealthApiResponse = /** status 200 Successful Response */ Health;
 export type HealthApiArg = void;
 export type RecentProject = {
@@ -1410,6 +1476,7 @@ export type Video = {
   group_id: string;
   camera_id?: string | null;
   path: string;
+  media?: "video" | "images";
   fingerprint: string;
   width: number;
   height: number;
@@ -1428,6 +1495,7 @@ export type GroupSummary = {
   videos: Video[];
   removed_videos: Video[];
   problems: string[];
+  missing_video_ids: string[];
   shared_frame_range: [number, number] | null;
   labeled_frames: number;
   complete_frames: number;
@@ -1462,6 +1530,7 @@ export type Job = {
     | "index"
     | "verify"
     | "import"
+    | "relink"
     | "sample"
     | "export"
     | "train"
@@ -1633,6 +1702,36 @@ export type IndexSummary = {
   duration_s: number;
   index_version: string;
   warnings: string[];
+};
+export type RelinkStarted = {
+  job: Job;
+};
+export type RelinkRequest = {
+  paths?: {
+    [key: string]: string;
+  };
+  roots?: string[];
+  dry_run?: boolean;
+};
+export type RelinkItem = {
+  video_id: string;
+  group_id: string;
+  group_name: string;
+  name: string;
+  media: string;
+  old_path: string;
+  missing: boolean;
+  new_path?: string | null;
+  how?: ("fingerprint" | "pictures") | null;
+  problem?: string | null;
+  tried?: string[];
+  applied?: boolean;
+};
+export type RelinkReport = {
+  items: RelinkItem[];
+  searched: string[];
+  truncated?: boolean;
+  applied?: boolean;
 };
 export type Observation = {
   video_id: string;
@@ -1882,6 +1981,106 @@ export type LegacyImportReport = {
   warnings?: string[];
   applied?: boolean;
   action_id?: string | null;
+};
+export type FolderTarget = {
+  kind: "video" | "file" | "images" | "skip";
+  ref?: string | null;
+};
+export type DlcImportRequest = {
+  dlc_path: string;
+  group_id?: string | null;
+  group_name?: string | null;
+  folder_targets?: {
+    [key: string]: FolderTarget;
+  };
+  unmatched?: "image_set" | "skip";
+  search_paths?: string[];
+  keypoint_map?: {
+    [key: string]: string | null;
+  };
+  on_conflict?: "keep" | "replace";
+  use_corrections?: boolean;
+  adopt_model?: boolean;
+  checks?: {
+    [key: string]: {
+      [key: string]: FrameCheck;
+    };
+  } | null;
+  dry_run?: boolean;
+};
+export type DlcCandidate = {
+  target: FolderTarget;
+  label: string;
+  found_by: "name" | "video_sets" | "dlc_videos" | "search";
+  checked?: number;
+  matched?: number;
+  corrected?: number;
+  score?: number;
+  problem?: string | null;
+};
+export type DlcFolderReport = {
+  name: string;
+  images: number;
+  labeled_images: number;
+  points: number;
+  candidates: DlcCandidate[];
+  target: FolderTarget;
+  chosen_by: "check" | "user" | "default";
+  to_video?: number;
+  to_image_set?: number;
+  left_out?: number;
+};
+export type DlcRunReport = {
+  iteration: number;
+  shuffle: number;
+  checkpoints: number;
+  best_epochs: number | null;
+  run_id?: string | null;
+};
+export type DlcModelReport = {
+  adoptable: boolean;
+  reason?: string;
+  model_id?: string | null;
+  iterations?: number[];
+  runs?: DlcRunReport[];
+  size_bytes?: number;
+  linked_bytes?: number;
+  copied_bytes?: number;
+  retrainable?: boolean;
+};
+export type DlcImportReport = {
+  dlc_path: string;
+  task: string;
+  scorer: string;
+  engine: string;
+  bodyparts: string[];
+  folders: DlcFolderReport[];
+  points: LegacyPointReport[];
+  keypoints_added?: string[];
+  edges_added?: string[][];
+  group_id?: string | null;
+  group_name: string;
+  new_group: boolean;
+  checks?: {
+    [key: string]: {
+      [key: string]: FrameCheck;
+    };
+  };
+  observations?: number;
+  absent?: number;
+  frames?: number;
+  unchanged?: number;
+  conflicts?: number;
+  on_conflict?: "keep" | "replace";
+  out_of_image?: number;
+  collisions?: number;
+  new_video_ids?: string[];
+  model: DlcModelReport;
+  warnings?: string[];
+  applied?: boolean;
+  action_ids?: {
+    [key: string]: string;
+  };
 };
 export type SnapshotSelection = {
   group_ids?: string[] | null;
@@ -2373,6 +2572,35 @@ export type FsListing = {
   truncated: boolean;
   places: FsPlace[];
 };
+export type DebugReport = {
+  generated_at: string;
+  app?: {
+    [key: string]: any;
+  };
+  settings?: {
+    [key: string]: any;
+  };
+  project?: {
+    [key: string]: any;
+  } | null;
+  jobs?: {
+    [key: string]: any;
+  }[];
+  runs?: {
+    [key: string]: any;
+  }[];
+  models?: {
+    [key: string]: any;
+  }[];
+  environments?: {
+    [key: string]: any;
+  }[];
+  inference_sessions?: {
+    [key: string]: any;
+  }[];
+  logs?: string[];
+  errors?: string[];
+};
 export type Health = {
   ok?: boolean;
   version: string;
@@ -2413,6 +2641,8 @@ export const {
   useGetVideoQuery,
   usePatchVideoMutation,
   useGetIndexQuery,
+  useRelinkVideosMutation,
+  useRelinkReportQuery,
   useGetLabelsQuery,
   useGetMomentQuery,
   usePutObservationsMutation,
@@ -2429,6 +2659,8 @@ export const {
   useRevertSessionMutation,
   useImportLegacyCsvMutation,
   useImportReportQuery,
+  useImportDlcProjectMutation,
+  useDlcImportReportQuery,
   useListDatasetsQuery,
   useCreateDatasetMutation,
   useGetDatasetQuery,
@@ -2470,5 +2702,6 @@ export const {
   useCancelJobMutation,
   useJobLogQuery,
   useBrowseQuery,
+  useGetDebugReportQuery,
   useHealthQuery,
 } = injectedRtkApi;

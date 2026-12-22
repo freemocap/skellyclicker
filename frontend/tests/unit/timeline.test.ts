@@ -12,6 +12,7 @@ function summary(kind: GroupSummary['group']['kind'], videos: Video[], range: [n
     videos,
     removed_videos: [],
     problems: [],
+    missing_video_ids: [],
     shared_frame_range: range,
     labeled_frames: 0,
     complete_frames: 0,

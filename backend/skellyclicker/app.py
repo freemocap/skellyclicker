@@ -23,6 +23,7 @@ from skellyclicker.api import (
     backends,
     calibration,
     datasets,
+    debug,
     errors,
     fs,
     groups,
@@ -131,6 +132,7 @@ def create_app(
         runs,
         jobs,
         fs,
+        debug,
     )
     for module in modules:
         app.include_router(

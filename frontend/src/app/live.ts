@@ -94,6 +94,7 @@ export class Live {
         dispatch(api.util.invalidateTags(['jobs']));
         break;
       case 'video.indexed':
+      case 'video.relinked':
         dispatch(api.util.invalidateTags(['groups', 'videos']));
         break;
       case 'calibration.changed':

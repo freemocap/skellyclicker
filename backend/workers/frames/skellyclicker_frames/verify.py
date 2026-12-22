@@ -29,6 +29,8 @@ class IndexVerification:
 
 
 def verify_index(path: str | Path, index: FrameIndex) -> IndexVerification:
+    if index.files is not None:
+        return _verify_image_set(Path(path), index)
     decoded_pts: list[int] = []
     dhashes: list[int] = []
     chashes: list[int] = []
@@ -59,6 +61,36 @@ def verify_index(path: str | Path, index: FrameIndex) -> IndexVerification:
     return IndexVerification(
         ok=True,
         decoded_count=len(decoded_pts),
+        first_mismatch=None,
+        message="ok",
+        dhash=np.array(dhashes, dtype=np.int64),
+        content_hash=np.array(chashes, dtype=np.int64),
+    )
+
+
+def _verify_image_set(folder: Path, index: FrameIndex) -> IndexVerification:
+    """Decode every image of the set (all present, all the same size) and hash it."""
+    from skellyclicker_frames.images import decode_image
+
+    assert index.files is not None
+    dhashes: list[int] = []
+    chashes: list[int] = []
+    size = None
+    for i, name in enumerate(index.files):
+        try:
+            rgb = frame_to_rgb(decode_image(folder / name))
+        except (OSError, av.error.FFmpegError, RuntimeError) as e:
+            return _fail(i, i, f"image {i} ({name}): {e}")
+        if size is None:
+            size = rgb.shape
+        elif rgb.shape != size:
+            return _fail(i, i, f"image {i} ({name}) is {rgb.shape[1]}×{rgb.shape[0]}, not "
+                               f"{size[1]}×{size[0]}")  # fmt: skip
+        dhashes.append(dhash(rgb))
+        chashes.append(content_hash(rgb))
+    return IndexVerification(
+        ok=True,
+        decoded_count=len(index.files),
         first_mismatch=None,
         message="ok",
         dhash=np.array(dhashes, dtype=np.int64),

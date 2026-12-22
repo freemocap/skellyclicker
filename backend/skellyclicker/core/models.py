@@ -16,14 +16,16 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 
 from skellyclicker.core.ids import new_id, slugify
 
-PROJECT_SCHEMA_VERSION = 1
-GROUP_SCHEMA_VERSION = 1
+PROJECT_SCHEMA_VERSION = 2
+GROUP_SCHEMA_VERSION = 2  # 2: Video.media (image sets)
 
 GroupKind = Literal["single", "synchronized", "unsynchronized"]
 Visibility = Literal["visible", "occluded", "absent"]
 Origin = Literal["human", "accepted_prediction", "accepted_projection", "imported"]
 FrameStatus = Literal["in_progress", "complete", "skipped", "flagged"]
 IndexStatus = Literal["pending", "indexing", "ready", "error"]
+Media = Literal["video", "images"]
+"""A video file, or an image set: a folder of still images used like a video (02 §Image sets)."""
 
 
 def utc_now() -> datetime:
@@ -145,7 +147,8 @@ class Video(_Model):
     video_id: str = Field(default_factory=new_id)
     group_id: str
     camera_id: str | None = None
-    path: str
+    path: str  # the video file, or an image set's folder
+    media: Media = "video"
     fingerprint: str
     width: int
     height: int

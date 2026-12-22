@@ -6,6 +6,9 @@ is applied. :func:`build_frame_index` computes that mapping, plus what the reade
 needs to seek exactly, either from a packet scan (fast, no decoding) or from a full
 decode (slow, used when the packet scan cannot be trusted; see
 :func:`skellyclicker_frames.verify.verify_index`).
+
+An image set (a folder of still images, :mod:`skellyclicker_frames.images`) has an index
+too: ``files`` lists its images, and ``frame_index`` ``i`` is ``files[i]``.
 """
 
 from __future__ import annotations
@@ -18,7 +21,7 @@ from typing import Literal
 import av
 import numpy as np
 
-IndexMethod = Literal["packets", "decode"]
+IndexMethod = Literal["packets", "decode", "images"]
 
 
 class FrameIndexError(RuntimeError):
@@ -34,6 +37,9 @@ class FrameIndex:
     ``seek_pts`` is the PTS of the keyframe to seek to before decoding forward to the
     frame. It is usually the PTS of an indexed keyframe, but can belong to a packet the
     edit list hides (then no ``frame_index`` has that PTS), so it is stored as a PTS.
+
+    ``files`` is set for an image set only: the image file names, in frame order (``pts`` is
+    then just ``0..N-1``).
     """
 
     pts: np.ndarray  # int64, strictly increasing
@@ -43,11 +49,18 @@ class FrameIndex:
     method: IndexMethod
     hidden_packets: int = 0  # packets the edit list discards (not frames)
     warnings: tuple[str, ...] = field(default=())
+    files: tuple[str, ...] | None = None
 
     def __post_init__(self) -> None:
         n = len(self.pts)
         if not (len(self.is_keyframe) == len(self.seek_pts) == n):
             raise ValueError("FrameIndex arrays must have equal length")
+        if self.files is not None and len(self.files) != n:
+            raise ValueError("FrameIndex files must have one entry per frame")
+
+    @property
+    def is_image_set(self) -> bool:
+        return self.files is not None
 
     @property
     def frame_count(self) -> int:
@@ -77,13 +90,16 @@ class FrameIndex:
         return bool(np.max(np.abs(deltas - median)) > allowed)
 
     def to_columns(self) -> dict[str, np.ndarray]:
-        return {
+        columns = {
             "frame_index": np.arange(self.frame_count, dtype=np.int64),
             "pts": self.pts,
             "time_s": self.time_s,
             "is_keyframe": self.is_keyframe,
             "seek_pts": self.seek_pts,
         }
+        if self.files is not None:
+            columns["file"] = np.array(self.files, dtype=str)
+        return columns
 
     @classmethod
     def from_columns(
@@ -98,6 +114,7 @@ class FrameIndex:
         frame_index = np.asarray(columns["frame_index"])
         if not np.array_equal(frame_index, np.arange(len(frame_index))):
             raise FrameIndexError("frame_index column must be 0..N-1 in order")
+        files = columns.get("file")
         return cls(
             pts=np.asarray(columns["pts"], dtype=np.int64),
             is_keyframe=np.asarray(columns["is_keyframe"], dtype=bool),
@@ -106,6 +123,7 @@ class FrameIndex:
             method=method,
             hidden_packets=hidden_packets,
             warnings=warnings,
+            files=None if files is None else tuple(str(f) for f in files),
         )
 
 
@@ -123,6 +141,7 @@ def save_npz(index: FrameIndex, path: str | Path) -> None:
         time_base=np.array([index.time_base.numerator, index.time_base.denominator], np.int64),
         method=np.array(index.method),
         hidden_packets=np.array(index.hidden_packets, np.int64),
+        **({} if index.files is None else {"files": np.array(index.files, dtype=str)}),
     )
     tmp.replace(path)
 
@@ -130,13 +149,16 @@ def save_npz(index: FrameIndex, path: str | Path) -> None:
 def load_npz(path: str | Path) -> FrameIndex:
     with np.load(path, allow_pickle=False) as data:
         num, den = (int(v) for v in data["time_base"])
+        columns = {
+            "frame_index": np.arange(len(data["pts"]), dtype=np.int64),
+            "pts": data["pts"],
+            "is_keyframe": data["is_keyframe"],
+            "seek_pts": data["seek_pts"],
+        }
+        if "files" in data.files:  # ("file" can't be a savez keyword)
+            columns["file"] = data["files"]
         return FrameIndex.from_columns(
-            {
-                "frame_index": np.arange(len(data["pts"]), dtype=np.int64),
-                "pts": data["pts"],
-                "is_keyframe": data["is_keyframe"],
-                "seek_pts": data["seek_pts"],
-            },
+            columns,
             time_base=Fraction(num, den),
             method=str(data["method"]),  # type: ignore[arg-type]
             hidden_packets=int(data["hidden_packets"]),
@@ -231,7 +253,12 @@ def _index_from_decode(
 
 
 def build_frame_index(path: str | Path, method: IndexMethod = "packets") -> FrameIndex:
-    """Build the frame index of the first video stream in ``path``."""
+    """Build the frame index of the first video stream in ``path``, or of the image set in
+    ``path`` if it is a folder (``method`` is then ignored)."""
+    if Path(path).is_dir():
+        from skellyclicker_frames.images import build_image_set_index
+
+        return build_image_set_index(path)
     with av.open(str(path)) as container:
         if not container.streams.video:
             raise FrameIndexError(f"no video stream in {path}")

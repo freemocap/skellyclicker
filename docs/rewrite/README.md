@@ -88,7 +88,7 @@ These hold across all components. A change to any of them needs a schema version
 
 | Contract | Definition | Owner doc |
 |----------|------------|-----------|
-| Frame identity | `frame_index` = 0-based position in **presentation order** of the decoded video stream, as produced by the project's frame indexer (PyAV). PTS is stored alongside for verification. | [02](components/02-video-and-frame-access.md#frame-identity) |
+| Frame identity | `frame_index` = 0-based position in **presentation order** of the decoded video stream, as produced by the project's frame indexer (PyAV). PTS is stored alongside for verification. For an **image set** (a folder of still images used like a video, schema 2) it is the position in the file list fixed when the set was indexed. | [02](components/02-video-and-frame-access.md#frame-identity) |
 | Pixel coordinates | Float `(x, y)` in source resolution; the center of the top-left pixel is `(0.0, 0.0)`; x right, y down. Display transforms (zoom, pan, rotation for display) never reach storage. | [02](components/02-video-and-frame-access.md#pixel-coordinate-convention) |
 | Image content | Labels refer to **unmodified decoded pixels**. Brightness, contrast, gamma and CLAHE are display-only and never baked into exports. | [04](components/04-labeling-workspace.md#image-adjustments) |
 | Observation origin | `human`, `accepted_prediction`, `accepted_projection`, `imported`. Predictions and live projections are separate tables or derived values, never labels. | [01](components/01-project-and-data-model.md#observations) |

@@ -3,6 +3,9 @@
 :class:`FrameReader` returns the pixels of ``frame_index`` and nothing else: every
 returned frame's PTS is checked against the index, and a frame that cannot be reached
 exactly raises :class:`FrameIdentityError` instead of returning a nearby frame.
+
+For an image set (``path`` a folder, ``index.files`` set) frame ``i`` is the image file
+``index.files[i]``: nothing to seek, each image is decoded on its own.
 """
 
 from __future__ import annotations
@@ -35,6 +38,16 @@ class FrameReader:
         self.path = Path(path)
         self.index = index
         self._lock = threading.Lock()
+        self._frames: Iterator[av.VideoFrame] | None = None
+        self._last_pts: int | None = None  # PTS of the last frame taken from the decoder
+        self.seeks = 0  # number of container seeks done; for tests and profiling
+        if index.files is not None:
+            if not self.path.exists():
+                raise FileNotFoundError(2, "No such file or directory", str(self.path))
+            if not self.path.is_dir():
+                raise FrameIdentityError(f"{self.path}: an image set's index needs its folder")
+            self._container = None
+            return
         self._container = av.open(str(self.path))
         self._stream = self._container.streams.video[0]
         if threads:
@@ -44,9 +57,6 @@ class FrameReader:
             raise FrameIdentityError(
                 f"{self.path}: stream time base {self._stream.time_base} != index time base {index.time_base}"
             )
-        self._frames: Iterator[av.VideoFrame] | None = None
-        self._last_pts: int | None = None  # PTS of the last frame taken from the decoder
-        self.seeks = 0  # number of container seeks done; for tests and profiling
 
     # -- public -------------------------------------------------------------------
 
@@ -65,13 +75,16 @@ class FrameReader:
             raise IndexError(
                 f"frame_index {frame_index} out of range 0..{self.index.frame_count - 1}"
             )
+        if self.index.files is not None:
+            return self._get_image(frame_index)
         with self._lock:
             return self._get_locked(frame_index)
 
     def close(self) -> None:
         with self._lock:
             self._frames = None
-            self._container.close()
+            if self._container is not None:
+                self._container.close()
 
     def __enter__(self) -> FrameReader:  # noqa: PYI034 (no typing.Self on 3.10; no extra deps)
         return self
@@ -80,6 +93,16 @@ class FrameReader:
         self.close()
 
     # -- internals ----------------------------------------------------------------
+
+    def _get_image(self, frame_index: int) -> av.VideoFrame:
+        from skellyclicker_frames.images import decode_image
+
+        assert self.index.files is not None
+        path = self.path / self.index.files[frame_index]
+        try:
+            return decode_image(path)
+        except (OSError, av.error.FFmpegError) as e:
+            raise FrameIdentityError(f"{path}: could not read image {frame_index}: {e}") from e
 
     def _get_locked(self, frame_index: int) -> av.VideoFrame:
         target = int(self.index.pts[frame_index])

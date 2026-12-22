@@ -21,6 +21,7 @@ class GroupSummary(BaseModel):
     videos: list[Video]  # active videos, display order
     removed_videos: list[Video]  # removed with "ignore its data"
     problems: list[str]
+    missing_video_ids: list[str]  # active videos whose file or folder isn't at its path
     shared_frame_range: tuple[int, int] | None  # synchronized groups only
     labeled_frames: int
     complete_frames: int
@@ -65,6 +66,7 @@ def summarize(state: AppState, group_id: str) -> GroupSummary:
         videos=gf.active_videos(),
         removed_videos=[v for v in gf.videos.values() if not v.is_active],
         problems=p.group_problems(group_id),
+        missing_video_ids=[v.video_id for v in p.missing_videos(group_id)],
         shared_frame_range=p.shared_frame_range(group_id)
         if gf.group.kind == "synchronized"
         else None,

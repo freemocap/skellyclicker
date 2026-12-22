@@ -52,12 +52,13 @@ Prefix `/api`. (`{pid}` is implied by the single open project. The backend has o
 |--------|------|---------|
 | POST | `/discover` | Body `{path}` → `recording | parent{candidates[]} | folder_of_videos | error` (shape from the `sfn26` handoff doc) |
 | GET/POST | `/groups` | List (with stats, filterable by tag) / create |
-| GET/PATCH | `/groups/{gid}` | Detail incl. sync + calibration status. PATCH changes tags, `include_in_datasets`, offsets or kind; changing kind to `synchronized` runs the sync check |
+| GET/PATCH | `/groups/{gid}` | Detail incl. sync + calibration status and `missing_video_ids` (files not at their path). PATCH changes tags, `include_in_datasets`, offsets or kind; changing kind to `synchronized` runs the sync check |
 | DELETE | `/groups/{gid}?data=ignore\|delete` | Remove a group, ignoring or deleting its data ([01](01-project-and-data-model.md#removing-videos)) |
 | POST | `/groups/{gid}/videos` | Add videos. The fast checks run in the request: `409 needs_choice` if a video matches one whose data was ignored (call again with `previous_data=restore\|start_fresh`), `422 sync_check_failed` if container metadata already fails the sync check. Otherwise `202 {job, videos}`: an `index` job builds the frame indexes and re-runs the sync check on real frame counts (the job fails with `sync_check_failed` if the index disagrees with the container), then registers the videos and queues one `verify` job per video |
 | DELETE | `/groups/{gid}/videos/{vid}?data=ignore\|delete` | Remove a video from the group, ignoring or deleting its data |
 | GET/PATCH | `/videos/{vid}` | Metadata, index status, warnings, relink, `include_in_datasets` |
-| POST | `/videos/relink` | Bulk relink by fingerprint under a root |
+| POST | `/videos/relink` | Job (`relink`). `paths` (video_id → new file or folder) are checked and, unless `dry_run`, applied; a dry run also searches `roots` and the project's `video_root_hints` for the other missing videos. Accepted only with the same fingerprint or the same pictures as the verified index ([01](01-project-and-data-model.md#project)). Event `video.relinked` |
+| GET | `/videos/relink/{job_id}/report` | Per missing or chosen video: where it was found, how (`fingerprint` / `pictures`), or why not, the candidates refused, whether applied |
 | GET | `/videos/{vid}/frames/{i}` | Frame image (see [02](02-video-and-frame-access.md#frame-transport-to-the-frontend)) |
 | GET | `/videos/{vid}/thumbnails?start&stop&step&max_dim` | Timeline strip (sprite sheet) |
 | GET | `/videos/{vid}/index` | Frame index summary (count, VFR, keyframe spacing) |
@@ -81,6 +82,8 @@ Prefix `/api`. (`{pid}` is implied by the single open project. The backend has o
 | POST | `/imports` | Job: dry-run or apply importer ([01](01-project-and-data-model.md#importers)) |
 | POST | `/imports/legacy-csv` | Job (`import`): the original app's CSV + `tracked_points.json` into one group. `dry_run` (default) changes nothing; video/keypoint matches, `on_conflict` (`keep`/`replace`), `use_corrections`, and the dry run's `frame_check` to reuse are passed back when applying. Applying is one `import` action; new keypoints are added to the skeleton (event `project.changed`) |
 | GET | `/imports/{job_id}/report` | The import job's report: matches, counts (new / unchanged / conflicts / past the end / outside the image), frame check (matched, corrections, unchecked, rotated videos), warnings |
+| POST | `/imports/dlc` | Job (`import`): a DeepLabCut project's labels, each `labeled-data` folder onto a checked matching video (of the project, or a file found on disk and added) or an image set; and its trained PyTorch model adopted. `dry_run` (default) changes nothing; `folder_targets`, `keypoint_map`, `group_id`, `unmatched`, `on_conflict`, `use_corrections`, `adopt_model`, `search_paths` and the dry run's `checks` are passed back when applying. One `import` action per group ([01](01-project-and-data-model.md#importers)) |
+| GET | `/imports/dlc/{job_id}/report` | Its report: per folder the candidates with their check, the target and where the images go; bodyparts; edges added; counts; the model (adoptable, runs, size, retrainable); warnings |
 
 ### Calibration & geometry ([05](05-calibration-and-multiview-geometry.md))
 | Method | Path | Purpose |
@@ -138,6 +141,12 @@ Prefix `/api`. (`{pid}` is implied by the single open project. The backend has o
 | GET | `/jobs/{jid}` | Snapshot (state, progress, last events) |
 | POST | `/jobs/{jid}/cancel` | Cooperative cancel → SIGTERM → SIGKILL after grace period |
 | GET | `/jobs/{jid}/log` | Full log file |
+
+### Meta
+| Method | Path | Purpose |
+|--------|------|---------|
+| GET | `/health` | Version, open project, `LogHub` session id (polled by the frontend) |
+| GET | `/debug` | Debug report for bug reports (`api/debug.py`): versions and platform (git commit from a checkout), user settings without the author name, the open project's groups and videos (whether each file still exists, index status and warnings, sync problems), the last 50 jobs (tracebacks trimmed), runs, models, worker environments, inference sessions and the last 300 log lines. Read-only; project data is read under `AppState.lock` (waits up to 2 s, then reads anyway and says so). Never fails: an unreadable section stays empty and is listed in `errors`. Settings → "Copy debug report" copies it as JSON |
 
 ### Filesystem browsing
 

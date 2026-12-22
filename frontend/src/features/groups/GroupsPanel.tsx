@@ -14,6 +14,8 @@ import {
   type Video,
 } from '../../api/api';
 import {PathPicker} from '../../components/PathPicker';
+import {DlcImportDialog} from '../imports/DlcImportDialog';
+import {FindMovedDialog, RelinkVideo} from './RelinkDialog';
 import {LegacyImportDialog} from '../imports/LegacyImportDialog';
 import {CalibrationDialog} from '../calibration/CalibrationDialog';
 import {SubmitButton} from '../../components/SubmitButton';
@@ -25,13 +27,26 @@ export function GroupsPanel() {
   const {t} = useTranslation();
   const groups = useListGroupsQuery({});
   const [adding, setAdding] = useState(false);
+  const [importingDlc, setImportingDlc] = useState(false);
+  const [findingMoved, setFindingMoved] = useState(false);
+  const missing = (groups.data ?? []).reduce((n, g) => n + (g.missing_video_ids?.length ?? 0), 0);
 
   return (
     <section className="sc-page">
       <div className="sc-page-header">
         <h2 className="sc-title">{t('groups.title')}</h2>
+        <button type="button" className="sc-link" onClick={() => setImportingDlc(true)}>{t('groups.importDlc')}</button>
         {!adding && <ButtonSm text={t('groups.add')} buttonType="accent-outline" onClick={() => setAdding(true)} />}
       </div>
+      {importingDlc && <DlcImportDialog onClose={() => setImportingDlc(false)} />}
+      {missing > 0 && (
+        <div className="sc-notice sc-notice-warning sc-row" role="status" data-missing={missing}>
+          <span>{t('groups.missing', {count: missing})}</span>
+          <span className="sc-spacer" />
+          <button type="button" className="sc-link" onClick={() => setFindingMoved(true)}>{t('groups.findMoved')}</button>
+        </div>
+      )}
+      {findingMoved && <FindMovedDialog onClose={() => setFindingMoved(false)} />}
       {adding && (
         <AddRecordingForm
           onDone={() => setAdding(false)}
@@ -74,7 +89,7 @@ function GroupRow({summary}: {summary: GroupSummary}) {
         <ButtonSm text={t('groups.open')} onClick={() => navigate(`/label/${group.group_id}`)} disabled={videos.length === 0} />
       </div>
       <ul className="sc-video-list">
-        {videos.map((v) => <VideoRow key={v.video_id} video={v} />)}
+        {videos.map((v) => <VideoRow key={v.video_id} video={v} missing={summary.missing_video_ids.includes(v.video_id!)} />)}
       </ul>
       {problems.map((p) => (
         <p key={p} className="sc-notice sc-notice-warning">{p}</p>
@@ -85,15 +100,23 @@ function GroupRow({summary}: {summary: GroupSummary}) {
   );
 }
 
-function VideoRow({video}: {video: Video}) {
+function VideoRow({video, missing}: {video: Video; missing: boolean}) {
   const {t} = useTranslation();
   const status = video.index_status ?? 'pending';
   return (
     <li className="sc-video">
       <span className="sc-mono" title={video.path}>{video.camera_id ?? video.path.split(/[\\/]/).pop()}</span>
       <span className="sc-muted tabular">{video.width}×{video.height}</span>
-      <span className="sc-muted tabular">{t('groups.frames', {count: video.frame_count})}</span>
-      <span className={`sc-status sc-status-${status}`}>{t(`groups.status.${status}`)}</span>
+      {video.media === 'images' ? (
+        <span className="sc-muted tabular" data-media="images">{t('groups.imageSet')} · {t('groups.images', {count: video.frame_count})}</span>
+      ) : (
+        <span className="sc-muted tabular">{t('groups.frames', {count: video.frame_count})}</span>
+      )}
+      {missing ? (
+        <RelinkVideo video={video} />
+      ) : (
+        <span className={`sc-status sc-status-${status}`}>{t(`groups.status.${status}`)}</span>
+      )}
       {video.index_warnings?.map((w) => <span key={w} className="sc-notice-warning">{w}</span>)}
     </li>
   );
@@ -108,6 +131,7 @@ function AddRecordingForm({onDone, takenNames}: {onDone: () => void; takenNames:
   const [kind, setKind] = useState<Kind>('synchronized');
   const [paths, setPaths] = useState('');
   const [picking, setPicking] = useState(false);
+  const [pickingImages, setPickingImages] = useState(false);
   const busy = creating.isLoading || adding.isLoading;
 
   const list = paths.split('\n').map((p) => p.trim()).filter(Boolean);
@@ -139,6 +163,9 @@ function AddRecordingForm({onDone, takenNames}: {onDone: () => void; takenNames:
           <div className="sc-row">
             <button type="button" className="sc-link sc-browse" onClick={() => setPicking(true)}>
               {t('groups.chooseVideos')}
+            </button>
+            <button type="button" className="sc-link sc-browse" onClick={() => setPickingImages(true)}>
+              {t('groups.chooseImages')}
             </button>
             {list.length > 0 && <span className="sc-muted">{t('groups.videos', {count: list.length})}</span>}
           </div>
@@ -176,6 +203,15 @@ function AddRecordingForm({onDone, takenNames}: {onDone: () => void; takenNames:
           remember="recordings"
           onChoose={addPicked}
           onClose={() => setPicking(false)}
+        />
+      )}
+      {pickingImages && (
+        <PathPicker
+          title={t('groups.chooseImagesTitle')}
+          mode="folder"
+          remember="recordings"
+          onChoose={addPicked}
+          onClose={() => setPickingImages(false)}
         />
       )}
     </form>

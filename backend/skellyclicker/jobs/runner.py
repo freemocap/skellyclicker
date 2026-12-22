@@ -40,6 +40,7 @@ JobKind = Literal[
     "index",
     "verify",
     "import",
+    "relink",
     "sample",
     "export",
     "train",
