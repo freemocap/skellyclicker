@@ -1,0 +1,92 @@
+# Desktop installers (docs/rewrite/components/11 §Packaging): unsigned builds for testers.
+# Run it from the Actions tab ("Run workflow") or by pushing a tag desktop-v*. Each platform's
+# installer is attached to the run as an artifact (and to a GitHub release for tags).
+name: Desktop installers
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['desktop-v*']
+
+permissions:
+  contents: write  # attach installers to the release of a desktop-v* tag
+
+env:
+  # The FreeMoCap SDK (pre-release, not on PyPI/npm) at the commit this app was tested with.
+  SDK_REF: fe06a81fa29e46539b0abaf6538b6d3de7fbea89
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: macos-arm64, os: macos-15, bundles: dmg}
+          - {name: windows-x64, os: windows-2022, bundles: nsis}
+          - {name: linux-x64, os: ubuntu-22.04, bundles: 'deb,appimage'}
+    defaults:
+      run:
+        shell: bash
+        working-directory: skellyclicker
+    steps:
+      # The sibling layout the path dependencies expect: skellyclicker/ next to freemocap_sdk/.
+      - uses: actions/checkout@v4
+        with:
+          path: skellyclicker
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: freemocap/sdk
+          ref: ${{ env.SDK_REF }}
+          path: freemocap_sdk
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: astral-sh/setup-uv@v6
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: skellyclicker/desktop/src-tauri
+      - name: Linux packages for Tauri
+        if: runner.os == 'Linux'
+        working-directory: .
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - name: SDK JavaScript packages
+        working-directory: freemocap_sdk/packages
+        run: |
+          (cd client && npm ci --ignore-scripts && npm run build)
+          (cd ui && npm ci --ignore-scripts && npm run build)
+      - name: Frontend
+        working-directory: skellyclicker/frontend
+        run: npm ci && npm run build
+      - name: Backend (frozen, smoke-tested)
+        run: uv run --no-project --python 3.12 python desktop/build_backend.py
+      - name: App and installer
+        working-directory: skellyclicker/desktop
+        run: npm ci && npx tauri build --bundles ${{ matrix.bundles }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SkellyClicker-${{ matrix.name }}
+          path: |
+            skellyclicker/desktop/src-tauri/target/release/bundle/dmg/*.dmg
+            skellyclicker/desktop/src-tauri/target/release/bundle/nsis/*.exe
+            skellyclicker/desktop/src-tauri/target/release/bundle/deb/*.deb
+            skellyclicker/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+          if-no-files-found: error
+      - name: Attach to the release
+        if: startsWith(github.ref, 'refs/tags/desktop-v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            skellyclicker/desktop/src-tauri/target/release/bundle/dmg/*.dmg
+            skellyclicker/desktop/src-tauri/target/release/bundle/nsis/*.exe
+            skellyclicker/desktop/src-tauri/target/release/bundle/deb/*.deb
+            skellyclicker/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
+          prerelease: true

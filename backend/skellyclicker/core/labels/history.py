@@ -27,7 +27,7 @@ from skellyclicker.core.atomic import append_line_fsync
 
 ACTIONS = (
     "place", "move", "clear", "set_visibility", "set_status", "set_note", "boxes", "queue",
-    "accept_predictions", "import", "remove_video_data", "undo", "redo", "revert_session",
+    "accept_predictions", "accept_projections", "import", "remove_video_data", "undo", "redo", "revert_session",
 )  # fmt: skip
 
 # Actions that undo skips: their effects are final (see 01 §Removing videos).

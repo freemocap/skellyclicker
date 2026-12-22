@@ -1,0 +1,16 @@
+{
+  "name": "skellyclicker-desktop",
+  "private": true,
+  "description": "The SkellyClicker desktop app: a Tauri shell around the frozen backend (docs/rewrite/components/11).",
+  "scripts": {
+    "frontend": "npm --prefix ../frontend run build",
+    "backend": "uv run --no-project --python 3.12 python build_backend.py",
+    "icons": "tauri icon icon.png --output src-tauri/icons",
+    "build": "npm run frontend && npm run backend && tauri build",
+    "build:app": "tauri build",
+    "tauri": "tauri"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

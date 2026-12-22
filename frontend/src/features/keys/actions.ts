@@ -37,6 +37,8 @@ export const ACTIONS = [
   {id: 'toggle.autoAdvance', category: 'points', defaultKeys: ['KeyC']},
   {id: 'predictions.accept', category: 'points', defaultKeys: ['KeyV']},
   {id: 'predictions.acceptAll', category: 'points', defaultKeys: ['Shift+KeyV']},
+  {id: 'projections.accept', category: 'points', defaultKeys: ['KeyY']},
+  {id: 'projections.acceptAll', category: 'points', defaultKeys: ['Shift+KeyY']},
 
   {id: 'view.next', category: 'view', defaultKeys: ['Tab']},
   {id: 'view.prev', category: 'view', defaultKeys: ['Shift+Tab']},
@@ -57,6 +59,7 @@ export const ACTIONS = [
   {id: 'toggle.names', category: 'display', defaultKeys: ['KeyN']},
   {id: 'toggle.markers', category: 'display', defaultKeys: ['Comma']},
   {id: 'predictions.toggle', category: 'display', defaultKeys: ['KeyP']},
+  {id: 'toggle.epipolar', category: 'display', defaultKeys: ['KeyT']},
 
   {id: 'edit.undo', category: 'edit', defaultKeys: ['Mod+KeyZ'], repeat: true},
   {id: 'edit.redo', category: 'edit', defaultKeys: ['Mod+Shift+KeyZ', 'Mod+KeyY'], repeat: true},

@@ -6,14 +6,16 @@ import {useGetProgressQuery, useListFramesQuery, type FrameSummary, type Keypoin
 import {filterFrames, framesToCsv, sortFrames, type FrameStatus, type SortKey} from './progress';
 
 const STATUSES: readonly FrameStatus[] = ['in_progress', 'complete', 'flagged', 'skipped'];
-const COLUMNS: readonly SortKey[] = ['view', 'frame', 'status', 'keypoints', 'origins', 'updated', 'note'];
+const COLUMNS: readonly SortKey[] = ['view', 'frame', 'status', 'keypoints', 'origins', 'error', 'updated', 'note'];
 
-export function ProgressRail({groupId, videos, frames, keypoints, viewName, isCurrent, canJump, onJump}: {
+export function ProgressRail({groupId, videos, frames, keypoints, threshold, viewName, isCurrent, canJump, onJump}: {
   groupId: string;
   videos: readonly Video[];
   /** Every labeled frame of the group (unfiltered). */
   frames: readonly FrameSummary[];
   keypoints: readonly Keypoint[];
+  /** The project's reprojection-error threshold (px). */
+  threshold: number;
   viewName: (videoId: string) => string;
   /** The row is on screen now. */
   isCurrent: (videoId: string, frameIndex: number) => boolean;
@@ -25,13 +27,18 @@ export function ProgressRail({groupId, videos, frames, keypoints, viewName, isCu
   const progress = useGetProgressQuery({groupId});
   const [status, setStatus] = useState<FrameStatus | 'all'>('all');
   const [missing, setMissing] = useState('');
+  const [overOnly, setOverOnly] = useState(false);
   const [sort, setSort] = useState<{by: SortKey; descending: boolean}>({by: 'frame', descending: false});
   // "Missing keypoint K" is answered by the backend; everything else filters here.
   const missingRows = useListFramesQuery({groupId, keypointMissing: missing}, {skip: !missing});
   const source = missing ? (missingRows.data ?? []) : frames;
+  // The error column and filter only once some frame has an error (calibrated groups).
+  const hasErrors = frames.some((f) => f.reprojection_error_px != null);
+  const errorOver = hasErrors && overOnly ? threshold : null;
+  const columns = hasErrors ? COLUMNS : COLUMNS.filter((c) => c !== 'error');
   const rows = useMemo(
-    () => sortFrames(filterFrames(source, {status}), sort.by, sort.descending, viewName),
-    [source, status, sort, viewName],
+    () => sortFrames(filterFrames(source, {status, errorOver}), sort.by, sort.descending, viewName),
+    [source, status, errorOver, sort, viewName],
   );
   const keypointName = new Map(keypoints.map((k) => [k.keypoint_id, k.name]));
 
@@ -96,6 +103,12 @@ export function ProgressRail({groupId, videos, frames, keypoints, viewName, isCu
               <option key={k.keypoint_id} value={k.keypoint_id}>{t('progress.missing', {name: k.name})}</option>
             ))}
           </select>
+          {hasErrors && (
+            <label className="sc-check" title={t('progress.errorHelp')}>
+              <input type="checkbox" checked={overOnly} onChange={(e) => setOverOnly(e.target.checked)} />
+              {t('progress.overThreshold', {value: threshold})}
+            </label>
+          )}
           <button type="button" className="sc-link" onClick={exportCsv} disabled={rows.length === 0}>
             {t('progress.exportCsv')}
           </button>
@@ -104,7 +117,7 @@ export function ProgressRail({groupId, videos, frames, keypoints, viewName, isCu
           <table className="sc-frame-table tabular">
             <thead>
               <tr>
-                {COLUMNS.map((c) => (
+                {columns.map((c) => (
                   <th key={c} scope="col" aria-sort={sort.by === c ? (sort.descending ? 'descending' : 'ascending') : 'none'}>
                     <button
                       type="button"
@@ -114,7 +127,7 @@ export function ProgressRail({groupId, videos, frames, keypoints, viewName, isCu
                         e.currentTarget.blur();
                       }}
                     >
-                      {t(`progress.columns.${c}`)}
+                      <span title={c === 'error' ? t('progress.errorHelp') : undefined}>{t(`progress.columns.${c}`)}</span>
                       {sort.by === c && <span aria-hidden="true">{sort.descending ? ' ▾' : ' ▴'}</span>}
                     </button>
                   </th>
@@ -142,6 +155,19 @@ export function ProgressRail({groupId, videos, frames, keypoints, viewName, isCu
                     </td>
                     <td>{r.labeled_keypoints}/{keypoints.length}</td>
                     <td>{r.origins.map((o) => t(`progress.origin.${o}`)).join(', ')}</td>
+                    {hasErrors && (
+                      <td
+                        className={`sc-frame-error${(r.reprojection_error_px ?? 0) > threshold ? ' is-over' : ''}${r.reprojection_suspect ? ' is-suspect' : ''}`}
+                        data-error={r.reprojection_error_px?.toFixed(2)}
+                      >
+                        {r.reprojection_error_px != null && (
+                          <>
+                            {r.reprojection_suspect && '⚠ '}
+                            {r.reprojection_error_px < 10 ? r.reprojection_error_px.toFixed(1) : Math.round(r.reprojection_error_px)}
+                          </>
+                        )}
+                      </td>
+                    )}
                     <td title={r.updated_at ?? undefined}>{r.updated_at ? new Date(r.updated_at).toLocaleString() : ''}</td>
                     <td className="sc-frame-note" title={r.note || undefined}>{r.note}</td>
                   </tr>
@@ -151,7 +177,11 @@ export function ProgressRail({groupId, videos, frames, keypoints, viewName, isCu
           </table>
           {rows.length === 0 && (
             <p className="sc-muted sc-help">
-              {missing ? t('progress.noneMissing', {name: keypointName.get(missing) ?? ''}) : t('progress.none')}
+              {missing
+                ? t('progress.noneMissing', {name: keypointName.get(missing) ?? ''})
+                : errorOver != null
+                  ? t('progress.noneOverThreshold', {value: threshold})
+                  : t('progress.none')}
             </p>
           )}
         </div>

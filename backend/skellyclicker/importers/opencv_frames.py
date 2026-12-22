@@ -26,6 +26,8 @@ from pathlib import Path
 
 import numpy as np
 
+from skellyclicker.frozen import is_frozen
+
 THUMB_SIZE = 32
 _LUMA = np.array([0.299, 0.587, 0.114], dtype=np.float32)
 
@@ -67,6 +69,10 @@ class LegacyFrames:
 
 
 def opencv_available() -> bool:
+    if is_frozen():
+        # The desktop app's executable is the app itself, not a Python that could run
+        # OpenCV in a subprocess (and OpenCV isn't bundled): the frame check is skipped.
+        return False
     try:
         r = subprocess.run(
             [sys.executable, "-c", "import cv2"], capture_output=True, timeout=60, check=False
@@ -83,6 +89,8 @@ def read_legacy_frames(
     with tempfile.TemporaryDirectory(prefix="sc-cv2-") as tmp:
         out = Path(tmp) / "frames.npz"
         request = {"path": str(path), "frames": frames, "size": THUMB_SIZE, "out": str(out)}
+        if is_frozen():
+            raise OpenCvUnavailable("the frame check isn't available in the desktop app")
         env = {**os.environ, "OPENCV_LOG_LEVEL": "ERROR"}
         try:
             r = subprocess.run(

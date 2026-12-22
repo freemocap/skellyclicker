@@ -320,3 +320,44 @@ def test_broken_exports_fail_their_checks(client, state, sync_group, tmp_path):
     assert errors_after(shift_half_pixel) == {"roundtrip_coords"}
     assert errors_after(swap_keypoints) == {"keypoint_order"}
     assert errors_after(off_by_one_frame) == {"frame_identity"}
+
+
+def _all_absent(client, kp, video_id, frames):
+    obs = [
+        {"video_id": video_id, "frame_index": f, "keypoint_id": k, "visibility": "absent"}
+        for f in frames
+        for k in kp.values()
+    ]
+    r = client.put("/api/labels/observations", json={"observations": obs})
+    assert r.status_code == 200, r.text
+
+
+def test_dlc_export_keeps_a_first_frame_with_nothing_placed(client, state, kp, sync_group):
+    """A frame with every keypoint absent ("nothing visible") is a valid training item. As a
+    video's first CSV row DLC's reader (pandas, three header rows) would take it for index
+    names and drop it, so it must not come first."""
+    vid = sync_group["videos"][0]["video_id"]
+    _all_absent(client, kp, vid, [0])  # frame 0 sorts first in its folder
+    s = snapshot(client, name="empty first", split={"strategy": "random_frame", "seed": 0})
+    summary = export(client, s["snapshot_id"])
+    assert not [c for c in summary["checks"] if c["level"] == "error"], summary["checks"]
+    out = Path(summary["path"])
+    rows = [
+        "/".join(idx)
+        for csv in (out / "labeled-data").glob("*/CollectedData_human.csv")
+        for idx in pd.read_csv(csv, header=[0, 1, 2], index_col=[0, 1, 2]).index
+    ]
+    assert len(rows) == 60
+    item = next(
+        i for i in summary["manifest"]["items"] if i["video_id"] == vid and i["frame_index"] == 0
+    )
+    assert item["path"] in rows
+
+
+def test_dlc_export_explains_a_video_with_nothing_placed(client, state, kp, sync_group):
+    vid = sync_group["videos"][0]["video_id"]
+    _all_absent(client, kp, vid, FRAMES)
+    s = snapshot(client, name="empty video", split={"strategy": "random_frame", "seed": 0})
+    summary = export(client, s["snapshot_id"])
+    missing = next(c for c in summary["checks"] if c["check"] == "missing_items")
+    assert missing["count"] == 1 and "no placed point" in missing["message"]

@@ -382,6 +382,15 @@ def test_framework_label_comparison():
     problems = compare_framework_labels(ours, extra)
     assert any("in test" in p for p in problems) and any("extra" in p for p in problems)
     assert compare_framework_labels([*ours, _item("b.png", "train")], same)[0].startswith("b.png")
+    # A frame with nothing placed: the worker reports DLC's image with every keypoint unlabeled
+    # (DLC makes no annotation for it); that matches. Missing altogether is still a problem.
+    empty = _item("e.png", "train", ("nose", None, None), ("eye", None, None))
+    unlabeled = {"split": "train", "keypoints": [[0.0, 0.0, 0.0], [0.0, 0.0, 0.0]]}
+    with_empty = {"bodyparts": ["nose", "eye"], "images": {**same["images"], "e.png": unlabeled}}
+    assert compare_framework_labels([*ours, empty], with_empty) == []
+    assert (
+        compare_framework_labels([*ours, empty], same)[0] == "e.png: not in DeepLabCut's train set"
+    )
 
 
 def test_evaluation_math():
@@ -405,3 +414,21 @@ def test_evaluation_math():
     assert test.median_px == 1.0
     assert test.pck["2px"] == pytest.approx(2 / 3) and test.pck["5px"] == 1.0
     assert e.missing_predictions == 1 and "train" not in e.splits
+
+
+def test_a_failed_cached_export_is_made_again(client, state, project):
+    """An export that failed its checks (e.g. made by an older exporter) doesn't block training:
+    pre-flight ignores it and the run exports again, then checks the new export."""
+    sid = project["snapshot_id"]
+    r = client.post(f"/api/datasets/{sid}/exports", json={"backend": "dlc"})
+    wait_job(client, r.json()["job"]["job_id"])
+    checks_file = state.project.root / "datasets" / sid / "exports" / "dlc" / "checks.json"
+    stale = [{"check": "missing_items", "level": "error", "message": "stale", "count": 1}]
+    checks_file.write_text(json.dumps(stale))
+    assert (
+        client.post("/api/runs/preflight", json={"snapshot_id": sid, "backend": "fake"}).status_code
+        == 200
+    )
+    started = start(client, sid)
+    assert wait_job(client, started["job"]["job_id"])["state"] == "succeeded"
+    assert "stale" not in checks_file.read_text()

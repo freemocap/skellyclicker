@@ -361,7 +361,7 @@ def _training_running(state: AppState) -> bool:
 
 @router.post("/inference/background", response_model=Job, status_code=202)
 def start_background_prediction(body: BackgroundRequest, state: StateDep):
-    """Predict whole videos with a run's model, gently, in the background (08). Loads the
+    """Predict entire videos with a run's model, gently, in the background (08). Loads the
     model if it isn't; replaces any background prediction already going. Frames already
     predicted are skipped, so starting again carries on where it stopped."""
     project = state.require_project()

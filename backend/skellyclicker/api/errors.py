@@ -19,6 +19,8 @@ from skellyclicker.core.labels.store import UndoNeedsConfirmation
 from skellyclicker.core.lock import ProjectLockedError
 from skellyclicker.core.migrations import SchemaTooNewError
 from skellyclicker.core.project import ReAddDecisionNeeded, SyncCheckError
+from skellyclicker.geometry.calibration_io import CalibrationFormatError
+from skellyclicker.geometry.matching import MatchTestError
 
 log = logging.getLogger("skellyclicker.api")
 
@@ -84,6 +86,10 @@ def classify(exc: BaseException) -> tuple[int, str, str, dict[str, Any]]:
             return 409, "group_blocked", msg, {"problems": exc.problems}
         case LabelingError():
             return 422, "invalid_label", msg, {}
+        case CalibrationFormatError():
+            return 422, "calibration_invalid", msg, {}
+        case MatchTestError():
+            return 422, exc.code, msg, {}
         case UndoNeedsConfirmation():
             return (
                 409,
@@ -139,6 +145,7 @@ _ENV_STATUS = {
 
 HANDLED: tuple[type[BaseException], ...] = (
     ApiError, EnvError, WorkerError, ProjectLockedError, SchemaTooNewError, SyncCheckError, ReAddDecisionNeeded, LabelingError,
+    CalibrationFormatError, MatchTestError,
     UndoNeedsConfirmation, FrameIdentityError, IndexError, KeyError, FileNotFoundError, FileExistsError,
     OSError, ValidationError, ValueError,
 )  # fmt: skip

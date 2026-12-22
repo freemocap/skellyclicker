@@ -216,6 +216,12 @@ class DlcBackend:
             names=["scorer", "bodyparts", "coords"],
         )
         for folder, entries in rows.items():
+            # A first data row with no placed point is taken for a row of index names by
+            # pandas' read_csv with three header rows, which is how DLC reads CollectedData
+            # (convertcsv2h5 then rewrites the CSV without it): put a frame with a placed point
+            # first. Rows are found by path, not position, so the order is otherwise free.
+            first = next((i for i, e in enumerate(entries) if np.isfinite(e[1]).any()), 0)
+            entries = [entries[first], *entries[:first], *entries[first + 1 :]]
             index = pd.MultiIndex.from_tuples([e[0] for e in entries])
             df = pd.DataFrame([e[1] for e in entries], index=index, columns=columns)
             df.to_csv(out_dir / "labeled-data" / folder / f"CollectedData_{scorer}.csv")

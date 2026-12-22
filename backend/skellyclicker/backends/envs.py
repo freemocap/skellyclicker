@@ -42,6 +42,7 @@ from skellyclicker.backends.worker import WorkerCancelled, WorkerError, WorkerPr
 from skellyclicker.core.atomic import atomic_write_text
 from skellyclicker.core.models import utc_now
 from skellyclicker.core.settings import user_home
+from skellyclicker.frozen import bundled
 
 log = logging.getLogger(__name__)
 
@@ -150,6 +151,9 @@ def workers_root() -> Path:
     override = os.environ.get("SKELLYCLICKER_WORKERS_DIR")
     if override:
         return Path(override)
+    packaged = bundled("workers")
+    if packaged is not None:
+        return packaged
     return Path(skellyclicker.__file__).resolve().parents[1] / "workers"
 
 
@@ -164,7 +168,8 @@ def env_python(env_dir: Path) -> Path:
 
 
 def find_uv() -> str:
-    found = os.environ.get("SKELLYCLICKER_UV") or shutil.which("uv")
+    packaged = bundled("tools", "uv.exe" if sys.platform == "win32" else "uv")
+    found = os.environ.get("SKELLYCLICKER_UV") or (packaged and str(packaged)) or shutil.which("uv")
     if not found:
         raise EnvError(
             "uv was not found. Install it (https://docs.astral.sh/uv/) or set SKELLYCLICKER_UV.",
@@ -304,7 +309,7 @@ class EnvManager:
             st.problems.append(
                 "This app version has newer worker code; repair to update the environment."
                 if rec.kind == "external"
-                else "This app version pins different packages; install to update."
+                else "This app version has newer worker code or different packages; install to update."
             )
         else:
             st.state = "ready"

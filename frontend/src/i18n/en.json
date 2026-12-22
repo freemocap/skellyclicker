@@ -73,7 +73,9 @@
     "needVideos": "Add at least one video",
     "needName": "Enter a name for the group",
     "singleOnly": "One video makes a single-video group",
-    "importLabels": "Import labels…"
+    "importLabels": "Import labels…",
+    "calibration": "Calibration…",
+    "calibrated": "Calibrated"
   },
   "import": {
     "title": "Import Labels from the Original SkellyClicker",
@@ -158,7 +160,8 @@
       "empty": "Not labeled",
       "visible": "Placed",
       "occluded": "Occluded",
-      "absent": "Marked absent"
+      "absent": "Marked absent",
+      "projected": "Projection from other views (y accepts)"
     },
     "autoAdvance": "Auto-advance",
     "showNames": "Names",
@@ -190,7 +193,18 @@
       "focusHelp": "The active view large, the others as thumbnails",
       "singleHelp": "One view at a time"
     },
-    "views": "Views"
+    "views": "Views",
+    "showEpipolar": "Epipolar guides",
+    "geometryOff": "Geometry is off for {{views}}: open the group’s Calibration on the Project page.",
+    "geometryState": {
+      "needs_match": "needs a camera",
+      "size_mismatch": "size differs",
+      "none": "no calibration",
+      "calibrated": "calibrated"
+    },
+    "errorPx": "{{value}} px",
+    "errorHelp": "Reprojection error: distance from where the other views put this point",
+    "errorSuspect": "Likely the wrong view: without it the other views agree"
   },
   "settings": {
     "title": "Settings",
@@ -309,7 +323,10 @@
       "predictions.acceptAll": "Accept predictions (all views)",
       "predictions.toggle": "Show/hide predictions",
       "frame.prevQueued": "Previous queued frame",
-      "frame.nextQueued": "Next queued frame"
+      "frame.nextQueued": "Next queued frame",
+      "toggle.epipolar": "Show/hide epipolar guides",
+      "projections.accept": "Accept projections (this view)",
+      "projections.acceptAll": "Accept projections (all views)"
     },
     "mouse": {
       "place": {
@@ -362,7 +379,8 @@
       "keypoints": "Points",
       "origins": "Origin",
       "updated": "Last edited",
-      "note": "Note"
+      "note": "Note",
+      "error": "Error"
     },
     "origin": {
       "human": "human",
@@ -373,7 +391,10 @@
     "outsideRange": "Outside the frames all views share",
     "none": "No labeled frames yet.",
     "noneMissing": "No labeled frame is missing {{name}}.",
-    "lane": "Labeled frames: {{labeled}}, queued: {{queued}}"
+    "lane": "Labeled frames: {{labeled}}, queued: {{queued}}",
+    "errorHelp": "Largest reprojection error of the frame’s labels (px). ⚠: likely the wrong view.",
+    "overThreshold": "Error > {{value}} px",
+    "noneOverThreshold": "No labeled frame has an error over {{value}} px."
   },
   "models": {
     "title": "Models",
@@ -643,13 +664,13 @@
     "strip_other": "Prediction confidence: {{count}} frames predicted, {{low}} unsure",
     "background": {
       "title": "Whole videos",
-      "start": "Predict whole videos…",
+      "start": "Predict entire videos…",
       "resume": "Continue predicting…",
       "help": "Predict every frame of this group's videos in the background, so stepping is instant and the strip under the timeline shows where the model is unsure.",
       "running": "Whole videos {{percent}}%",
       "stop": "Stop",
       "stopHelp": "Stop predicting whole videos. What's done is kept; starting again carries on from there.",
-      "dialogTitle": "Predict whole videos",
+      "dialogTitle": "Predict entire videos",
       "intro": "Uses the model already loaded, only while nothing on screen is waiting for it, and pauses while a model trains. Frames already predicted are skipped. You can stop it at any time.",
       "videos": "Videos",
       "frameCount_one": "{{count}} frame",
@@ -679,7 +700,7 @@
       "help": "Save this run's predictions to files for analysis.",
       "title": "Export predictions",
       "intro": "Writes a permanent copy of the predictions, with keypoint and camera names, to a new folder in the project (predictions/exports/), together with a manifest saying which run, model and checkpoint made them. Coordinates are in the video's own pixels, with pixel centers at whole numbers, as in DeepLabCut.",
-      "nothing": "This run hasn't predicted any frames yet. Predict whole videos from the Label tab first.",
+      "nothing": "This run hasn't predicted any frames yet. Predict entire videos from the Label tab first.",
       "coverage_one": "{{predicted}} of {{count}} frame predicted",
       "coverage_other": "{{predicted}} of {{count}} frames predicted",
       "format": "Format",
@@ -728,7 +749,7 @@
       "noSignals": "Choose at least one thing to look for.",
       "basis_one": "Based on {{count}} of {{total}} frame predicted.",
       "basis_other": "Based on {{count}} of {{total}} frames predicted.",
-      "predictMore": "Predict whole videos first to search all of them.",
+      "predictMore": "Predict entire videos first to search all of them.",
       "list": "Suggested frames",
       "frame": "frame {{frame}}",
       "none": "Nothing to suggest with these settings.",
@@ -746,5 +767,97 @@
       "clear_one": "Remove {{count}} suggested frame from the queue",
       "clear_other": "Remove {{count}} suggested frames from the queue"
     }
+  },
+  "calibration": {
+    "title": "Calibration",
+    "intro": "Import the camera calibration made for this recording (a FreeMoCap or anipose .toml). Cameras are matched to videos by name; you can change any match. Epipolar guides and projections then help you label.",
+    "file": "Calibration file",
+    "replaceFile": "Import a different calibration",
+    "filePlaceholder": "…_camera_calibration.toml",
+    "needFile": "Choose a calibration file",
+    "import": "Import",
+    "replace": "Replace",
+    "close": "Close",
+    "source": "File",
+    "format": "Format",
+    "formats": {
+      "freemocap": "FreeMoCap",
+      "freemocap_anipose": "FreeMoCap (anipose layout)",
+      "anipose": "anipose"
+    },
+    "reportedError": "Calibration error",
+    "px": "{{value}} px",
+    "views": "Views",
+    "calibratedCount": "{{count}} of {{total}} calibrated",
+    "inactive": "Geometry is only used in synchronized groups.",
+    "view": "View",
+    "camera": "Camera",
+    "state": "State",
+    "cameraFor": "Camera for {{view}}",
+    "noCamera": "— none —",
+    "rescale": "Video is the calibration rescaled (×{{scale}})",
+    "states": {
+      "calibrated": "Calibrated",
+      "none": "No calibration",
+      "needs_match": "Needs a camera",
+      "size_mismatch": "Size differs"
+    },
+    "matchedBy": {
+      "name": "by name",
+      "user": "chosen",
+      "test": "by test"
+    },
+    "unassigned": "Not used: {{cameras}}",
+    "test": "Test assignments",
+    "testing": "Testing…",
+    "testHelp": "Scores every camera-to-video assignment by how well your labels triangulate. Label one point in every view first.",
+    "ambiguous": "The best assignments score about the same: label more points (in three or more views) before trusting the test.",
+    "medianError": "{{value}} px median error",
+    "failed": "Points fall behind a camera",
+    "points": "{{count}} point",
+    "points_other": "{{count}} points",
+    "failedPoints": "{{count}} failed",
+    "use": "Use",
+    "remove": "Remove calibration",
+    "removeConfirm": "Remove this group's calibration? Labels are not changed.",
+    "cancel": "Cancel",
+    "qa": {
+      "title": "Reprojection check",
+      "threshold": "Error threshold",
+      "thresholdHelp": "Labels further than this from where the other views put them are flagged (whole project).",
+      "none": "No keypoint is labeled in two calibrated views at the same moment yet.",
+      "median": "Median error {{value}} px",
+      "counts": "over {{labels}} labels ({{points}} points, {{moments}} moments)",
+      "mismatch": "Labels disagree with the calibration nearly everywhere: check the camera assignment (Test assignments) and that this calibration belongs to this recording.",
+      "keypoint": "Keypoint",
+      "points": "Labels",
+      "medianCol": "Median",
+      "p95": "95%",
+      "max": "Max",
+      "noOutliers": "No label is more than {{value}} px off.",
+      "outliers": "{{count}} label more than {{value}} px off:",
+      "outliers_other": "{{count}} labels more than {{value}} px off:",
+      "outlier": "{{view}} · frame {{frame}} · {{keypoint}}",
+      "suspect": "likely this view",
+      "more": "Show {{count}} more",
+      "fewer": "Show fewer",
+      "dist": {
+        "title": "Reprojection error by keypoint",
+        "caption": "Labels per error, 0–{{max}} px; the last bar is everything larger.",
+        "tip": "{{keypoint}} · {{range}} px · {{count}} labels",
+        "over": "⚠ {{count}} over",
+        "n": "{{count}} label",
+        "n_other": "{{count}} labels",
+        "thresholdTick": "{{value}} px",
+        "more": "more",
+        "table": "As a table"
+      }
+    }
+  },
+  "projections": {
+    "accepted": "Accepted {{count}} projection",
+    "accepted_other": "Accepted {{count}} projections",
+    "nothingShown": "No projections to accept here",
+    "failed": "Couldn’t accept projections"
   }
 }

@@ -214,11 +214,29 @@ def export_checks(
 
     missing = [k for k in items if k not in by_source]
     if missing:
+
+        def nothing_placed(key: str) -> bool:
+            return all(o.visibility == "absent" for o in items[key].observations)
+
+        # A video whose items all have no placed point: DLC's CSV reader drops the first.
+        empty_videos = {
+            items[k].video_id
+            for k in missing
+            if all(nothing_placed(i.key) for i in items.values() if i.video_id == items[k].video_id)
+        }
+        message = "Snapshot items not found in the exported labels."
+        if empty_videos and all(items[k].video_id in empty_videos for k in missing):
+            message += (
+                " They are frames with no placed point, in a video whose exported frames all"
+                " have none: the format can't keep them. Leave these frames out of the"
+                " snapshot (e.g. mark them skipped) or label a point in another frame of"
+                " that video."
+            )
         out.append(
             _result(
                 "duplicate_items" if len(review) > len(items) else "missing_items",
                 "error",
-                "Snapshot items not found in the exported labels.",
+                message,
                 missing,
             )
         )

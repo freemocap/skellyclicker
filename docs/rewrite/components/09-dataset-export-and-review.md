@@ -108,7 +108,8 @@ Run at snapshot creation (framework-agnostic) and at export (framework-specific)
 | `low_count` | warn | Fewer frames than `capabilities.min_labeled_frames` |
 | `imbalance` | info | One group/video contributes > X% of the items |
 | `stale_labels` | info | Labels changed in the project since the snapshot was made |
-| `reprojection_outliers` | warn | Multi-view items with reprojection error > threshold ([05](05-calibration-and-multiview-geometry.md#qa-uses)) |
+| `reprojection_outliers` | warn | Multi-view items with reprojection error > threshold ([05](05-calibration-and-multiview-geometry.md#qa-uses)); suspects marked "likely wrong view" |
+| `calibration_mismatch` | warn | A calibrated group whose *median* reprojection error is over the threshold: the calibration or camera assignment is probably wrong, not single labels |
 | `suspicious_swap` | info | Left/right symmetric pairs appear swapped relative to neighbors (heuristic) |
 | `symmetry_missing` | warn | Flip augmentation is on but no symmetry pairs are defined |
 | `missing_bbox` | error | YOLO pose/detect exports only: a frame in the snapshot has no hand-drawn box |
@@ -148,7 +149,7 @@ frontend/src/features/datasets/
 - Export driver: PNGs written once per snapshot in `datasets/<sid>/images/<video_id>/<frame>.png` and hardlinked into each export; the export is built in a temporary folder and moved into place; `export_manifest.json` (+ decoder versions), `checks.json`.
 - DLC: `config.yaml` (engine pytorch, bodyparts in snapshot order, skeleton edges, `video_sets` keyed by `videos/<group>_<stem>.<ext>` symlinks so each `labeled-data` folder name is unique and matches DLC's lookup by stem), `labeled-data/<name>/img<N>.png` (DLC's own zero-padding) + `CollectedData_<scorer>.csv` (three header rows, three index columns), `skellyclicker_split.json` (train/test/val image lists for the worker to hand to `create_training_dataset`). The `.h5` needs PyTables, so the worker writes it. Absent points are empty; occluded keep their coordinates (DLC has no visibility). DLC has no val split: val images are listed but not trained on.
 - Tests (`backend/tests/api/test_datasets.py`): every exported image's bright pixel is exactly at its read-back nose label (rotation and odd-resolution fixtures included); re-export is byte-identical; five extensions never move the first items; a half-pixel shift, swapped bodyparts and an off-by-one image each fail exactly their check.
-- Not yet: the frontend (snapshot builder, split preview, review grid/detail, checks list), montage export, augmentation preview, `reprojection_outliers`, `suspicious_swap`, `symmetry_missing`, `items.parquet`, loading the export with DLC's own loader in its worker env (06 conformance).
+- Not yet: the frontend (snapshot builder, split preview, review grid/detail, checks list), montage export, augmentation preview, `suspicious_swap`, `symmetry_missing`, `items.parquet`, loading the export with DLC's own loader in its worker env (06 conformance).
 
 ## Open questions
 

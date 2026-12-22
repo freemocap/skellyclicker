@@ -113,6 +113,8 @@ class Skeleton(_Model):
 class ProjectSettings(_Model):
     default_backend: str = "deeplabcut"
     require_author: bool = False
+    # Labels whose reprojection error is above this are highlighted (05).
+    reprojection_threshold_px: float = Field(default=5.0, gt=0)
 
 
 class ProjectFile(_Model):

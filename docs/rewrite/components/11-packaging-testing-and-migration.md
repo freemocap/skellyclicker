@@ -48,6 +48,20 @@ skellyclicker/
 | M6 | Desktop app (macOS, Windows, Linux) | Tauri shell + SDK `freemocap-desktop` crate (`BackendProcess`) + SDK PyInstaller bundler for the main backend (the `sfn26` setup: `native/`, `tools/desktop.mjs`, `tools/backend_bundle.py`). Worker envs are **not** bundled; they are installed on first use into the user data dir with a bundled `uv` |
 | Later | Signed installers | `sfn26`/`origin/codex/*` branches have a workflow to start from (`build-installers.yml`) |
 
+**Status (M6, first cut built):** `desktop/` (see its README, which has the testers' install steps).
+- **Shell:** Tauri 2 + the SDK's `freemocap-desktop` `BackendProcess`. It opens a "Starting…" window, starts the frozen backend, then navigates the window to the backend's own loopback URL. Page, API and WebSocket share one origin, as with `skellyclicker serve`, so the frontend needs no URL/CORS/CSP changes and no Tauri IPC. A startup failure is shown in the window with the log's path. Quitting (or the shell dying) stops the backend.
+- **Backend:** `desktop/build_backend.py` builds a clean env from the `desktop` dependency group (no dev tools, no OpenCV) and freezes `desktop/desktop_entry.py` with the SDK bundler. The bundle includes the built frontend (without source maps), the worker projects and the `uv` binary, located by `skellyclicker/frozen.py`. A smoke test runs at the end. The backend is ~300 MB (pyarrow 120 MB); the macOS DMG is 170 MB.
+- **Logs:** `<home>/logs/desktop.log`.
+- **Worker envs:** built on first use from the bundled sources with the bundled uv. The fingerprint is the same as a checkout's, so existing envs are reused.
+- **Legacy import:** the OpenCV frame check is skipped when frozen.
+- **Verified on macOS arm64:**
+  - the app starts its backend (1–2 s; ~16 s on a first launch while macOS scans it);
+  - the WebView connects;
+  - killing the shell stops the backend;
+  - from the mounted, read-only DMG, the fake worker env installs and the existing DLC env shows as ready.
+- **CI:** `.github/workflows/desktop.yml` builds macOS arm64 (dmg), Windows x64 (nsis) and Linux x64 (deb, AppImage), unsigned, with the SDK pinned (`SDK_REF`). It is triggered by workflow_dispatch or a `desktop-v*` tag. **Not yet run.**
+- **Not yet:** signing/notarization, Intel macOS, auto-update, native file dialogs, first-run walkthrough by a tester on a clean machine, a smaller bundle.
+
 GPU notes:
 - Worker env lockfiles have CUDA and CPU variants per platform. macOS gets MPS/CPU where the framework supports it.
 - `/backends` shows the detected device, and the health rules warn on CPU training ([07](07-training-and-monitoring.md#health-rules)).

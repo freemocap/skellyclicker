@@ -120,6 +120,8 @@ def plan_run(
         checks: list[CheckResult] = load_export(project, snapshot_id, t.dataset_format).checks
     except KeyError:
         checks = []  # exported at the start of the run, which re-checks
+    if any(c.level == "error" for c in checks):
+        checks = []  # a failed export is made again when the run starts (see _run), and re-checked
     env = envs.status(t.env)
     record = RunRecord(
         run_id="",  # given when the run starts: assign_run_id
@@ -269,11 +271,15 @@ class RunExecution:
         record, t = self.record, self.trainer
         python = self.envs.python_for(t.env)
         try:
-            source = Path(load_export(self.project, record.snapshot_id, t.dataset_format).path)
+            cached = load_export(self.project, record.snapshot_id, t.dataset_format)
         except KeyError:
+            cached = None
+        # A cached export that failed its checks is made again: it may predate a fix to the
+        # exporter, and an export is always reproducible from the snapshot.
+        if cached is None or any(c.level == "error" for c in cached.checks):
             self._progress(None, "Exporting the dataset")
             self.export()
-            source = export_dir(self.project, record.snapshot_id, t.dataset_format)
+        source = export_dir(self.project, record.snapshot_id, t.dataset_format)
         errors = [
             c
             for c in load_export(self.project, record.snapshot_id, t.dataset_format).checks

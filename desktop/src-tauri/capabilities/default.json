@@ -1,0 +1,6 @@
+{
+  "identifier": "main-window",
+  "description": "The main window shows the backend's own page; it needs no native commands.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

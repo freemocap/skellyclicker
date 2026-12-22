@@ -7,8 +7,13 @@ from __future__ import annotations
 import itertools
 import math
 from collections import Counter, defaultdict
+from typing import TYPE_CHECKING
 
 from skellyclicker.datasets.models import CheckResult, DatasetSnapshot
+from skellyclicker.geometry.qa import reprojection_qa
+
+if TYPE_CHECKING:
+    from skellyclicker.core.project import Project
 
 LEAKAGE_FRAME_GAP = 5  # frames of one video closer than this are near-duplicates
 LOW_COUNT = 20  # fewer labeled frames than this rarely trains a usable model
@@ -131,3 +136,61 @@ def _near_pairs(s: DatasetSnapshot) -> list[str]:
             if fb - fa < LEAKAGE_FRAME_GAP and {sa, sb} == {"train", "test"}:
                 pairs.append(f"{vid}:{fa}/{fb}")
     return pairs
+
+
+def reprojection_checks(project: Project, s: DatasetSnapshot) -> list[CheckResult]:
+    """Labels that disagree with the other calibrated views of their moment (05 §QA uses).
+
+    Per calibrated synchronized group in the snapshot, its items' independent labels are
+    triangulated. ``reprojection_outliers`` lists labels further than the project's threshold
+    from where the other views put them (worst first; suspects are the likely wrong view).
+    ``calibration_mismatch``: a group whose *median* error is over the threshold, which points
+    at the calibration or the camera assignment rather than at single labels."""
+    threshold = project.file.settings.reprojection_threshold_px
+    names = {k.keypoint_id: k.name for k in s.skeleton.keypoints}
+    wanted = set(s.keypoint_ids)
+    outliers = []
+    mismatched = []
+    groups = sorted({i.group_id for i in s.items})
+    for gid in groups:
+        gf = project.groups.get(gid)
+        cal = project.calibrations.get(gid)
+        if gf is None or cal is None or gf.group.kind != "synchronized":
+            continue
+        rows = [
+            ((i.video_id, i.frame_index, o.keypoint_id), o.model_dump())
+            for i in s.items
+            if i.group_id == gid
+            for o in i.observations
+        ]
+        qa = reprojection_qa(gf, cal, rows, threshold, wanted)
+        median = qa.median_error_px
+        if median is not None and median > threshold:
+            mismatched.append(f"{gf.group.name}: median {median:.1f} px")
+        for e in qa.outliers():
+            mark = " (likely wrong view)" if e.suspect else ""
+            outliers.append(
+                f"{e.video_id}:{e.frame_index} {names.get(e.keypoint_id, e.keypoint_id)} "
+                f"{e.error_px:.1f} px{mark}"
+            )
+    out = []
+    if mismatched:
+        out.append(
+            _result(
+                "calibration_mismatch",
+                "warn",
+                f"Labels disagree with the calibration everywhere (median error over {threshold:g} px): "
+                "check the calibration and the camera assignment.",
+                mismatched,
+            )
+        )
+    if outliers:
+        out.append(
+            _result(
+                "reprojection_outliers",
+                "warn",
+                f"Labels more than {threshold:g} px from where the other views put them.",
+                outliers,
+            )
+        )
+    return out

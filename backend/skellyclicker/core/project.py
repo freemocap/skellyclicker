@@ -36,6 +36,12 @@ from skellyclicker.core.models import (
     utc_now,
 )
 from skellyclicker.core.sync import SyncFacts, check_sync, shared_range
+from skellyclicker.geometry.calibration import (
+    Calibration,
+    auto_assign,
+    calibration_path,
+    load_calibration,
+)
 from skellyclicker.video.indexer import IndexReport, index_video
 from skellyclicker.video.probe import VideoProbe, probe_video
 
@@ -88,6 +94,7 @@ class Project:
         self._lock = lock
         self.file = file
         self.groups: dict[str, GroupFile] = {}
+        self.calibrations: dict[str, Calibration] = {}  # group_id → calibration (05)
         self.session: SessionRecord | None = None
         self.store: LabelStore | None = None
         self._closed = False
@@ -136,6 +143,8 @@ class Project:
             for path in sorted((root / "groups").glob(f"*/{GROUP_FILE}")):
                 gf = GroupFile.model_validate_json(path.read_text())
                 project.groups[gf.group.group_id] = gf
+                if (cal := load_calibration(path.parent)) is not None:
+                    project.calibrations[gf.group.group_id] = cal
             project._start_session(author, session_label)
         except BaseException:
             lock.release()
@@ -435,6 +444,35 @@ class Project:
         for video_id in gf.videos:
             (self.root / "video_index" / f"{video_id}.parquet").unlink(missing_ok=True)
         del self.groups[group_id]
+        self.calibrations.pop(group_id, None)
+
+    # -- calibration (05) ------------------------------------------------------------
+
+    def save_calibration(self, group_id: str) -> None:
+        cal = Calibration.model_validate(self.calibrations[group_id].model_dump())
+        path = calibration_path(self.group_dir(group_id))
+        self._backup_json(path)
+        atomic_write_json(path, cal.model_dump(mode="json"))
+
+    def set_calibration(self, group_id: str, calibration: Calibration) -> None:
+        """Store an imported calibration (replacing any earlier one) and link it to the group."""
+        gf = self.groups[group_id]
+        if gf.group.kind != "synchronized":
+            raise ValueError("calibration needs a synchronized group")
+        self.calibrations[group_id] = calibration
+        self.save_calibration(group_id)
+        gf.group.calibration_id = calibration.calibration_id
+        self.save_group(group_id)
+
+    def remove_calibration(self, group_id: str) -> None:
+        gf = self.groups[group_id]
+        if self.calibrations.pop(group_id, None) is None:
+            raise KeyError(f"group {group_id} has no calibration")
+        path = calibration_path(self.group_dir(group_id))
+        self._backup_json(path)
+        path.unlink(missing_ok=True)
+        gf.group.calibration_id = None
+        self.save_group(group_id)
 
     # -- videos -------------------------------------------------------------------
 
@@ -548,6 +586,11 @@ class Project:
             if video.video_id not in gf.group.video_ids:
                 gf.group.video_ids.append(video.video_id)
         self.save_group(plan.group_id)
+        if (cal := self.calibrations.get(plan.group_id)) is not None:
+            assignment = auto_assign(cal, gf.active_videos(), keep=cal.assignment)
+            if assignment != cal.assignment:
+                cal.assignment = assignment
+                self.save_calibration(plan.group_id)
         return plan.videos
 
     def apply_verification(self, video_id: str, report: IndexReport) -> None:
@@ -585,7 +628,10 @@ class Project:
             self.save_group(group_id)
         else:
             self._delete_video_data(group_id, video_id)
-        # TODO(05): unassign the calibration camera mapped to this video.
+        cal = self.calibrations.get(group_id)
+        if cal is not None and video_id in cal.assignment:
+            cal.assignment = {k: a for k, a in cal.assignment.items() if k != video_id}
+            self.save_calibration(group_id)
 
     def _delete_video_data(self, group_id: str, video_id: str) -> None:
         """Remove the video's rows from every table (one non-undoable action) and its entry."""

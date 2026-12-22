@@ -95,8 +95,8 @@ test('M2: live predictions, accept, look-ahead, drag to accept', async ({page, r
   const strip = page.locator('.sc-confidence-strip');
   // The frames seen and looked ahead so far.
   await expect.poll(async () => Number(await strip.getAttribute('data-predicted'))).toBeGreaterThan(0);
-  await bar.getByRole('button', {name: 'Predict whole videos…'}).click();
-  const dialog = page.getByRole('dialog', {name: 'Predict whole videos'});
+  await bar.getByRole('button', {name: 'Predict entire videos…'}).click();
+  const dialog = page.getByRole('dialog', {name: 'Predict entire videos'});
   await dialog.getByLabel('Frames', {exact: true}).selectOption('5');
   await dialog.getByLabel('Pace', {exact: true}).selectOption('full');
   await dialog.getByRole('button', {name: 'Start'}).click();
@@ -106,7 +106,7 @@ test('M2: live predictions, accept, look-ahead, drag to accept', async ({page, r
   // The fake is unsure of the tail on every frame: 2 of 3 keypoints over 0.6 is amber, not red.
   await expect(strip).toHaveAttribute('data-low', '0');
   await page.screenshot({path: testInfo.outputPath('whole-videos.png'), clip: {x: 0, y: 80, width: 1400, height: 120}});
-  await expect(bar.getByRole('button', {name: 'Predict whole videos…'})).toBeVisible();
+  await expect(bar.getByRole('button', {name: 'Predict entire videos…'})).toBeVisible();
 
   // Export them in DeepLabCut's layout: a row for every frame, the nose on frame 10's bright pixel.
   await bar.getByRole('button', {name: 'Export predictions…'}).click();

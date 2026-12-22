@@ -15,6 +15,7 @@ import {
 } from '../../api/api';
 import {PathPicker} from '../../components/PathPicker';
 import {LegacyImportDialog} from '../imports/LegacyImportDialog';
+import {CalibrationDialog} from '../calibration/CalibrationDialog';
 import {SubmitButton} from '../../components/SubmitButton';
 import {suggestGroupName} from './groupName';
 
@@ -50,6 +51,7 @@ function GroupRow({summary}: {summary: GroupSummary}) {
   const navigate = useNavigate();
   const {group, videos, problems} = summary;
   const [importing, setImporting] = useState(false);
+  const [calibrating, setCalibrating] = useState(false);
   const frames = summary.shared_frame_range ? summary.shared_frame_range[1] - summary.shared_frame_range[0] : null;
   return (
     <li className="sc-card sc-group">
@@ -59,7 +61,13 @@ function GroupRow({summary}: {summary: GroupSummary}) {
         <span className="sc-muted">{t('groups.videos', {count: videos.length})}</span>
         {frames !== null && <span className="sc-muted tabular">{t('groups.frames', {count: frames})}</span>}
         <span className="sc-muted tabular">{t('groups.labeled', {count: summary.labeled_frames})}</span>
+        {group.calibration_id && <span className="sc-muted" data-calibrated>{t('groups.calibrated')}</span>}
         <span className="sc-spacer" />
+        {group.kind === 'synchronized' && (
+          <button type="button" className="sc-link" onClick={() => setCalibrating(true)} disabled={videos.length === 0}>
+            {t('groups.calibration')}
+          </button>
+        )}
         <button type="button" className="sc-link" onClick={() => setImporting(true)} disabled={videos.length === 0}>
           {t('groups.importLabels')}
         </button>
@@ -72,6 +80,7 @@ function GroupRow({summary}: {summary: GroupSummary}) {
         <p key={p} className="sc-notice sc-notice-warning">{p}</p>
       ))}
       {importing && <LegacyImportDialog group={summary} onClose={() => setImporting(false)} />}
+      {calibrating && <CalibrationDialog group={summary} onClose={() => setCalibrating(false)} />}
     </li>
   );
 }

@@ -34,6 +34,8 @@ interface LabelingState {
   /** Keypoint names next to markers (`n`) and the markers themselves (`,`). */
   showNames: boolean;
   showLabels: boolean;
+  /** Epipolar guides for the active keypoint in calibrated groups (`t`, 05). */
+  showEpipolar: boolean;
   adjustments: Adjustments;
 }
 
@@ -48,6 +50,7 @@ const slice = createSlice({
     autoAdvance: true,
     showNames: true,
     showLabels: true,
+    showEpipolar: true,
     adjustments: NO_ADJUSTMENTS,
   } as LabelingState,
   reducers: {
@@ -58,6 +61,7 @@ const slice = createSlice({
       state.layout = prefs.layout ?? defaultLayout;
       state.showNames = prefs.showNames ?? true;
       state.showLabels = prefs.showLabels ?? true;
+      state.showEpipolar = prefs.showEpipolar ?? true;
       state.adjustments = prefs.adjustments ?? NO_ADJUSTMENTS;
       state.activeVideoId = prefs.activeVideoId ?? null;
       state.frames = prefs.frames ?? {};
@@ -82,6 +86,9 @@ const slice = createSlice({
     },
     toggleLabels(state) {
       state.showLabels = !state.showLabels;
+    },
+    toggleEpipolar(state) {
+      state.showEpipolar = !state.showEpipolar;
     },
     setActiveVideo(state, action: PayloadAction<string | null>) {
       state.activeVideoId = action.payload;

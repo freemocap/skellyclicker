@@ -16,6 +16,8 @@ import {
   useGetUserStateQuery,
   useListFramesQuery,
   useListGroupsQuery,
+  apiErrorMessage,
+  useAcceptProjectionsMutation,
   type Observation,
   type Video,
 } from '../../api/api';
@@ -39,6 +41,11 @@ import {useMomentLabels, type UndoConfirmation, type WantedMoments} from './labe
 import {LAYOUT_MODES, layoutViews, type LayoutMode} from './layout';
 import {loadGroupPrefs, saveGroupPrefs} from './prefs';
 import {ObservationLayer, type MarkerStyle} from './overlay/ObservationLayer';
+import {EpipolarLayer, type EpipolarSource} from '../geometry/EpipolarLayer';
+import {useGroupGeometry, viewColor} from '../geometry/useGroupGeometry';
+import {momentGeometry} from '../geometry/moment';
+import {ProjectionLayer} from '../geometry/ProjectionLayer';
+import type {Vec2} from '../geometry/camera-geometry';
 import {labelingActions} from './state';
 import {FrameView, viewLabel, type ViewCommands, type ViewEditing} from './views/FrameView';
 import type {Point} from './views/coords';
@@ -117,6 +124,18 @@ function GroupViewer({groupId}: {groupId: string}) {
     if (!kind || hydrated) return;
     dispatch(labelingActions.openGroup({groupId, prefs: loadGroupPrefs(groupId), defaultLayout: kind === 'unsynchronized' ? 'single' : 'grid'}));
   }, [dispatch, groupId, kind, hydrated]);
+
+  // A synchronized group's link may name the view to make active (?video=, e.g. from the
+  // reprojection check): applied once, after this group's prefs are loaded, then dropped.
+  const linkedVideo = independent ? null : params.get('video');
+  useLayoutEffect(() => {
+    if (!hydrated || !linkedVideo) return;
+    dispatch(labelingActions.setActiveVideo(linkedVideo));
+    setParams((p) => {
+      p.delete('video');
+      return p;
+    }, {replace: true});
+  }, [dispatch, hydrated, linkedVideo, setParams]);
 
   const ids = videos.map((v) => v.video_id!);
   const chosen = independent ? (params.get('video') ?? labeling.activeVideoId) : labeling.activeVideoId;
@@ -279,11 +298,76 @@ function GroupViewer({groupId}: {groupId: string}) {
   const frameCounts = useMemo(() => Object.fromEntries(videos.map((v) => [v.video_id!, v.frame_count])), [videos]);
   const predictions = useLivePredictions(project.data?.project_id, predictionWanted, frameCounts);
   const [acceptNote, setAcceptNote] = useState<string | null>(null);
+  const [projectionNote, setProjectionNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (!projectionNote) return;
+    const timer = setTimeout(() => setProjectionNote(null), 4000);
+    return () => clearTimeout(timer);
+  }, [projectionNote]);
+  const [acceptProjectionsMutation] = useAcceptProjectionsMutation();
   const stripPositionOf = useCallback(
     (frameIndex: number) => (timeline && active ? timeline.sharedOf(active, frameIndex) : null),
     [timeline, active],
   );
   const authorMissing = !!project.data?.settings.require_author && !settings.data?.author;
+
+  // Calibrated views (05): epipolar guides for the active keypoint.
+  const groupGeometry = useGroupGeometry(groupId, kind === 'synchronized');
+  /** This view's labels for the frame it is at (no image needed, so this works for views hidden
+   * by the layout too: they count for status and geometry). */
+  const momentLabels = (videoId: string) => {
+    const view = labels.views[videoId];
+    return view && view.frameIndex === frameOf(videoId) ? view : null;
+  };
+  /** Curves to draw in `videoId`: the active keypoint as placed in every other calibrated view. */
+  const epipolarSources = (videoId: string): EpipolarSource[] => {
+    if (!groupGeometry || !labeling.showEpipolar || !activeKeypoint || !groupGeometry.cameras.has(videoId)) return [];
+    return videos.flatMap((v, index) => {
+      const id = v.video_id!;
+      const camera = groupGeometry.cameras.get(id);
+      const o = id === videoId || !camera ? undefined : momentLabels(id)?.observations.find((x) => x.keypoint_id === activeKeypoint);
+      if (!camera || !o || o.x == null || o.y == null || o.visibility === 'absent') return [];
+      return [{videoId: id, camera, pixel: [o.x, o.y] as const, color: viewColor(index), label: viewLabel(v)}];
+    });
+  };
+  // Triangulation at this moment: projections into unlabeled views, errors of labeled ones.
+  const threshold = project.data?.settings.reprojection_threshold_px ?? 5;
+  const geometryViews = groupGeometry
+    ? videos.flatMap((v) => {
+        const id = v.video_id!;
+        const camera = groupGeometry.cameras.get(id);
+        const view = momentLabels(id);
+        return camera && view ? [{videoId: id, camera, observations: view.observations}] : [];
+      })
+    : [];
+  const geometryKey = JSON.stringify(geometryViews.map((g) => [g.videoId, g.observations]));
+  const moment = useMemo(
+    () => momentGeometry(geometryViews, keypoints.map((k) => k.keypoint_id), threshold),
+    // geometryKey stands for geometryViews' contents.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [geometryKey, keypoints, threshold, groupGeometry],
+  );
+  const projectionsIn = (videoId: string): Map<string, Vec2> => {
+    const out = new Map<string, Vec2>();
+    for (const [kp, m] of moment) {
+      const p = m.views.get(videoId)?.projection;
+      if (p) out.set(kp, p);
+    }
+    return out;
+  };
+  /** Accept the shown projections of these views (05): one undo step, server-computed. */
+  const acceptProjections = (videoIds: string[]) => {
+    if (!groupGeometry || independent) return;
+    const wanted = videoIds.filter((id) => projectionsIn(id).size > 0);
+    if (!wanted.length) {
+      setProjectionNote(t('projections.nothingShown'));
+      return;
+    }
+    void acceptProjectionsMutation({groupId, acceptProjectionsRequest: {frame, video_ids: wanted}})
+      .unwrap()
+      .then((r) => setProjectionNote(t('projections.accepted', {count: r.accepted})))
+      .catch((e: unknown) => setProjectionNote(apiErrorMessage(e) ?? t('projections.failed')));
+  };
 
   /** This view's labels, only if they belong to the image on screen (frame identity, README §4). */
   const shownLabels = (videoId: string) => {
@@ -392,12 +476,6 @@ function GroupViewer({groupId}: {groupId: string}) {
       ? nextNeedingLabels({timeline, start: range.start, stop: range.stop, current: base(), videoIds: counted, frames: frameRows, queue: queueRows})
       : null;
 
-  /** This view's labels for the frame it is at (status only: no image needed, so this works
-   * for views hidden by the layout too). */
-  const momentLabels = (videoId: string) => {
-    const view = labels.views[videoId];
-    return view && view.frameIndex === frameOf(videoId) ? view : null;
-  };
   /** `b` flags, `Shift+X` skips the moment's views (independent: the active view), as one undo
    * step; if any already has that status, it is taken off instead (back to what the
    * frame's points say: complete, in progress, or unlabeled; 01 §LabeledFrame). */
@@ -491,10 +569,13 @@ function GroupViewer({groupId}: {groupId: string}) {
     'display.reset': () => dispatch(labelingActions.resetAdjustments()),
     'toggle.names': () => dispatch(labelingActions.toggleNames()),
     'toggle.markers': () => dispatch(labelingActions.toggleLabels()),
+    'toggle.epipolar': () => groupGeometry && dispatch(labelingActions.toggleEpipolar()),
     'edit.undo': () => void labels.undo(),
     'edit.redo': () => void labels.redo(),
     'predictions.accept': () => active && acceptPredictions([active]),
     'predictions.acceptAll': () => acceptPredictions(independent ? (active ? [active] : []) : ids),
+    'projections.accept': () => active && acceptProjections([active]),
+    'projections.acceptAll': () => acceptProjections(ids),
     'predictions.toggle': () => predictions.prefs.runId && predictions.setPrefs({show: !predictions.prefs.show}),
     'help.toggle': () => setHelpOpen((o) => !o),
     'app.escape': () => setHelpOpen(false),
@@ -507,11 +588,12 @@ function GroupViewer({groupId}: {groupId: string}) {
       layout: labeling.layout,
       showNames: labeling.showNames,
       showLabels: labeling.showLabels,
+      showEpipolar: labeling.showEpipolar,
       adjustments: labeling.adjustments,
       activeVideoId: active,
       ...(independent ? {frames: labeling.frames} : {}),
     });
-  }, [hydrated, groupId, labeling.layout, labeling.showNames, labeling.showLabels, labeling.adjustments, labeling.frames, active, independent]);
+  }, [hydrated, groupId, labeling.layout, labeling.showNames, labeling.showLabels, labeling.showEpipolar, labeling.adjustments, labeling.frames, active, independent]);
 
   if (group.isError && !group.data) {
     return (
@@ -631,7 +713,8 @@ function GroupViewer({groupId}: {groupId: string}) {
               groupId={groupId}
               videos={videos}
               frames={frameRows}
-              keypoints={keypoints}
+              threshold={threshold}
+            keypoints={keypoints}
               viewName={viewNameOf}
               isCurrent={(videoId, frameIndex) => frameOf(videoId) === frameIndex && (!independent || videoId === active)}
               canJump={(videoId, frameIndex) => timeline.sharedOf(videoId, frameIndex) !== null}
@@ -648,6 +731,19 @@ function GroupViewer({groupId}: {groupId: string}) {
                   positions={independent ? Object.fromEntries(ids.map((id) => [id, frameOf(id)])) : null}
                   onSelect={activate}
                 />
+              )}
+              {projectionNote && <p className="sc-projection-note" role="status">{projectionNote}</p>}
+              {groupGeometry && groupGeometry.off.length > 0 && (
+                <p className="sc-notice sc-notice-warning sc-geometry-off" role="status">
+                  {t('label.geometryOff', {
+                    views: groupGeometry.off
+                      .map((o) => {
+                        const v = videos.find((x) => x.video_id === o.video_id);
+                        return `${v ? viewLabel(v) : o.video_id} (${t(`label.geometryState.${o.state}`)})`;
+                      })
+                      .join(', '),
+                  })}
+                </p>
               )}
               <div ref={areaRef} className="sc-views">
                 {videos.map((v, i) => {
@@ -678,6 +774,16 @@ function GroupViewer({groupId}: {groupId: string}) {
                         overlay={(geometry, transform, drag) =>
                           labeling.showLabels && (
                             <>
+                            {!thumbnail && groupGeometry?.cameras.has(id) && (
+                              <EpipolarLayer
+                                target={groupGeometry.cameras.get(id)!}
+                                sources={epipolarSources(id)}
+                                near={groupGeometry.near}
+                                far={groupGeometry.far}
+                                geometry={geometry}
+                                scale={transform.s}
+                              />
+                            )}
                             {shownPredictions(id) && (
                               <PredictionLayer
                                 points={shownPredictions(id)!}
@@ -688,6 +794,16 @@ function GroupViewer({groupId}: {groupId: string}) {
                                 labeled={new Set((shownLabels(id)?.observations ?? []).map((o) => o.keypoint_id))}
                                 showNames={labeling.showNames && !thumbnail}
                                 override={drag}
+                              />
+                            )}
+                            {groupGeometry?.cameras.has(id) && (
+                              <ProjectionLayer
+                                projections={projectionsIn(id)}
+                                styles={styles}
+                                geometry={geometry}
+                                scale={transform.s}
+                                showNames={labeling.showNames && !thumbnail}
+                                activeKeypointId={isActive ? activeKeypoint : null}
                               />
                             )}
                             <ObservationLayer
@@ -715,11 +831,13 @@ function GroupViewer({groupId}: {groupId: string}) {
               styles={styleList}
               activeKeypointId={activeKeypoint}
               observations={active ? (shownLabels(active)?.observations ?? []) : []}
+              geometry={active && groupGeometry?.cameras.has(active) ? {moment, videoId: active, threshold} : undefined}
               status={<FrameStatusChip status={active ? (shownLabels(active)?.status?.status ?? null) : null} />}
               viewName={activeVideo ? viewLabel(activeVideo) : ''}
               autoAdvance={labeling.autoAdvance}
               showNames={labeling.showNames}
               showLabels={labeling.showLabels}
+              epipolar={groupGeometry && groupGeometry.cameras.size > 1 ? {on: labeling.showEpipolar, onToggle: () => dispatch(labelingActions.toggleEpipolar())} : undefined}
               onSelect={selectKeypoint}
               onToggleAutoAdvance={() => dispatch(labelingActions.toggleAutoAdvance())}
               onToggleNames={() => dispatch(labelingActions.toggleNames())}

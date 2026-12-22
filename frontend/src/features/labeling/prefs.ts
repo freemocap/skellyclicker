@@ -8,6 +8,7 @@ export interface GroupViewPrefs {
   layout?: LayoutMode;
   showNames?: boolean;
   showLabels?: boolean;
+  showEpipolar?: boolean;
   adjustments?: Adjustments;
   activeVideoId?: string | null;
   /** Unsynchronized groups: each video's own current frame. */
@@ -34,6 +35,7 @@ export function loadGroupPrefs(groupId: string, storage: Pick<Storage, 'getItem'
   if (LAYOUT_MODES.includes(r.layout as LayoutMode)) out.layout = r.layout as LayoutMode;
   if (typeof r.showNames === 'boolean') out.showNames = r.showNames;
   if (typeof r.showLabels === 'boolean') out.showLabels = r.showLabels;
+  if (typeof r.showEpipolar === 'boolean') out.showEpipolar = r.showEpipolar;
   const a = r.adjustments as Record<string, unknown> | undefined;
   if (a && typeof a === 'object') {
     const num = (k: 'brightness' | 'contrast' | 'gamma') => (typeof a[k] === 'number' && Number.isFinite(a[k]) ? (a[k] as number) : NO_ADJUSTMENTS[k]);

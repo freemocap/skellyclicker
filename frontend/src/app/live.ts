@@ -96,6 +96,9 @@ export class Live {
       case 'video.indexed':
         dispatch(api.util.invalidateTags(['groups', 'videos']));
         break;
+      case 'calibration.changed':
+        dispatch(api.util.invalidateTags(['calibration', 'groups']));
+        break;
       case 'labels.changed':
         dispatch(api.util.invalidateTags(['labels', 'groups']));
         break;

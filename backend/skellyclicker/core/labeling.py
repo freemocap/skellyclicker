@@ -212,6 +212,18 @@ class Labeling:
         """Copy predictions into labels as one ``accept_predictions`` action (08 §Accept).
         A keypoint that already has a label keeps it unless ``overwrite``: people win.
         Returns the action (None if nothing was written) and how many were skipped."""
+        return self._accept(group_id, "accept_predictions", observations, overwrite=overwrite)
+
+    def accept_projections(
+        self, group_id: str, observations: Iterable[Observation]
+    ) -> tuple[ActionResult | None, int]:
+        """Write accepted projections (05) as one ``accept_projections`` action. Never over a
+        label that exists: projections only fill views without one."""
+        return self._accept(group_id, "accept_projections", observations, overwrite=False)
+
+    def _accept(
+        self, group_id: str, action: str, observations: Iterable[Observation], *, overwrite: bool
+    ) -> tuple[ActionResult | None, int]:
         changes = []
         skipped = 0
         for obs in observations:
@@ -227,9 +239,7 @@ class Labeling:
             changes.append(Change("labels", key, after))
         if not changes:
             return None, skipped
-        result = self._store.apply(
-            group_id, "accept_predictions", self._with_status(group_id, changes)
-        )
+        result = self._store.apply(group_id, action, self._with_status(group_id, changes))
         return result, skipped
 
     def clear_observations(

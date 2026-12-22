@@ -151,14 +151,21 @@ def _prepare(
     for mode in ("train", "test"):
         data = loader.load_data(mode=mode)
         by_image = {im["id"]: im for im in data["images"]}
-        for ann in data["annotations"]:
-            im = by_image[ann["image_id"]]
+        # Every image DLC loaded, also those with no annotation: an image where no keypoint is
+        # placed gets none from DLC (it only annotates images with a visible keypoint), yet
+        # bottom-up training still uses it, as an image with nothing to find.
+        for im in data["images"]:
             seen[_rel(project, im["file_name"])] = {
                 "split": mode,
                 "width": int(im["width"]),
                 "height": int(im["height"]),
-                "keypoints": [[float(v) for v in kp] for kp in ann["keypoints"].tolist()],
+                "keypoints": [[0.0, 0.0, 0.0] for _ in bodyparts],
             }
+        for ann in data["annotations"]:
+            im = by_image[ann["image_id"]]
+            seen[_rel(project, im["file_name"])]["keypoints"] = [
+                [float(v) for v in kp] for kp in ann["keypoints"].tolist()
+            ]
     labels = {"bodyparts": bodyparts, "images": seen}
     path = out_dir / "labels.json"
     path.write_text(json.dumps(labels), encoding="utf-8")

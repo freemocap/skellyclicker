@@ -21,6 +21,7 @@ from pydantic import BaseModel
 import skellyclicker
 from skellyclicker.api import (
     backends,
+    calibration,
     datasets,
     errors,
     fs,
@@ -38,6 +39,7 @@ from skellyclicker.api import (
 )
 from skellyclicker.api.security import LoopbackGuard
 from skellyclicker.api.state import AppState
+from skellyclicker.frozen import bundled
 
 
 class Health(BaseModel):
@@ -55,6 +57,10 @@ def operation_id(route: APIRoute) -> str:
 
 
 def default_frontend_dir() -> Path | None:
+    """The desktop bundle's frontend, or ``frontend/dist`` of a source checkout if built."""
+    packaged = bundled("frontend")
+    if packaged is not None:
+        return packaged
     candidate = Path(__file__).resolve().parents[2] / "frontend" / "dist"
     return candidate if candidate.is_dir() else None
 
@@ -114,6 +120,7 @@ def create_app(
         projects,
         settings,
         groups,
+        calibration,
         videos,
         labels,
         imports,

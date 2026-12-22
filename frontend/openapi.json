@@ -1761,6 +1761,712 @@
         }
       }
     },
+    "/api/groups/{group_id}/calibration": {
+      "get": {
+        "tags": [
+          "calibration"
+        ],
+        "summary": "Get Calibration",
+        "operationId": "get_calibration",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/CalibrationInfo"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Get Calibration"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "calibration"
+        ],
+        "summary": "Import Calibration",
+        "description": "Import a FreeMoCap or anipose TOML. Replaces an earlier calibration; cameras that keep\ntheir id keep their video. New matches are by name.",
+        "operationId": "import_calibration",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImportCalibrationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalibrationInfo"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "calibration"
+        ],
+        "summary": "Delete Calibration",
+        "operationId": "delete_calibration",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/api/groups/{group_id}/calibration/assignment": {
+      "put": {
+        "tags": [
+          "calibration"
+        ],
+        "summary": "Set Calibration Assignment",
+        "operationId": "set_calibration_assignment",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetAssignmentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalibrationInfo"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/api/groups/{group_id}/calibration/match-test": {
+      "post": {
+        "tags": [
+          "calibration"
+        ],
+        "summary": "Test Calibration Assignment",
+        "description": "Score every camera \u2194 video assignment by the reprojection error of the group's labels.\nChanges nothing; apply the chosen one with ``PUT \u2026/assignment``.",
+        "operationId": "test_calibration_assignment",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchTestResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/api/groups/{group_id}/geometry/moment": {
+      "get": {
+        "tags": [
+          "calibration"
+        ],
+        "summary": "Get Moment Geometry",
+        "description": "Triangulated keypoints at shared frame ``frame``: projections into views without a\nlabel, reprojection and leave-one-out errors for independent labels.",
+        "operationId": "get_moment_geometry",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          },
+          {
+            "name": "frame",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Frame"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MomentGeometryResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/api/groups/{group_id}/geometry/accept-projections": {
+      "post": {
+        "tags": [
+          "calibration"
+        ],
+        "summary": "Accept Projections",
+        "description": "Store the moment's projections as labels (``origin=accepted_projection``) in views that\nhave none: one undo step. Computed here from the stored labels, not sent by the client.",
+        "operationId": "accept_projections",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptProjectionsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptProjectionsResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
+    "/api/groups/{group_id}/geometry/qa": {
+      "get": {
+        "tags": [
+          "calibration"
+        ],
+        "summary": "Get Reprojection Qa",
+        "operationId": "get_reprojection_qa",
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupReprojectionQA"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Entity"
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Internal Server Error"
+          }
+        }
+      }
+    },
     "/api/videos/{video_id}": {
       "get": {
         "tags": [
@@ -5436,7 +6142,7 @@
           "inference"
         ],
         "summary": "Start Background Prediction",
-        "description": "Predict whole videos with a run's model, gently, in the background (08). Loads the\nmodel if it isn't; replaces any background prediction already going. Frames already\npredicted are skipped, so starting again carries on where it stopped.",
+        "description": "Predict entire videos with a run's model, gently, in the background (08). Loads the\nmodel if it isn't; replaces any background prediction already going. Frames already\npredicted are skipped, so starting again carries on where it stopped.",
         "operationId": "start_background_prediction",
         "requestBody": {
           "content": {
@@ -7264,6 +7970,103 @@
         ],
         "title": "AcceptItem"
       },
+      "AcceptProjectionsRequest": {
+        "properties": {
+          "frame": {
+            "type": "integer",
+            "title": "Frame"
+          },
+          "video_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Ids"
+          },
+          "keypoint_ids": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keypoint Ids"
+          }
+        },
+        "type": "object",
+        "required": [
+          "frame"
+        ],
+        "title": "AcceptProjectionsRequest"
+      },
+      "AcceptProjectionsResponse": {
+        "properties": {
+          "action_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action Id"
+          },
+          "action": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Action"
+          },
+          "lines": {
+            "type": "integer",
+            "title": "Lines"
+          },
+          "changed": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Changed"
+          },
+          "accepted": {
+            "type": "integer",
+            "title": "Accepted"
+          },
+          "skipped_existing": {
+            "type": "integer",
+            "title": "Skipped Existing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action_id",
+          "action",
+          "lines",
+          "changed",
+          "accepted",
+          "skipped_existing"
+        ],
+        "title": "AcceptProjectionsResponse"
+      },
       "AcceptRequest": {
         "properties": {
           "run_id": {
@@ -7530,6 +8333,91 @@
         ],
         "title": "AddVideosResponse"
       },
+      "AssignmentCandidate": {
+        "properties": {
+          "assignment": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Assignment"
+          },
+          "rescaled": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rescaled"
+          },
+          "median_error_px": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Error Px"
+          },
+          "mean_error_px": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean Error Px"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "failed_points": {
+            "type": "integer",
+            "title": "Failed Points"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assignment",
+          "rescaled",
+          "median_error_px",
+          "mean_error_px",
+          "points",
+          "failed_points"
+        ],
+        "title": "AssignmentCandidate"
+      },
+      "AssignmentChoice": {
+        "properties": {
+          "camera_id": {
+            "type": "string",
+            "title": "Camera Id"
+          },
+          "rescale": {
+            "type": "boolean",
+            "title": "Rescale",
+            "default": false
+          },
+          "matched_by": {
+            "type": "string",
+            "enum": [
+              "user",
+              "test"
+            ],
+            "title": "Matched By",
+            "default": "user"
+          }
+        },
+        "type": "object",
+        "required": [
+          "camera_id"
+        ],
+        "title": "AssignmentChoice"
+      },
       "AuthorSuggestion": {
         "properties": {
           "author": {
@@ -7588,6 +8476,239 @@
           "video_ids"
         ],
         "title": "BackgroundRequest"
+      },
+      "CalibrationInfo": {
+        "properties": {
+          "calibration_id": {
+            "type": "string",
+            "title": "Calibration Id"
+          },
+          "source_path": {
+            "type": "string",
+            "title": "Source Path"
+          },
+          "source_format": {
+            "type": "string",
+            "enum": [
+              "freemocap",
+              "freemocap_anipose",
+              "anipose"
+            ],
+            "title": "Source Format"
+          },
+          "units": {
+            "type": "string",
+            "enum": [
+              "mm",
+              "m",
+              "arbitrary"
+            ],
+            "title": "Units"
+          },
+          "imported_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Imported At"
+          },
+          "reprojection_error_px": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reprojection Error Px"
+          },
+          "cameras": {
+            "items": {
+              "$ref": "#/components/schemas/CameraModel"
+            },
+            "type": "array",
+            "title": "Cameras"
+          },
+          "views": {
+            "items": {
+              "$ref": "#/components/schemas/CalibrationView"
+            },
+            "type": "array",
+            "title": "Views"
+          },
+          "unassigned_cameras": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Unassigned Cameras"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          }
+        },
+        "type": "object",
+        "required": [
+          "calibration_id",
+          "source_path",
+          "source_format",
+          "units",
+          "imported_at",
+          "reprojection_error_px",
+          "cameras",
+          "views",
+          "unassigned_cameras",
+          "active"
+        ],
+        "title": "CalibrationInfo"
+      },
+      "CalibrationView": {
+        "properties": {
+          "video_id": {
+            "type": "string",
+            "title": "Video Id"
+          },
+          "camera_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Id"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "calibrated",
+              "none",
+              "needs_match",
+              "size_mismatch"
+            ],
+            "title": "State"
+          },
+          "rescale": {
+            "type": "boolean",
+            "title": "Rescale"
+          },
+          "matched_by": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "name",
+                  "user",
+                  "test"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Matched By"
+          },
+          "camera": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CameraModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "video_id",
+          "camera_id",
+          "state",
+          "rescale",
+          "matched_by",
+          "camera"
+        ],
+        "title": "CalibrationView"
+      },
+      "CameraModel": {
+        "properties": {
+          "camera_id": {
+            "type": "string",
+            "title": "Camera Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "image_size": {
+            "prefixItems": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "integer"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Image Size"
+          },
+          "K": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "K"
+          },
+          "dist": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Dist"
+          },
+          "model": {
+            "type": "string",
+            "const": "pinhole",
+            "title": "Model",
+            "default": "pinhole"
+          },
+          "R": {
+            "items": {
+              "items": {
+                "type": "number"
+              },
+              "type": "array"
+            },
+            "type": "array",
+            "title": "R"
+          },
+          "t": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "T"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "camera_id",
+          "name",
+          "image_size",
+          "K",
+          "dist",
+          "R",
+          "t"
+        ],
+        "title": "CameraModel",
+        "description": "One calibrated camera, as stored in a group's ``calibration.json``."
       },
       "CheckResult": {
         "properties": {
@@ -8689,6 +9810,22 @@
           "stale": {
             "type": "boolean",
             "title": "Stale"
+          },
+          "reprojection_error_px": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reprojection Error Px"
+          },
+          "reprojection_suspect": {
+            "type": "boolean",
+            "title": "Reprojection Suspect",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -8832,6 +9969,77 @@
           "path"
         ],
         "title": "FsPlace"
+      },
+      "GroupReprojectionQA": {
+        "properties": {
+          "threshold_px": {
+            "type": "number",
+            "title": "Threshold Px"
+          },
+          "median_error_px": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Error Px"
+          },
+          "labels": {
+            "type": "integer",
+            "title": "Labels"
+          },
+          "points": {
+            "type": "integer",
+            "title": "Points"
+          },
+          "moments": {
+            "type": "integer",
+            "title": "Moments"
+          },
+          "calibrated_views": {
+            "type": "integer",
+            "title": "Calibrated Views"
+          },
+          "over_threshold": {
+            "type": "integer",
+            "title": "Over Threshold"
+          },
+          "histogram_max_px": {
+            "type": "number",
+            "title": "Histogram Max Px"
+          },
+          "by_keypoint": {
+            "items": {
+              "$ref": "#/components/schemas/KeypointErrorStats"
+            },
+            "type": "array",
+            "title": "By Keypoint"
+          },
+          "outliers": {
+            "items": {
+              "$ref": "#/components/schemas/PointErrorOut"
+            },
+            "type": "array",
+            "title": "Outliers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "threshold_px",
+          "median_error_px",
+          "labels",
+          "points",
+          "moments",
+          "calibrated_views",
+          "over_threshold",
+          "histogram_max_px",
+          "by_keypoint",
+          "outliers"
+        ],
+        "title": "GroupReprojectionQA"
       },
       "GroupSummary": {
         "properties": {
@@ -8984,6 +10192,19 @@
           "message"
         ],
         "title": "HealthWarning"
+      },
+      "ImportCalibrationRequest": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "title": "ImportCalibrationRequest"
       },
       "ImportStarted": {
         "properties": {
@@ -9273,6 +10494,108 @@
           "median_px"
         ],
         "title": "KeypointError"
+      },
+      "KeypointErrorStats": {
+        "properties": {
+          "keypoint_id": {
+            "type": "string",
+            "title": "Keypoint Id"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "median_px": {
+            "type": "number",
+            "title": "Median Px"
+          },
+          "p95_px": {
+            "type": "number",
+            "title": "P95 Px"
+          },
+          "max_px": {
+            "type": "number",
+            "title": "Max Px"
+          },
+          "over_threshold": {
+            "type": "integer",
+            "title": "Over Threshold"
+          },
+          "bins": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Bins"
+          },
+          "overflow": {
+            "type": "integer",
+            "title": "Overflow"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keypoint_id",
+          "count",
+          "median_px",
+          "p95_px",
+          "max_px",
+          "over_threshold",
+          "bins",
+          "overflow"
+        ],
+        "title": "KeypointErrorStats"
+      },
+      "KeypointGeometryOut": {
+        "properties": {
+          "keypoint_id": {
+            "type": "string",
+            "title": "Keypoint Id"
+          },
+          "point": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 3,
+                "minItems": 3
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Point"
+          },
+          "independent_views": {
+            "type": "integer",
+            "title": "Independent Views"
+          },
+          "views": {
+            "items": {
+              "$ref": "#/components/schemas/ViewGeometryOut"
+            },
+            "type": "array",
+            "title": "Views"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keypoint_id",
+          "point",
+          "independent_views",
+          "views"
+        ],
+        "title": "KeypointGeometryOut"
       },
       "LabeledFrame": {
         "properties": {
@@ -9697,6 +11020,27 @@
         ],
         "title": "ManifestKeypoint"
       },
+      "MatchTestResponse": {
+        "properties": {
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/AssignmentCandidate"
+            },
+            "type": "array",
+            "title": "Candidates"
+          },
+          "ambiguous": {
+            "type": "boolean",
+            "title": "Ambiguous"
+          }
+        },
+        "type": "object",
+        "required": [
+          "candidates",
+          "ambiguous"
+        ],
+        "title": "MatchTestResponse"
+      },
       "MetricPoint": {
         "properties": {
           "seq": {
@@ -9957,6 +11301,40 @@
           "created_at"
         ],
         "title": "ModelRun"
+      },
+      "MomentGeometryResponse": {
+        "properties": {
+          "frame": {
+            "type": "integer",
+            "title": "Frame"
+          },
+          "calibrated": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Calibrated"
+          },
+          "threshold_px": {
+            "type": "number",
+            "title": "Threshold Px"
+          },
+          "keypoints": {
+            "items": {
+              "$ref": "#/components/schemas/KeypointGeometryOut"
+            },
+            "type": "array",
+            "title": "Keypoints"
+          }
+        },
+        "type": "object",
+        "required": [
+          "frame",
+          "calibrated",
+          "threshold_px",
+          "keypoints"
+        ],
+        "title": "MomentGeometryResponse"
       },
       "MomentResponse": {
         "properties": {
@@ -10401,6 +11779,44 @@
         "type": "object",
         "title": "PatchVideoRequest"
       },
+      "PointErrorOut": {
+        "properties": {
+          "video_id": {
+            "type": "string",
+            "title": "Video Id"
+          },
+          "frame_index": {
+            "type": "integer",
+            "title": "Frame Index"
+          },
+          "shared_index": {
+            "type": "integer",
+            "title": "Shared Index"
+          },
+          "keypoint_id": {
+            "type": "string",
+            "title": "Keypoint Id"
+          },
+          "error_px": {
+            "type": "number",
+            "title": "Error Px"
+          },
+          "suspect": {
+            "type": "boolean",
+            "title": "Suspect"
+          }
+        },
+        "type": "object",
+        "required": [
+          "video_id",
+          "frame_index",
+          "shared_index",
+          "keypoint_id",
+          "error_px",
+          "suspect"
+        ],
+        "title": "PointErrorOut"
+      },
       "PredictedPoint": {
         "properties": {
           "keypoint_id": {
@@ -10673,6 +12089,12 @@
             "type": "boolean",
             "title": "Require Author",
             "default": false
+          },
+          "reprojection_threshold_px": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Reprojection Threshold Px",
+            "default": 5.0
           }
         },
         "additionalProperties": false,
@@ -11581,6 +13003,29 @@
           "last_ts"
         ],
         "title": "SessionSummary"
+      },
+      "SetAssignmentRequest": {
+        "properties": {
+          "assignment": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/AssignmentChoice"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Assignment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "assignment"
+        ],
+        "title": "SetAssignmentRequest"
       },
       "Skeleton": {
         "properties": {
@@ -12903,6 +14348,102 @@
           "included"
         ],
         "title": "VideoProgress"
+      },
+      "ViewGeometryOut": {
+        "properties": {
+          "video_id": {
+            "type": "string",
+            "title": "Video Id"
+          },
+          "frame_index": {
+            "type": "integer",
+            "title": "Frame Index"
+          },
+          "has_observation": {
+            "type": "boolean",
+            "title": "Has Observation"
+          },
+          "independent": {
+            "type": "boolean",
+            "title": "Independent"
+          },
+          "projection": {
+            "anyOf": [
+              {
+                "prefixItems": [
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ],
+                "type": "array",
+                "maxItems": 2,
+                "minItems": 2
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Projection"
+          },
+          "outside": {
+            "type": "boolean",
+            "title": "Outside"
+          },
+          "error_px": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Px"
+          },
+          "loo_error_px": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Loo Error Px"
+          },
+          "others_error_px": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Others Error Px"
+          },
+          "suspect": {
+            "type": "boolean",
+            "title": "Suspect"
+          }
+        },
+        "type": "object",
+        "required": [
+          "video_id",
+          "frame_index",
+          "has_observation",
+          "independent",
+          "projection",
+          "outside",
+          "error_px",
+          "loo_error_px",
+          "others_error_px",
+          "suspect"
+        ],
+        "title": "ViewGeometryOut"
       },
       "skellyclicker__api__datasets__ExportStarted": {
         "properties": {

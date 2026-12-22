@@ -65,4 +65,19 @@ describe('labeled-frame list', () => {
     expect(csv[0]).toBe('video_id,view,frame_index,status,keypoints_labeled,keypoints_total,origins,updated_at,note');
     expect(csv[1]).toBe('a,cam_a,9,complete,3,3,human,,"say ""hi"", ok"');
   });
+
+  it('sorts and filters by reprojection error, and exports it when there is one', () => {
+    const withErrors = [
+      row('a', 1, 'complete', {reprojection_error_px: 0.4}),
+      row('b', 1, 'complete', {reprojection_error_px: 12.5, reprojection_suspect: true}),
+      row('c', 1, 'complete'),
+    ];
+    expect(sortFrames(withErrors, 'error', true, name).map((r) => r.video_id)).toEqual(['b', 'a', 'c']);
+    expect(filterFrames(withErrors, {status: 'all', errorOver: 5}).map((r) => r.video_id)).toEqual(['b']);
+    expect(filterFrames(withErrors, {status: 'all', errorOver: null})).toHaveLength(3);
+    const csv = framesToCsv(withErrors, name, 3).split('\n');
+    expect(csv[0]).toMatch(/,note,reprojection_error_px,reprojection_suspect$/);
+    expect(csv[2]).toMatch(/,12\.500,yes$/);
+    expect(csv[3]).toMatch(/,,$/);
+  });
 });

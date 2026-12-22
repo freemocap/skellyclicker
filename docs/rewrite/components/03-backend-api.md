@@ -85,10 +85,14 @@ Prefix `/api`. (`{pid}` is implied by the single open project. The backend has o
 ### Calibration & geometry ([05](05-calibration-and-multiview-geometry.md))
 | Method | Path | Purpose |
 |--------|------|---------|
-| POST | `/groups/{gid}/calibration` | Import TOML (FreeMoCap / anipose) |
-| GET | `/groups/{gid}/calibration` | Cameras (intrinsics, distortion, extrinsics), match state |
-| POST | `/groups/{gid}/calibration/match` | Set or auto-test camera↔video assignment |
-| GET | `/groups/{gid}/geometry/moment?frame=` | Server-side triangulation + reprojection errors for QA |
+| POST | `/groups/{gid}/calibration` | Import TOML (FreeMoCap / anipose); replaces an earlier one, keeping assignments whose camera id remains, matching new ones by name |
+| GET | `/groups/{gid}/calibration` | Cameras (intrinsics, distortion, extrinsics), per-view match state and camera at the video's size; `null` without calibration |
+| DELETE | `/groups/{gid}/calibration` | Remove the group's calibration (backed up) |
+| PUT | `/groups/{gid}/calibration/assignment` | Set or clear cameras per video (`rescale` for uniform rescales); a camera moved to another video leaves the first |
+| POST | `/groups/{gid}/calibration/match-test` | Score every camera↔video assignment by the labels' reprojection error; changes nothing |
+| GET | `/groups/{gid}/geometry/moment?frame=` | Triangulation at a shared frame: per keypoint the 3D point, projections into views without a label, reprojection / leave-one-out errors, `suspect` view |
+| GET | `/groups/{gid}/geometry/qa?limit=` | Reprojection QA over the whole group: median error (calibration health), per-keypoint stats and error histograms, outliers worst first |
+| POST | `/groups/{gid}/geometry/accept-projections` | Store the moment's projections as `accepted_projection` labels in views without one (one undo step) |
 
 ### Datasets ([09](09-dataset-export-and-review.md))
 | Method | Path | Purpose |

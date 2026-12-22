@@ -18,6 +18,7 @@ from skellyclicker.core.models import (
     QueueEntry,
     Visibility,
 )
+from skellyclicker.geometry.qa import reprojection_qa
 
 router = APIRouter(tags=["labels"])
 
@@ -70,6 +71,10 @@ class FrameSummary(LabeledFrame):
     labeled_keypoints: int  # active keypoints with an observation (any visibility)
     origins: list[Origin]  # distinct origins of those observations
     stale: bool  # complete under an older skeleton
+    # Calibrated synchronized groups (05 §QA uses): the frame's largest reprojection error over
+    # its independent labels, and whether one of them is the likely wrong view of its moment.
+    reprojection_error_px: float | None = None
+    reprojection_suspect: bool = False
 
 
 class ActionResponse(BaseModel):
@@ -253,21 +258,36 @@ def list_frames(
                 f for f in frames if (f.video_id, f.frame_index, keypoint_missing) not in labels
             ]
         active_kps = {k.keypoint_id for k in p.skeleton.active}
+        worst = {}
+        suspects: set[tuple[str, int]] = set()
+        cal = p.calibrations.get(group_id)
+        gf = p.groups[group_id]
+        if cal is not None and gf.group.kind == "synchronized":
+            qa = reprojection_qa(
+                gf, cal, labels.items(), p.file.settings.reprojection_threshold_px, active_kps
+            )
+            worst = qa.by_frame()
+            suspects = {(e.video_id, e.frame_index) for e in qa.errors if e.suspect}
         counts: dict[tuple[str, int], int] = {}
         origins: dict[tuple[str, int], set[str]] = {}
         for (vid, frame, kp), row in labels.items():
             if kp in active_kps:
                 counts[vid, frame] = counts.get((vid, frame), 0) + 1
                 origins.setdefault((vid, frame), set()).add(row["origin"])
-        return [
-            FrameSummary(
-                **f.model_dump(),
-                labeled_keypoints=counts.get((f.video_id, f.frame_index), 0),
-                origins=sorted(origins.get((f.video_id, f.frame_index), ())),
-                stale=lab.is_stale(f),
+        out = []
+        for f in frames:
+            key = (f.video_id, f.frame_index)
+            out.append(
+                FrameSummary(
+                    **f.model_dump(),
+                    labeled_keypoints=counts.get(key, 0),
+                    origins=sorted(origins.get(key, ())),
+                    stale=lab.is_stale(f),
+                    reprojection_error_px=worst[key].error_px if key in worst else None,
+                    reprojection_suspect=key in suspects,
+                )
             )
-            for f in frames
-        ]
+        return out
 
 
 @router.get("/labels/progress", response_model=list[VideoProgress])

@@ -11,7 +11,7 @@ from pathlib import Path
 from skellyclicker.core.atomic import atomic_write_text
 from skellyclicker.core.project import Project
 from skellyclicker.core.readable_ids import allocate, slug
-from skellyclicker.datasets.checks import snapshot_checks
+from skellyclicker.datasets.checks import reprojection_checks, snapshot_checks
 from skellyclicker.datasets.models import (
     SPLITS,
     DatasetSnapshot,
@@ -127,7 +127,7 @@ def build_snapshot(
         checks=[],
         parent_snapshot_id=parent.snapshot_id if parent else None,
     )
-    snapshot.checks = snapshot_checks(snapshot)
+    snapshot.checks = snapshot_checks(snapshot) + reprojection_checks(project, snapshot)
     return snapshot
 
 

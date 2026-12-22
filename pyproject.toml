@@ -23,6 +23,13 @@ dev = [
     "httpx2>=2.18.1",
     "opencv-python-headless>=4.8",  # = skellyclicker[legacy-import], for the importer's tests
 ]
+# The desktop app's frozen backend (desktop/build_backend.py): no dev tools, no OpenCV.
+desktop = [
+    "skellyclicker",
+    "skellyclicker-frames",
+    "pyinstaller>=6.11",
+    "uv>=0.5",  # its binary is bundled to build worker envs on the user's machine
+]
 
 [tool.pytest.ini_options]
 testpaths = ["backend/tests", "backend/workers/frames/tests"]

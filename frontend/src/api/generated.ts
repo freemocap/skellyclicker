@@ -3,6 +3,7 @@ export const addTagTypes = [
   "projects",
   "settings",
   "groups",
+  "calibration",
   "videos",
   "labels",
   "imports",
@@ -190,6 +191,92 @@ const injectedRtkApi = api
           },
         }),
         invalidatesTags: ["groups"],
+      }),
+      getCalibration: build.query<
+        GetCalibrationApiResponse,
+        GetCalibrationApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/groups/${queryArg.groupId}/calibration`,
+        }),
+        providesTags: ["calibration"],
+      }),
+      importCalibration: build.mutation<
+        ImportCalibrationApiResponse,
+        ImportCalibrationApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/groups/${queryArg.groupId}/calibration`,
+          method: "POST",
+          body: queryArg.importCalibrationRequest,
+        }),
+        invalidatesTags: ["calibration"],
+      }),
+      deleteCalibration: build.mutation<
+        DeleteCalibrationApiResponse,
+        DeleteCalibrationApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/groups/${queryArg.groupId}/calibration`,
+          method: "DELETE",
+        }),
+        invalidatesTags: ["calibration"],
+      }),
+      setCalibrationAssignment: build.mutation<
+        SetCalibrationAssignmentApiResponse,
+        SetCalibrationAssignmentApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/groups/${queryArg.groupId}/calibration/assignment`,
+          method: "PUT",
+          body: queryArg.setAssignmentRequest,
+        }),
+        invalidatesTags: ["calibration"],
+      }),
+      testCalibrationAssignment: build.mutation<
+        TestCalibrationAssignmentApiResponse,
+        TestCalibrationAssignmentApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/groups/${queryArg.groupId}/calibration/match-test`,
+          method: "POST",
+        }),
+        invalidatesTags: ["calibration"],
+      }),
+      getMomentGeometry: build.query<
+        GetMomentGeometryApiResponse,
+        GetMomentGeometryApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/groups/${queryArg.groupId}/geometry/moment`,
+          params: {
+            frame: queryArg.frame,
+          },
+        }),
+        providesTags: ["calibration"],
+      }),
+      acceptProjections: build.mutation<
+        AcceptProjectionsApiResponse,
+        AcceptProjectionsApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/groups/${queryArg.groupId}/geometry/accept-projections`,
+          method: "POST",
+          body: queryArg.acceptProjectionsRequest,
+        }),
+        invalidatesTags: ["calibration"],
+      }),
+      getReprojectionQa: build.query<
+        GetReprojectionQaApiResponse,
+        GetReprojectionQaApiArg
+      >({
+        query: (queryArg) => ({
+          url: `/api/groups/${queryArg.groupId}/geometry/qa`,
+          params: {
+            limit: queryArg.limit,
+          },
+        }),
+        providesTags: ["calibration"],
       }),
       getVideo: build.query<GetVideoApiResponse, GetVideoApiArg>({
         query: (queryArg) => ({ url: `/api/videos/${queryArg.videoId}` }),
@@ -827,6 +914,50 @@ export type RemoveVideoApiArg = {
   videoId: string;
   data?: "ignore" | "delete";
 };
+export type GetCalibrationApiResponse =
+  /** status 200 Successful Response */ CalibrationInfo | null;
+export type GetCalibrationApiArg = {
+  groupId: string;
+};
+export type ImportCalibrationApiResponse =
+  /** status 201 Successful Response */ CalibrationInfo;
+export type ImportCalibrationApiArg = {
+  groupId: string;
+  importCalibrationRequest: ImportCalibrationRequest;
+};
+export type DeleteCalibrationApiResponse = unknown;
+export type DeleteCalibrationApiArg = {
+  groupId: string;
+};
+export type SetCalibrationAssignmentApiResponse =
+  /** status 200 Successful Response */ CalibrationInfo;
+export type SetCalibrationAssignmentApiArg = {
+  groupId: string;
+  setAssignmentRequest: SetAssignmentRequest;
+};
+export type TestCalibrationAssignmentApiResponse =
+  /** status 200 Successful Response */ MatchTestResponse;
+export type TestCalibrationAssignmentApiArg = {
+  groupId: string;
+};
+export type GetMomentGeometryApiResponse =
+  /** status 200 Successful Response */ MomentGeometryResponse;
+export type GetMomentGeometryApiArg = {
+  groupId: string;
+  frame: number;
+};
+export type AcceptProjectionsApiResponse =
+  /** status 200 Successful Response */ AcceptProjectionsResponse;
+export type AcceptProjectionsApiArg = {
+  groupId: string;
+  acceptProjectionsRequest: AcceptProjectionsRequest;
+};
+export type GetReprojectionQaApiResponse =
+  /** status 200 Successful Response */ GroupReprojectionQa;
+export type GetReprojectionQaApiArg = {
+  groupId: string;
+  limit?: number;
+};
 export type GetVideoApiResponse = /** status 200 Successful Response */ Video;
 export type GetVideoApiArg = {
   videoId: string;
@@ -1171,6 +1302,7 @@ export type Skeleton = {
 export type ProjectSettings = {
   default_backend?: string;
   require_author?: boolean;
+  reprojection_threshold_px?: number;
 };
 export type SessionRecord = {
   session_id: string;
@@ -1360,6 +1492,132 @@ export type AddVideosRequest = {
   camera_ids?: (string | null)[] | null;
   previous_data?: "ask" | "restore" | "start_fresh";
 };
+export type CameraModel = {
+  camera_id: string;
+  name: string;
+  image_size: [number, number];
+  K: number[][];
+  dist: number[];
+  model?: "pinhole";
+  R: number[][];
+  t: number[];
+};
+export type CalibrationView = {
+  video_id: string;
+  camera_id: string | null;
+  state: "calibrated" | "none" | "needs_match" | "size_mismatch";
+  rescale: boolean;
+  matched_by: ("name" | "user" | "test") | null;
+  camera: CameraModel | null;
+};
+export type CalibrationInfo = {
+  calibration_id: string;
+  source_path: string;
+  source_format: "freemocap" | "freemocap_anipose" | "anipose";
+  units: "mm" | "m" | "arbitrary";
+  imported_at: string;
+  reprojection_error_px: number | null;
+  cameras: CameraModel[];
+  views: CalibrationView[];
+  unassigned_cameras: string[];
+  active: boolean;
+};
+export type ImportCalibrationRequest = {
+  path: string;
+};
+export type AssignmentChoice = {
+  camera_id: string;
+  rescale?: boolean;
+  matched_by?: "user" | "test";
+};
+export type SetAssignmentRequest = {
+  assignment: {
+    [key: string]: AssignmentChoice | null;
+  };
+};
+export type AssignmentCandidate = {
+  assignment: {
+    [key: string]: string;
+  };
+  rescaled: string[];
+  median_error_px: number | null;
+  mean_error_px: number | null;
+  points: number;
+  failed_points: number;
+};
+export type MatchTestResponse = {
+  candidates: AssignmentCandidate[];
+  ambiguous: boolean;
+};
+export type ViewGeometryOut = {
+  video_id: string;
+  frame_index: number;
+  has_observation: boolean;
+  independent: boolean;
+  projection: [number, number] | null;
+  outside: boolean;
+  error_px: number | null;
+  loo_error_px: number | null;
+  others_error_px: number | null;
+  suspect: boolean;
+};
+export type KeypointGeometryOut = {
+  keypoint_id: string;
+  point: [number, number, number] | null;
+  independent_views: number;
+  views: ViewGeometryOut[];
+};
+export type MomentGeometryResponse = {
+  frame: number;
+  calibrated: string[];
+  threshold_px: number;
+  keypoints: KeypointGeometryOut[];
+};
+export type AcceptProjectionsResponse = {
+  action_id: string | null;
+  action: string | null;
+  lines: number;
+  changed: {
+    [key: string]: any;
+  }[];
+  accepted: number;
+  skipped_existing: number;
+};
+export type AcceptProjectionsRequest = {
+  frame: number;
+  video_ids?: string[] | null;
+  keypoint_ids?: string[] | null;
+};
+export type KeypointErrorStats = {
+  keypoint_id: string;
+  count: number;
+  median_px: number;
+  p95_px: number;
+  max_px: number;
+  over_threshold: number;
+  bins: number[];
+  overflow: number;
+};
+export type PointErrorOut = {
+  video_id: string;
+  frame_index: number;
+  shared_index: number;
+  keypoint_id: string;
+  error_px: number;
+  suspect: boolean;
+};
+export type GroupReprojectionQa = {
+  threshold_px: number;
+  median_error_px: number | null;
+  labels: number;
+  points: number;
+  moments: number;
+  calibrated_views: number;
+  over_threshold: number;
+  histogram_max_px: number;
+  by_keypoint: KeypointErrorStats[];
+  outliers: PointErrorOut[];
+};
 export type PatchVideoRequest = {
   include_in_datasets?: boolean | null;
   camera_id?: string | null;
@@ -1465,6 +1723,8 @@ export type FrameSummary = {
     "human" | "accepted_prediction" | "accepted_projection" | "imported"
   )[];
   stale: boolean;
+  reprojection_error_px?: number | null;
+  reprojection_suspect?: boolean;
 };
 export type VideoProgress = {
   video_id: string;
@@ -2142,6 +2402,14 @@ export const {
   useDeleteGroupMutation,
   useAddVideosMutation,
   useRemoveVideoMutation,
+  useGetCalibrationQuery,
+  useImportCalibrationMutation,
+  useDeleteCalibrationMutation,
+  useSetCalibrationAssignmentMutation,
+  useTestCalibrationAssignmentMutation,
+  useGetMomentGeometryQuery,
+  useAcceptProjectionsMutation,
+  useGetReprojectionQaQuery,
   useGetVideoQuery,
   usePatchVideoMutation,
   useGetIndexQuery,

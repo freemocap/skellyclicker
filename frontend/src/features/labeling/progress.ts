@@ -107,14 +107,19 @@ export function queuedPositions(
 
 // -- labeled-frame list --------------------------------------------------------------
 
-export type SortKey = 'view' | 'frame' | 'status' | 'keypoints' | 'origins' | 'updated' | 'note';
+export type SortKey = 'view' | 'frame' | 'status' | 'keypoints' | 'origins' | 'error' | 'updated' | 'note';
 
 export interface ListFilter {
   status: FrameStatus | 'all';
+  /** Only frames whose largest reprojection error is over this (px). */
+  errorOver?: number | null;
 }
 
-export function filterFrames<T extends Pick<FrameSummary, 'status'>>(rows: readonly T[], filter: ListFilter): T[] {
-  return rows.filter((r) => filter.status === 'all' || r.status === filter.status);
+export function filterFrames<T extends Pick<FrameSummary, 'status' | 'reprojection_error_px'>>(rows: readonly T[], filter: ListFilter): T[] {
+  const over = filter.errorOver;
+  return rows.filter(
+    (r) => (filter.status === 'all' || r.status === filter.status) && (over == null || (r.reprojection_error_px ?? -1) > over),
+  );
 }
 
 /** Sorted copy; ties fall back to view then frame, so the order is stable. */
@@ -136,6 +141,8 @@ export function sortFrames<T extends FrameSummary>(
         return r.labeled_keypoints;
       case 'origins':
         return r.origins.join(',');
+      case 'error':
+        return r.reprojection_error_px ?? -1;
       case 'updated':
         return r.updated_at ?? '';
       case 'note':
@@ -157,7 +164,10 @@ function csvCell(v: string | number): string {
 
 /** The list as CSV (what the table shows, in its order). */
 export function framesToCsv(rows: readonly FrameSummary[], viewName: (videoId: string) => string, keypointCount: number): string {
+  // The error column only for calibrated groups, so other lists keep their columns.
+  const errors = rows.some((r) => r.reprojection_error_px != null);
   const header = ['video_id', 'view', 'frame_index', 'status', 'keypoints_labeled', 'keypoints_total', 'origins', 'updated_at', 'note'];
+  if (errors) header.push('reprojection_error_px', 'reprojection_suspect');
   const lines = rows.map((r) =>
     [
       r.video_id,
@@ -169,6 +179,7 @@ export function framesToCsv(rows: readonly FrameSummary[], viewName: (videoId: s
       r.origins.join(' '),
       r.updated_at ?? '',
       r.note ?? '',
+      ...(errors ? [r.reprojection_error_px?.toFixed(3) ?? '', r.reprojection_suspect ? 'yes' : ''] : []),
     ]
       .map(csvCell)
       .join(','),
