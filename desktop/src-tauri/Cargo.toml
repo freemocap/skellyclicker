@@ -10,5 +10,6 @@ tauri-build = { version = "2", features = [] }
 
 [dependencies]
 tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "~2.8"  # 2.9 needs Rust 1.94
 # The FreeMoCap SDK (pre-release): a sibling checkout, like the Python and JS packages.
 freemocap-desktop = { path = "../../../freemocap_sdk/packages/desktop" }

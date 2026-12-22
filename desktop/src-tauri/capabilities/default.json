@@ -1,6 +1,9 @@
 {
   "identifier": "main-window",
-  "description": "The main window shows the backend's own page; it needs no native commands.",
+  "description": "The main window shows the backend's own page (http://127.0.0.1 on the port it chose). That page may open native file dialogs and nothing else: it can't run commands, read files or reach other plugins.",
   "windows": ["main"],
-  "permissions": ["core:default"]
+  "remote": {
+    "urls": ["http://127.0.0.1:*"]
+  },
+  "permissions": ["core:default", "dialog:allow-open"]
 }

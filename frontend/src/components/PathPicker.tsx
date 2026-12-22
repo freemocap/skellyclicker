@@ -1,5 +1,6 @@
-/** Folder / video-file picker backed by the backend's `/api/fs/browse` (the browser can't
- * open native dialogs). Tauri mode (M6) can swap in native dialogs behind the same props.
+/** Folder / video-file picker. In the desktop app it opens the system's native dialog
+ * (nativeDialog.ts); in a browser, which can't, it is a dialog of its own backed by the
+ * backend's `/api/fs/browse`. Either way, the same props.
  *
  * Modes:
  * - `folder`: choose the folder being shown.
@@ -8,7 +9,7 @@
  * - `file`: choose one file with one of `extensions` (click to select, double-click to choose).
  */
 import {PipelineDialog} from '@freemocap/ui';
-import {useEffect, useMemo, useState, type KeyboardEvent} from 'react';
+import {useEffect, useMemo, useRef, useState, type KeyboardEvent} from 'react';
 import {createPortal} from 'react-dom';
 import {useTranslation} from 'react-i18next';
 import {
@@ -19,6 +20,7 @@ import {
   type FsEntry,
 } from '../api/api';
 import {SubmitButton} from './SubmitButton';
+import {hasNativeDialogs, pickNative} from './nativeDialog';
 
 export type PickerMode = 'folder' | 'project' | 'videos' | 'file';
 /** Which remembered folder (user state `last_dirs`) the picker starts in and updates. */
@@ -50,13 +52,52 @@ export function formatBytes(n: number): string {
   return `${v.toFixed(v < 10 ? 1 : 0)} ${units[i]}`;
 }
 
-export function PathPicker({title, mode, remember, start, extensions, onChoose, onClose}: PathPickerProps) {
+export function PathPicker(props: PathPickerProps) {
+  return hasNativeDialogs() ? <NativePicker {...props} /> : <BrowserPicker {...props} />;
+}
+
+/** Opens the native dialog once, on mount; remembers the folder like the in-page picker. */
+function NativePicker({title, mode, remember, start, extensions, onChoose, onClose}: PathPickerProps) {
+  const {t} = useTranslation();
+  const userState = useGetUserStateQuery();
+  const [patchUserState] = usePatchUserStateMutation();
+  const opened = useRef(false);
+  const startAt = start || userState.data?.last_dirs?.[remember] || undefined;
+  const ready = !!start || !userState.isLoading;
+  useEffect(() => {
+    if (!ready || opened.current) return;
+    opened.current = true;
+    pickNative({mode, title, start: startAt, extensions, videosLabel: t('picker.videoFiles')})
+      .then((paths) => {
+        if (paths.length) {
+          const first = paths[0]!;
+          // As the in-page picker: a chosen folder itself, a project's or a file's parent.
+          const folder = mode === 'folder' ? first : parentOf(first);
+          if (folder) void patchUserState({body: {last_dirs: {[remember]: folder}}});
+          onChoose(paths);
+        }
+      })
+      .catch((e: unknown) => console.error('native dialog failed', e))
+      .finally(onClose);
+  });
+  return null;
+}
+
+function parentOf(path: string): string | undefined {
+  const i = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
+  return i > 0 ? path.slice(0, i) : undefined;
+}
+
+function BrowserPicker({title, mode, remember, start, extensions, onChoose, onClose}: PathPickerProps) {
   const {t} = useTranslation();
   const userState = useGetUserStateQuery();
   const [patchUserState] = usePatchUserStateMutation();
   const initial = start || userState.data?.last_dirs?.[remember] || undefined;
   const [path, setPath] = useState<string | undefined>(initial);
   const [typed, setTyped] = useState('');
+  // While the user edits the path box, a listing that arrives (e.g. the first one) must not
+  // overwrite what they typed.
+  const [editing, setEditing] = useState(false);
   const [hidden, setHidden] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   // The remembered folder arrives after mount when user state wasn't cached yet.
@@ -75,8 +116,10 @@ export function PathPicker({title, mode, remember, start, extensions, onChoose, 
     return {...raw, entries: raw.entries.filter(keep)};
   }, [raw, mode, extensions]);
   useEffect(() => {
-    if (data) setTyped(data.path);
-  }, [data]);
+    if (data && !editing) setTyped(data.path);
+  }, [data, editing]);
+  // Going somewhere (Enter, a folder, Up, a place) ends the edit.
+  useEffect(() => setEditing(false), [path]);
 
   const videos = useMemo(() => (data?.entries ?? []).filter((e) => !e.is_dir), [data]);
   const allTicked = videos.length > 0 && videos.every((v) => selected.includes(v.path));
@@ -145,7 +188,10 @@ export function PathPicker({title, mode, remember, start, extensions, onChoose, 
               className="sc-picker-path sc-mono"
               aria-label={t('picker.path')}
               value={typed}
-              onChange={(e) => setTyped(e.target.value)}
+              onChange={(e) => {
+                setEditing(true);
+                setTyped(e.target.value);
+              }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();

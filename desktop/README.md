@@ -67,5 +67,8 @@ OpenCV frame check is skipped (the app's executable can't run Python subprocesse
 ### Not yet
 
 Signing and notarization (Apple Developer ID; a Windows code-signing certificate), Intel macOS
-and Windows/Linux ARM builds, auto-update, native file dialogs (the app's own folder browser
-is used), a smaller bundle (pyarrow alone is 120 MB).
+and Windows/Linux ARM builds, auto-update, a smaller bundle (pyarrow alone is 120 MB).
+
+File choosers are the system's own dialogs (Tauri's dialog plugin; the page served from
+`http://127.0.0.1` may open them and nothing else, see `src-tauri/capabilities/default.json`).
+In a browser the app keeps its own folder browser. The plugin is pinned to 2.8: 2.9 needs Rust 1.94.

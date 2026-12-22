@@ -60,7 +60,8 @@ skellyclicker/
   - killing the shell stops the backend;
   - from the mounted, read-only DMG, the fake worker env installs and the existing DLC env shows as ready.
 - **CI:** `.github/workflows/desktop.yml` builds macOS arm64 (dmg), Windows x64 (nsis) and Linux x64 (deb, AppImage), unsigned, with the SDK pinned (`SDK_REF`). It is triggered by workflow_dispatch or a `desktop-v*` tag. **Not yet run.**
-- **Not yet:** signing/notarization, Intel macOS, auto-update, native file dialogs, first-run walkthrough by a tester on a clean machine, a smaller bundle.
+- **File dialogs:** native in the desktop app (`@tauri-apps/plugin-dialog`; the remote-origin capability allows `dialog:allow-open` only), the in-page browser elsewhere (`components/PathPicker.tsx`).
+- **Not yet:** signing/notarization, Intel macOS, auto-update, first-run walkthrough by a tester on a clean machine, a smaller bundle.
 
 GPU notes:
 - Worker env lockfiles have CUDA and CPU variants per platform. macOS gets MPS/CPU where the framework supports it.

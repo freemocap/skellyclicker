@@ -162,6 +162,7 @@ frontend/src/features/geometry/
 - Real FreeMoCap calibration fixture (the `freemocap_test_data` 3-camera recording referenced in `sfn26`): the walkthrough acceptance test from README M3.
 - Matching: shuffle the assignment → the permutation test recovers the truth.
 - Python ↔ TS vector agreement.
+- Against OpenCV itself (`backend/tests/geometry/test_opencv_reference.py`): the shared vectors' inputs are recomputed with `cv2.projectPoints`, `cv2.undistortPoints` (same convergence criteria), `cv2.Rodrigues` and `cv2.triangulatePoints`, and the epipolar curves are checked to lie on the lines of a fundamental matrix OpenCV estimates from correspondences. Both our Python and the committed vectors file are compared, so the browser port is held to OpenCV transitively. OpenCV runs in a subprocess (never in the backend process) and is a dev dependency only; the tests skip without it. Two known differences, by design: with noisy pixels our DLT conditions the translation column, so its points differ slightly from OpenCV's unconditioned DLT (reprojection errors within 5%; with the same conditioning they agree to rounding); and a pixel beyond where a lens's distortion folds back has no undistorted point, so neither answer there is compared.
 
 ## Open questions
 

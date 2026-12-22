@@ -243,7 +243,8 @@
     "selectVideos": "Select at least one video",
     "chooseFile": "Choose this file",
     "selectFile": "Select a file",
-    "emptyFiles": "No folders or matching files here"
+    "emptyFiles": "No folders or matching files here",
+    "videoFiles": "Videos"
   },
   "author": {
     "title": "Who's labeling?",

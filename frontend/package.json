@@ -18,6 +18,8 @@
     "@freemocap/client": "file:../../freemocap_sdk/packages/client",
     "@freemocap/ui": "file:../../freemocap_sdk/packages/ui",
     "@reduxjs/toolkit": "^2.16.0",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "~2.8",
     "i18next": "^25.8.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

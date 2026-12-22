@@ -87,6 +87,8 @@ fn start_backend(app: tauri::AppHandle, window: WebviewWindow) {
 
 fn main() {
     let app = tauri::Builder::default()
+        // Native file dialogs for the page (the frontend's PathPicker in desktop mode).
+        .plugin(tauri_plugin_dialog::init())
         .manage(Backend(Mutex::new(None)))
         .setup(|app| {
             let window = WebviewWindowBuilder::new(app, "main", WebviewUrl::App("index.html".into()))
