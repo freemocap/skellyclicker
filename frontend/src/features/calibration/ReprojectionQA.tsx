@@ -15,6 +15,7 @@ import {
 } from '../../api/api';
 import {viewLabel} from '../labeling/views/FrameView';
 import {ErrorDistribution} from './ErrorDistribution';
+import {Button} from '../../components/Button';
 
 const SHOWN = 8;
 
@@ -82,13 +83,13 @@ export function ReprojectionQA({group}: {group: GroupSummary}) {
                   const video = videos.get(e.video_id);
                   return (
                     <li key={`${e.video_id}:${e.frame_index}:${e.keypoint_id}`} data-video={e.video_id} data-frame={e.frame_index} data-keypoint={e.keypoint_id}>
-                      <button type="button" className="sc-link" onClick={() => open(e.video_id, e.shared_index)}>
+                      <Button onClick={() => open(e.video_id, e.shared_index)}>
                         {t('calibration.qa.outlier', {
                           view: video ? viewLabel(video) : e.video_id,
                           frame: e.frame_index,
                           keypoint: names.get(e.keypoint_id) ?? e.keypoint_id,
                         })}
-                      </button>{' '}
+                      </Button>{' '}
                       <span className="tabular">{t('calibration.px', {value: e.error_px.toFixed(1)})}</span>
                       {e.suspect && <span className="sc-qa-suspect" title={t('label.errorSuspect')}> ⚠ {t('calibration.qa.suspect')}</span>}
                     </li>
@@ -96,9 +97,9 @@ export function ReprojectionQA({group}: {group: GroupSummary}) {
                 })}
               </ul>
               {data.outliers.length > SHOWN && (
-                <button type="button" className="sc-link" onClick={() => setAll((a) => !a)}>
+                <Button onClick={() => setAll((a) => !a)}>
                   {all ? t('calibration.qa.fewer') : t('calibration.qa.more', {count: data.outliers.length - SHOWN})}
-                </button>
+                </Button>
               )}
             </>
           )}
@@ -134,6 +135,7 @@ export function ThresholdField() {
         <span>{t('calibration.qa.threshold')}</span>
         <span className="sc-threshold-input">
           <input
+            className="setting-text-input"
             type="number"
             min={0.1}
             step="any"

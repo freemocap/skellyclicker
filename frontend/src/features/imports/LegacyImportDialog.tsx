@@ -27,6 +27,8 @@ import {
 import {PathField} from '../../components/PathField';
 import {SubmitButton} from '../../components/SubmitButton';
 import {viewLabel} from '../labeling/views/FrameView';
+import {Select} from '../../components/Select';
+import {Button} from '../../components/Button';
 
 const ADD_KEYPOINT = '+new';
 const SKIP = '';
@@ -146,7 +148,7 @@ export function LegacyImportDialog({group, onClose}: {group: GroupSummary; onClo
         {apply.error && <p className="sc-notice sc-notice-danger" role="alert">{t('errors.generic', {message: apply.error})}</p>}
         <div className="sc-row sc-import-footer">
           <span className="sc-spacer" />
-          <button type="button" className="sc-link" onClick={onClose}>{t('import.cancel')}</button>
+          <Button onClick={onClose}>{t('import.cancel')}</Button>
           <SubmitButton
             text={t('import.apply', {count: report?.observations ?? 0})}
             disabledReason={importReason}
@@ -202,7 +204,8 @@ function ImportReview({report, group, choices, disabled, onChange}: {
               <td className="sc-mono sc-ellipsis" title={v.name}>{v.name}</td>
               <td className="tabular">{v.labeled_frames}</td>
               <td>
-                <select
+                <Select
+                  compact
                   aria-label={t('import.videoFor', {name: v.name})}
                   value={v.video_id ?? SKIP}
                   disabled={disabled}
@@ -212,7 +215,7 @@ function ImportReview({report, group, choices, disabled, onChange}: {
                   {group.videos.map((gv) => (
                     <option key={gv.video_id} value={gv.video_id!}>{viewLabel(gv)}</option>
                   ))}
-                </select>
+                </Select>
               </td>
             </tr>
           ))}
@@ -228,7 +231,8 @@ function ImportReview({report, group, choices, disabled, onChange}: {
               <td className="sc-ellipsis" title={p.name}>{p.name}</td>
               <td className="tabular">{p.points}</td>
               <td>
-                <select
+                <Select
+                  compact
                   aria-label={t('import.pointFor', {name: p.name})}
                   value={p.target ?? SKIP}
                   disabled={disabled}
@@ -239,7 +243,7 @@ function ImportReview({report, group, choices, disabled, onChange}: {
                   {keypoints.map((k) => (
                     <option key={k.keypoint_id} value={k.keypoint_id}>{k.name}</option>
                   ))}
-                </select>
+                </Select>
               </td>
             </tr>
           ))}
@@ -324,8 +328,8 @@ function ImportDone({report, onLabel, onClose}: {report: LegacyImportReport; onL
       <p className="sc-help">{t('import.undoHint')}</p>
       <div className="sc-row sc-import-footer">
         <span className="sc-spacer" />
-        <button type="button" className="sc-link" onClick={onClose}>{t('import.close')}</button>
-        <ButtonSm text={t('import.label')} buttonType="accent-outline" onClick={onLabel} />
+        <Button onClick={onClose}>{t('import.close')}</Button>
+        <ButtonSm text={t('import.label')} className="primary accent" onClick={onLabel} />
       </div>
     </div>
   );

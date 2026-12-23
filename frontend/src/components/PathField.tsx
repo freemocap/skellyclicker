@@ -2,6 +2,7 @@
 import {useId, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {PathPicker, type PickerMode, type PlaceKey} from './PathPicker';
+import {Button} from './Button';
 
 export function PathField({label, value, onChange, mode, remember, placeholder, pickerTitle, extensions}: {
   label: string;
@@ -20,10 +21,10 @@ export function PathField({label, value, onChange, mode, remember, placeholder, 
     <div className="sc-field">
       <label htmlFor={id}>{label}</label>
       <div className="sc-path-input">
-        <input id={id} className="sc-mono" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
-        <button type="button" className="sc-link sc-browse" onClick={() => setPicking(true)}>
+        <input id={id} className="setting-text-input sc-mono" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+        <Button variant="secondary" onClick={() => setPicking(true)}>
           {t('picker.browse')}
-        </button>
+        </Button>
       </div>
       {picking && (
         <PathPicker

@@ -25,6 +25,8 @@ import {Dialog} from './Dialog';
 import {RunView} from './RunView';
 import {TrainDialog} from './TrainDialog';
 import {formatPx, isActive} from './format';
+import {Select} from '../../components/Select';
+import {Button} from '../../components/Button';
 
 export function ModelsWorkspace() {
   const {t} = useTranslation();
@@ -52,7 +54,7 @@ export function ModelsWorkspace() {
         <div className="sc-page-header">
           <h2 className="sc-title">{t('models.title')}</h2>
           <span className="sc-spacer" />
-          <button type="button" className="sc-link" onClick={() => setCreating(true)}>{t('models.new')}</button>
+          <Button variant="secondary" onClick={() => setCreating(true)}>{t('models.new')}</Button>
         </div>
         {models.isError && <p className="sc-notice sc-notice-danger">{apiErrorMessage(models.error)}</p>}
         {models.data && !list.length && <p className="sc-help">{t('models.none')}</p>}
@@ -81,7 +83,7 @@ export function ModelsWorkspace() {
             <div className="sc-page">
               <p className="sc-help">{t('models.intro')}</p>
               <div className="sc-row">
-                <ButtonSm text={t('models.trainFirst')} buttonType="accent-outline" onClick={() => setTraining({modelId: null})} />
+                <ButtonSm text={t('models.trainFirst')} className="primary accent" onClick={() => setTraining({modelId: null})} />
               </div>
             </div>
           )
@@ -133,17 +135,17 @@ function ModelDetail({model, env, onTrain}: {model: ModelInfo; env: EnvStatus | 
     <div className="sc-page">
       <div className="sc-page-header">
         {editing !== null ? (
-          <input className="sc-title-input" autoFocus value={editing} aria-label={t('models.rename')}
+          <input className="setting-text-input sc-control-compact sc-title-input" autoFocus value={editing} aria-label={t('models.rename')}
             onChange={(e) => setEditing(e.target.value)} onBlur={save}
             onKeyDown={(e) => { if (e.key === 'Enter') save(); if (e.key === 'Escape') setEditing(null); }} />
         ) : (
           <h2 className="sc-title">{model.name}</h2>
         )}
         {editing === null && (
-          <button type="button" className="sc-link" disabled={renaming.isLoading} onClick={() => setEditing(model.name)}>{t('models.rename')}</button>
+          <Button disabled={renaming.isLoading} onClick={() => setEditing(model.name)}>{t('models.rename')}</Button>
         )}
         <span className="sc-spacer" />
-        <ButtonSm text={t('models.trainHere')} buttonType="accent-outline" onClick={onTrain} />
+        <ButtonSm text={t('models.trainHere')} buttonType="secondary" onClick={onTrain} />
       </div>
       <dl className="sc-facts">
         <dt>{t('models.backend')}</dt>
@@ -210,12 +212,12 @@ function NewModelDialog({onClose, onCreated}: {onClose: () => void; onCreated: (
       <form className="sc-dialog-body" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <p className="sc-help">{t('models.newHelp')}</p>
         <Field label={t('models.name')}>
-<input value={name} autoFocus onChange={(e) => setName(e.target.value)} />
+<input className="setting-text-input" value={name} autoFocus onChange={(e) => setName(e.target.value)} />
 </Field>
         <Field label={t('models.backend')}>
-<select value={backend} onChange={(e) => setBackend(e.target.value)}>
+<Select value={backend} onChange={(e) => setBackend(e.target.value)}>
             {(backends.data ?? []).map((b) => <option key={b.name} value={b.name}>{b.display_name}</option>)}
-          </select>
+          </Select>
 </Field>
         <p className="sc-help">{t('models.keypointsFixed')}</p>
         {creating.error && <p className="sc-notice sc-notice-danger">{apiErrorMessage(creating.error)}</p>}

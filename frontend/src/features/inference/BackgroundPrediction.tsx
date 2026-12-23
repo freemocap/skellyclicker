@@ -15,6 +15,8 @@ import {
 import {Field} from '../../components/Field';
 import {SubmitButton} from '../../components/SubmitButton';
 import {Dialog} from '../models/Dialog';
+import {Select} from '../../components/Select';
+import {Button} from '../../components/Button';
 
 type Pace = 'low' | 'medium' | 'full';
 const PACES: Pace[] = ['low', 'medium', 'full'];
@@ -41,18 +43,18 @@ export function BackgroundControl({runId, videos, viewName}: {runId: string; vid
             {t('predictions.background.running', {percent: Math.round((job.progress ?? 0) * 100)})}
             {job.message ? ` · ${job.message}` : ''}
           </span>
-          <button type="button" className="sc-link" onClick={() => void cancel({jobId: job.job_id})} title={t('predictions.background.stopHelp')}>
+          <Button onClick={() => void cancel({jobId: job.job_id})} title={t('predictions.background.stopHelp')}>
             {t('predictions.background.stop')}
-          </button>
+          </Button>
         </>
       ) : (
         <>
           {job?.state === 'failed' && (
             <span className="sc-notice sc-notice-warning sc-ellipsis" title={job.error?.message}>{job.error?.message}</span>
           )}
-          <button type="button" className="sc-link" onClick={() => setOpen(true)} title={t('predictions.background.help')}>
+          <Button variant="secondary" onClick={() => setOpen(true)} title={t('predictions.background.help')}>
             {job?.state === 'cancelled' || job?.state === 'failed' ? t('predictions.background.resume') : t('predictions.background.start')}
-          </button>
+          </Button>
         </>
       )}
       {open && <BackgroundDialog runId={runId} videos={videos} viewName={viewName} onClose={() => setOpen(false)} />}
@@ -97,14 +99,14 @@ function BackgroundDialog({runId, videos, viewName, onClose}: {runId: string; vi
           ))}
         </fieldset>
         <Field label={t('predictions.background.stride')} help={t('predictions.background.strideHelp')}>
-          <select value={stride} onChange={(e) => setStride(Number(e.target.value))}>
+          <Select value={stride} onChange={(e) => setStride(Number(e.target.value))}>
             {STRIDES.map((n) => <option key={n} value={n}>{t('predictions.background.everyNth', {count: n})}</option>)}
-          </select>
+          </Select>
         </Field>
         <Field label={t('predictions.background.pace')} help={t(`predictions.background.paceHelp.${pace}`)}>
-          <select value={pace} onChange={(e) => setPace(e.target.value as Pace)}>
+          <Select value={pace} onChange={(e) => setPace(e.target.value as Pace)}>
             {PACES.map((p) => <option key={p} value={p}>{t(`predictions.background.paces.${p}`)}</option>)}
-          </select>
+          </Select>
         </Field>
         <p className="sc-help">{t('predictions.background.summary', {count: frames})}</p>
         {starting.error && <p className="sc-notice sc-notice-danger">{apiErrorMessage(starting.error)}</p>}

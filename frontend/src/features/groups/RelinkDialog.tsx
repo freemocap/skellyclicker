@@ -22,6 +22,7 @@ import {
 import {PathField} from '../../components/PathField';
 import {PathPicker} from '../../components/PathPicker';
 import {SubmitButton} from '../../components/SubmitButton';
+import {Button} from '../../components/Button';
 
 const TERMINAL = new Set(['succeeded', 'failed', 'cancelled']);
 const VIDEO_EXTENSIONS = ['.mp4', '.mov', '.avi', '.mkv', '.m4v', '.webm', '.mpg', '.mpeg', '.mts', '.m2ts', '.wmv'];
@@ -55,9 +56,9 @@ export function RelinkVideo({video}: {video: Video}) {
     <>
       <span className="sc-row sc-video-missing">
         <span className="sc-status sc-status-error" data-missing>{t('groups.status.missing')}</span>
-        <button type="button" className="sc-link" disabled={job.running} onClick={() => setPicking(true)}>
+        <Button variant="secondary" disabled={job.running} onClick={() => setPicking(true)}>
           {job.running ? t('relink.checking') : t('relink.one')}
-        </button>
+        </Button>
       </span>
       {item?.problem && !item.applied && <p className="sc-notice sc-notice-danger sc-video-note" role="alert">{item.problem}</p>}
       {job.error && <p className="sc-notice sc-notice-danger sc-video-note" role="alert">{t('errors.generic', {message: job.error})}</p>}
@@ -102,7 +103,7 @@ export function FindMovedDialog({onClose}: {onClose: () => void}) {
             </p>
             <div className="sc-row sc-import-footer">
               <span className="sc-spacer" />
-              <button type="button" className="sc-link" onClick={onClose}>{t('import.close')}</button>
+              <Button onClick={onClose}>{t('import.close')}</Button>
             </div>
           </>
         ) : (
@@ -150,7 +151,7 @@ export function FindMovedDialog({onClose}: {onClose: () => void}) {
             ))}
             <div className="sc-row sc-import-footer">
               <span className="sc-spacer" />
-              <button type="button" className="sc-link" onClick={onClose}>{t('import.cancel')}</button>
+              <Button onClick={onClose}>{t('import.cancel')}</Button>
               <SubmitButton
                 text={t('relink.apply', {count: chosen.length})}
                 disabledReason={!report ? t('relink.searchFirst') : chosen.length === 0 ? t('relink.nothing') : null}

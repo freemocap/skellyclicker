@@ -14,20 +14,22 @@ import {
 import {Field} from '../../components/Field';
 import {SubmitButton} from '../../components/SubmitButton';
 import {Dialog} from '../models/Dialog';
+import {Select} from '../../components/Select';
+import {Button, type ButtonVariant} from '../../components/Button';
 
 type Format = NonNullable<ExportPredictionsRequest['format']>;
 const FORMATS: Format[] = ['csv_long', 'csv_wide', 'dlc_h5', 'dlc_csv', 'parquet'];
 const FORMAT_KEY = 'skellyclicker.predictions.exportFormat';
 const TERMINAL = new Set(['succeeded', 'failed', 'cancelled']);
 
-export function ExportPredictionsButton({runId, groupId, className = 'sc-link'}: {runId: string; groupId?: string; className?: string}) {
+export function ExportPredictionsButton({runId, groupId, variant = 'quaternary'}: {runId: string; groupId?: string; variant?: ButtonVariant}) {
   const {t} = useTranslation();
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className={className} onClick={() => setOpen(true)} title={t('predictions.export.help')}>
+      <Button variant={variant} onClick={() => setOpen(true)} title={t('predictions.export.help')}>
         {t('predictions.export.open')}
-      </button>
+      </Button>
       {open && <ExportPredictionsDialog runId={runId} groupId={groupId} onClose={() => setOpen(false)} />}
     </>
   );
@@ -108,9 +110,9 @@ export function ExportPredictionsDialog({runId, groupId, onClose}: {runId: strin
           </fieldset>
         ))}
         <Field label={t('predictions.export.format')} help={t(`predictions.export.formatHelp.${format}`)}>
-          <select value={format} onChange={(e) => setFormat(e.target.value as Format)}>
+          <Select value={format} onChange={(e) => setFormat(e.target.value as Format)}>
             {FORMATS.map((f) => <option key={f} value={f}>{t(`predictions.export.formats.${f}`)}</option>)}
-          </select>
+          </Select>
         </Field>
         {partial.length > 0 && <p className="sc-help">{t('predictions.export.partial', {count: partial.length})}</p>}
         {running && <p className="sc-notice sc-notice-info" role="status">{job.data?.message || t('predictions.export.running')}</p>}
@@ -119,13 +121,11 @@ export function ExportPredictionsDialog({runId, groupId, onClose}: {runId: strin
             <span>{t('predictions.export.done', {count: (job.data?.result as {frames?: number} | undefined)?.frames ?? 0})}</span>
             <div className="sc-row">
               <code className="sc-mono sc-ellipsis" title={started.path}>{started.path}</code>
-              <button
-                type="button"
-                className="sc-link"
+              <Button
                 onClick={() => void navigator.clipboard.writeText(started.path).then(() => setCopied(true), () => undefined)}
               >
                 {copied ? t('predictions.export.copied') : t('predictions.export.copy')}
-              </button>
+              </Button>
             </div>
           </div>
         )}

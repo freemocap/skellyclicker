@@ -5,7 +5,7 @@ import type {MetricSeries} from '@freemocap/client';
 import {ButtonSm, MetricSeriesChart, RunActivity, StatisticsTable, type StatisticsRow} from '@freemocap/ui';
 import {useEffect, useState} from 'react';
 import {useTranslation} from 'react-i18next';
-import {Link} from 'react-router-dom';
+import {LinkButton} from '../../components/Button';
 import {
   apiErrorMessage,
   useCancelRunMutation,
@@ -45,11 +45,11 @@ export function RunView({runId, backTo}: {runId: string; backTo: string}) {
   return (
     <div className="sc-page">
       <div className="sc-page-header">
-        <Link to={backTo} className="sc-link">{t('models.run.back')}</Link>
+        <LinkButton to={backTo}>{t('models.run.back')}</LinkButton>
         <h2 className="sc-title sc-ellipsis">{record.name}</h2>
         <span className={`sc-run-${record.state}`}>{t(`models.state.${record.state}`)}</span>
         <span className="sc-spacer" />
-        {record.state === 'succeeded' && <ExportPredictionsButton runId={runId} className="sc-link" />}
+        {record.state === 'succeeded' && <ExportPredictionsButton runId={runId} variant="secondary" />}
         {active && (
           <ButtonSm text={t('models.run.cancel')} buttonType="secondary" disabled={cancelling.isLoading}
             onClick={() => void cancel({runId})} />

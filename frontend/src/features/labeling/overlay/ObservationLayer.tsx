@@ -53,8 +53,8 @@ export function ObservationLayer({observations, styles, geometry, scale, activeK
         const half = occluded ? <path d={`M ${x - r} ${y} A ${r} ${r} 0 0 0 ${x + r} ${y}`} fill="none" /> : null;
         return (
           <g key={o.keypoint_id} data-keypoint={o.keypoint_id} data-x={stored.x} data-y={stored.y} data-visibility={o.visibility}>
-            {active && <circle cx={x} cy={y} r={r + 3 * k} fill="none" stroke="#fff" strokeWidth={1.5 * k} />}
-            <g stroke="rgba(0,0,0,0.75)" strokeWidth={3 * k} strokeLinecap="butt">
+            {active && <circle cx={x} cy={y} r={r + 3 * k} fill="none" className="sc-active-ring" strokeWidth={1.5 * k} />}
+            <g className="sc-halo" strokeWidth={3 * k} strokeLinecap="butt">
               {ring}
               {ticks}
               {inner}

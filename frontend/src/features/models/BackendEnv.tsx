@@ -17,6 +17,7 @@ import {
 import {PathField} from '../../components/PathField';
 import {SubmitButton} from '../../components/SubmitButton';
 import {Dialog} from './Dialog';
+import {Button} from '../../components/Button';
 
 export function deviceName(env: EnvStatus): string | null {
   const name = env.device?.name;
@@ -34,9 +35,9 @@ export function EnvStatusLine({env, onManage}: {env: EnvStatus; onManage: () => 
     <div className="sc-row sc-env-line">
       <span className="sc-ellipsis" title={env.python ?? undefined}>{parts.join(' · ')}</span>
       <span className={`sc-status sc-env-${env.state}`}>{t(`models.env.state.${env.state}`)}</span>
-      <button type="button" className="sc-link" onClick={onManage}>
+      <Button variant="secondary" onClick={onManage}>
         {env.state === 'missing' ? t('models.env.install') : t('models.env.manage')}
-      </button>
+      </Button>
     </div>
   );
 }

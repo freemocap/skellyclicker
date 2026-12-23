@@ -11,6 +11,7 @@ import {
   usePutUserSettingsMutation,
 } from '../../api/api';
 import {SubmitButton} from '../../components/SubmitButton';
+import {Button} from '../../components/Button';
 
 export function AuthorPrompt({onClose}: {onClose: () => void}) {
   const {t} = useTranslation();
@@ -48,6 +49,7 @@ export function AuthorPrompt({onClose}: {onClose: () => void}) {
         <label className="sc-field">
           <span>{t('author.name')}</span>
           <input
+            className="setting-text-input"
             autoFocus
             value={name ?? ''}
             onChange={(e) => setName(e.target.value)}
@@ -58,9 +60,9 @@ export function AuthorPrompt({onClose}: {onClose: () => void}) {
         <p className="sc-help">{t('author.help')}</p>
         <div className="sc-row">
           <span className="sc-spacer" />
-          <button type="button" className="sc-link" onClick={close}>
+          <Button onClick={close}>
             {t('author.skip')}
-          </button>
+          </Button>
           <SubmitButton text={t('author.save')} disabledReason={(name ?? '').trim() ? null : t('author.needName')} />
         </div>
       </form>

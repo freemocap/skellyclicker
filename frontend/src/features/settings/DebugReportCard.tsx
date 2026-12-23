@@ -29,7 +29,7 @@ export function DebugReportCard() {
       <div className="sc-row">
         <ButtonSm
           text={report.isFetching ? t('settings.debug.gathering') : t('settings.debug.copy')}
-          buttonType="accent-outline"
+          buttonType="secondary"
           disabled={report.isFetching}
           onClick={() => void copy()}
         />

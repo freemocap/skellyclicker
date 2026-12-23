@@ -397,13 +397,13 @@
       "frame": "Frame",
       "status": "Status",
       "keypoints": "Points",
-      "origins": "Origin",
+      "origins": "Source",
       "updated": "Last edited",
       "note": "Note",
       "error": "Error"
     },
     "origin": {
-      "human": "human",
+      "human": "manual",
       "accepted_prediction": "prediction",
       "accepted_projection": "projection",
       "imported": "imported"

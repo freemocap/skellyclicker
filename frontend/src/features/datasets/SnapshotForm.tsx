@@ -13,6 +13,7 @@ import {
   type SplitSpec,
 } from '../../api/api';
 import {Field} from '../../components/Field';
+import {Select} from '../../components/Select';
 
 export const DEFAULT_SNAPSHOT: CreateSnapshotRequest = {
   name: '',
@@ -44,7 +45,7 @@ export function SnapshotForm({value, onChange, showSelection = true}: {
   return (
     <div className="sc-form-rows">
       <Field label={t('datasets.form.name')}>
-        <input value={value.name ?? ''} placeholder={t('datasets.form.optional')} onChange={(e) => onChange({...value, name: e.target.value})} />
+        <input className="setting-text-input" value={value.name ?? ''} placeholder={t('datasets.form.optional')} onChange={(e) => onChange({...value, name: e.target.value})} />
       </Field>
       {showSelection && (
         <>
@@ -74,25 +75,25 @@ export function SnapshotForm({value, onChange, showSelection = true}: {
             </span>
           </div>
           <Field label={t('datasets.form.maxPerVideo')}>
-            <input type="number" min={1} placeholder={t('datasets.form.noLimit')} value={selection.max_frames_per_video ?? ''}
+            <input className="setting-text-input" type="number" min={1} placeholder={t('datasets.form.noLimit')} value={selection.max_frames_per_video ?? ''}
               onChange={(e) => setSelection({max_frames_per_video: e.target.value ? Number(e.target.value) : null})} />
           </Field>
         </>
       )}
       <Field label={t('datasets.form.splitBy')}>
-        <select value={split.strategy} onChange={(e) => setSplit({strategy: e.target.value as SplitSpec['strategy']})}>
+        <Select value={split.strategy} onChange={(e) => setSplit({strategy: e.target.value as SplitSpec['strategy']})}>
           <option value="random_frame">{t('datasets.form.split.random_frame')}</option>
           <option value="by_video">{t('datasets.form.split.by_video')}</option>
           <option value="by_group">{t('datasets.form.split.by_group')}</option>
-        </select>
+        </Select>
       </Field>
       <Field label={t('datasets.form.testFraction')}>
-        <input type="number" min={0} max={0.9} step={0.05} value={split.test_fraction ?? 0.2}
+        <input className="setting-text-input" type="number" min={0} max={0.9} step={0.05} value={split.test_fraction ?? 0.2}
           onChange={(e) => setSplit({test_fraction: Number(e.target.value)})} />
       </Field>
       {showSelection && (
         <Field label={t('datasets.form.seed')}>
-          <input type="number" step={1} value={split.seed ?? 42} onChange={(e) => setSplit({seed: Number(e.target.value)})} />
+          <input className="setting-text-input" type="number" step={1} value={split.seed ?? 42} onChange={(e) => setSplit({seed: Number(e.target.value)})} />
         </Field>
       )}
     </div>

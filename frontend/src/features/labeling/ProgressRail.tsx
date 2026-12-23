@@ -4,6 +4,8 @@ import {useMemo, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {useGetProgressQuery, useListFramesQuery, type FrameSummary, type Keypoint, type Video} from '../../api/api';
 import {filterFrames, framesToCsv, sortFrames, type FrameStatus, type SortKey} from './progress';
+import {Select} from '../../components/Select';
+import {Button} from '../../components/Button';
 
 const STATUSES: readonly FrameStatus[] = ['in_progress', 'complete', 'flagged', 'skipped'];
 const COLUMNS: readonly SortKey[] = ['view', 'frame', 'status', 'keypoints', 'origins', 'error', 'updated', 'note'];
@@ -91,27 +93,27 @@ export function ProgressRail({groupId, videos, frames, keypoints, threshold, vie
           <span className="sc-muted tabular" data-testid="frame-list-count">{t('progress.rows', {count: rows.length})}</span>
         </div>
         <div className="sc-frame-list-filters">
-          <select aria-label={t('progress.filterStatus')} value={status} onChange={(e) => setStatus(e.target.value as FrameStatus | 'all')}>
+          <Select compact aria-label={t('progress.filterStatus')} value={status} onChange={(e) => setStatus(e.target.value as FrameStatus | 'all')}>
             <option value="all">{t('progress.allStatuses')}</option>
             {STATUSES.map((s) => (
               <option key={s} value={s}>{t(`label.frameStatus.${s}`)}</option>
             ))}
-          </select>
-          <select aria-label={t('progress.filterMissing')} value={missing} onChange={(e) => setMissing(e.target.value)}>
+          </Select>
+          <Select compact aria-label={t('progress.filterMissing')} value={missing} onChange={(e) => setMissing(e.target.value)}>
             <option value="">{t('progress.anyKeypoint')}</option>
             {keypoints.map((k) => (
               <option key={k.keypoint_id} value={k.keypoint_id}>{t('progress.missing', {name: k.name})}</option>
             ))}
-          </select>
+          </Select>
           {hasErrors && (
             <label className="sc-check" title={t('progress.errorHelp')}>
               <input type="checkbox" checked={overOnly} onChange={(e) => setOverOnly(e.target.checked)} />
               {t('progress.overThreshold', {value: threshold})}
             </label>
           )}
-          <button type="button" className="sc-link" onClick={exportCsv} disabled={rows.length === 0}>
+          <Button onClick={exportCsv} disabled={rows.length === 0}>
             {t('progress.exportCsv')}
-          </button>
+          </Button>
         </div>
         <div className="sc-frame-list-scroll">
           <table className="sc-frame-table tabular">

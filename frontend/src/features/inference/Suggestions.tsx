@@ -16,6 +16,8 @@ import {
 } from '../../api/api';
 import {Field} from '../../components/Field';
 import {Dialog} from '../models/Dialog';
+import {Select} from '../../components/Select';
+import {Button} from '../../components/Button';
 
 type Signal = SuggestReason['signal'];
 const SIGNALS: Signal[] = ['low_confidence', 'jump', 'disagreement'];
@@ -43,9 +45,9 @@ export function SuggestButton(props: Omit<SuggestDialogProps, 'onClose'>) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button type="button" className="sc-link" onClick={() => setOpen(true)} title={t('predictions.suggest.help')}>
+      <Button variant="secondary" onClick={() => setOpen(true)} title={t('predictions.suggest.help')}>
         {t('predictions.suggest.open')}
-      </button>
+      </Button>
       {open && <SuggestDialog {...props} onClose={() => setOpen(false)} />}
     </>
   );
@@ -154,7 +156,7 @@ export function SuggestDialog({runId, groupId, minConfidence, keypointName, view
             {t('predictions.suggest.signal.jump')}
             <input
               type="number"
-              className="sc-num-input"
+              className="setting-text-input sc-control-compact sc-num-input"
               aria-label={t('predictions.suggest.jumpFactor')}
               min={1.5}
               step={0.5}
@@ -174,7 +176,8 @@ export function SuggestDialog({runId, groupId, minConfidence, keypointName, view
               }}
             />
             {t('predictions.suggest.signal.disagreement')}
-            <select
+            <Select
+              compact
               aria-label={t('predictions.suggest.compareWith')}
               disabled={!others.length}
               value={compareRunId ?? ''}
@@ -182,16 +185,16 @@ export function SuggestDialog({runId, groupId, minConfidence, keypointName, view
             >
               {!others.length && <option value="">{t('predictions.suggest.noOtherRuns')}</option>}
               {others.map((r) => <option key={r.run_id} value={r.run_id}>{r.name}</option>)}
-            </select>
+            </Select>
           </label>
         </fieldset>
         <div className="sc-row">
           <Field label={t('predictions.suggest.maxCount')}>
-            <input type="number" className="sc-num-input" min={1} max={1000} value={options.maxCount}
+            <input type="number" className="setting-text-input sc-control-compact sc-num-input" min={1} max={1000} value={options.maxCount}
               onChange={(e) => setOptions({maxCount: Math.min(1000, Math.max(1, Number(e.target.value) || 1))})} />
           </Field>
           <Field label={t('predictions.suggest.spacing')}>
-            <input type="number" className="sc-num-input" min={0} value={options.spacing}
+            <input type="number" className="setting-text-input sc-control-compact sc-num-input" min={0} value={options.spacing}
               onChange={(e) => setOptions({spacing: Math.max(0, Number(e.target.value) || 0)})} />
           </Field>
         </div>
@@ -229,11 +232,11 @@ export function SuggestDialog({runId, groupId, minConfidence, keypointName, view
         {added !== null && <p className="sc-notice sc-notice-info" role="status">{t('predictions.suggest.added', {count: added})}</p>}
         {updating.error && <p className="sc-notice sc-notice-danger">{apiErrorMessage(updating.error)}</p>}
         <div className="sc-row">
-          <ButtonSm text={t('predictions.suggest.add', {count: items.length})} buttonType="accent-outline" disabled={!items.length || updating.isLoading} onClick={add} />
+          <ButtonSm text={t('predictions.suggest.add', {count: items.length})} className="primary accent" disabled={!items.length || updating.isLoading} onClick={add} />
           {suggestedInQueue.length > 0 && (
-            <button type="button" className="sc-link" disabled={updating.isLoading} onClick={clear}>
+            <Button disabled={updating.isLoading} onClick={clear}>
               {t('predictions.suggest.clear', {count: suggestedInQueue.length})}
-            </button>
+            </Button>
           )}
         </div>
       </div>

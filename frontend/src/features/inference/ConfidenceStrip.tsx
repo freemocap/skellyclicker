@@ -5,12 +5,13 @@ import {useEffect, useMemo, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {usePredictionSummaryQuery} from '../../api/api';
 import {THUMB_INSET_PX} from '../labeling/StatusLane';
+import {token} from '../../styles/tokens';
 
-/** Share of confident keypoints → color: red (none) through amber to green (all). */
-function colorOf(share: number): string {
-  if (share >= 0.999) return '#3a9';
-  if (share >= 0.5) return '#d4c04a';
-  return '#d9534f';
+/** Share of confident keypoints → status token: danger (under half), warning, success (all). */
+function tokenOf(share: number): `--${string}` {
+  if (share >= 0.999) return '--color-success';
+  if (share >= 0.5) return '--color-warning';
+  return '--color-danger';
 }
 
 export function ConfidenceStrip({runId, videoId, minConfidence, start, stop, positionOf, onSeek}: {
@@ -64,8 +65,11 @@ export function ConfidenceStrip({runId, videoId, minConfidence, start, stop, pos
       const x = Math.floor(THUMB_INSET_PX + ((p - start) / span) * inner);
       columns.set(x, Math.min(share, columns.get(x) ?? 1));
     }
+    const colors = new Map<string, string>();
     for (const [x, share] of columns) {
-      ctx.fillStyle = colorOf(share);
+      const name = tokenOf(share);
+      if (!colors.has(name)) colors.set(name, token(name));
+      ctx.fillStyle = colors.get(name)!;
       ctx.fillRect(x, 0, 1, height);
     }
   }, [width, start, stop, points]);

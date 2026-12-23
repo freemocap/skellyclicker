@@ -86,6 +86,14 @@ fn start_backend(app: tauri::AppHandle, window: WebviewWindow) {
 }
 
 fn main() {
+    // WebKitGTK's DMA-BUF renderer fails on many NVIDIA setups ("Failed to create GBM buffer:
+    // Permission denied") and the window stays blank while the page runs. The fallback renderer
+    // works everywhere. Must be set before GTK starts; a user's own value wins.
+    #[cfg(target_os = "linux")]
+    if std::env::var_os("WEBKIT_DISABLE_DMABUF_RENDERER").is_none() {
+        std::env::set_var("WEBKIT_DISABLE_DMABUF_RENDERER", "1");
+    }
+
     let app = tauri::Builder::default()
         // Native file dialogs for the page (the frontend's PathPicker in desktop mode).
         .plugin(tauri_plugin_dialog::init())

@@ -20,6 +20,8 @@ import {LegacyImportDialog} from '../imports/LegacyImportDialog';
 import {CalibrationDialog} from '../calibration/CalibrationDialog';
 import {SubmitButton} from '../../components/SubmitButton';
 import {suggestGroupName} from './groupName';
+import {Select} from '../../components/Select';
+import {Button} from '../../components/Button';
 
 type Kind = CreateGroupRequest['kind'];
 
@@ -35,15 +37,15 @@ export function GroupsPanel() {
     <section className="sc-page">
       <div className="sc-page-header">
         <h2 className="sc-title">{t('groups.title')}</h2>
-        <button type="button" className="sc-link" onClick={() => setImportingDlc(true)}>{t('groups.importDlc')}</button>
-        {!adding && <ButtonSm text={t('groups.add')} buttonType="accent-outline" onClick={() => setAdding(true)} />}
+        <Button variant="secondary" onClick={() => setImportingDlc(true)}>{t('groups.importDlc')}</Button>
+        {!adding && <ButtonSm text={t('groups.add')} buttonType="secondary" onClick={() => setAdding(true)} />}
       </div>
       {importingDlc && <DlcImportDialog onClose={() => setImportingDlc(false)} />}
       {missing > 0 && (
         <div className="sc-notice sc-notice-warning sc-row" role="status" data-missing={missing}>
           <span>{t('groups.missing', {count: missing})}</span>
           <span className="sc-spacer" />
-          <button type="button" className="sc-link" onClick={() => setFindingMoved(true)}>{t('groups.findMoved')}</button>
+          <Button variant="secondary" onClick={() => setFindingMoved(true)}>{t('groups.findMoved')}</Button>
         </div>
       )}
       {findingMoved && <FindMovedDialog onClose={() => setFindingMoved(false)} />}
@@ -79,14 +81,14 @@ function GroupRow({summary}: {summary: GroupSummary}) {
         {group.calibration_id && <span className="sc-muted" data-calibrated>{t('groups.calibrated')}</span>}
         <span className="sc-spacer" />
         {group.kind === 'synchronized' && (
-          <button type="button" className="sc-link" onClick={() => setCalibrating(true)} disabled={videos.length === 0}>
+          <Button variant="secondary" onClick={() => setCalibrating(true)} disabled={videos.length === 0}>
             {t('groups.calibration')}
-          </button>
+          </Button>
         )}
-        <button type="button" className="sc-link" onClick={() => setImporting(true)} disabled={videos.length === 0}>
+        <Button variant="secondary" onClick={() => setImporting(true)} disabled={videos.length === 0}>
           {t('groups.importLabels')}
-        </button>
-        <ButtonSm text={t('groups.open')} onClick={() => navigate(`/label/${group.group_id}`)} disabled={videos.length === 0} />
+        </Button>
+        <ButtonSm text={t('groups.open')} buttonType="secondary" onClick={() => navigate(`/label/${group.group_id}`)} disabled={videos.length === 0} />
       </div>
       <ul className="sc-video-list">
         {videos.map((v) => <VideoRow key={v.video_id} video={v} missing={summary.missing_video_ids.includes(v.video_id!)} />)}
@@ -161,15 +163,16 @@ function AddRecordingForm({onDone, takenNames}: {onDone: () => void; takenNames:
         <span>{t('groups.paths')}</span>
         <div className="sc-stack">
           <div className="sc-row">
-            <button type="button" className="sc-link sc-browse" onClick={() => setPicking(true)}>
+            <Button variant="secondary" onClick={() => setPicking(true)}>
               {t('groups.chooseVideos')}
-            </button>
-            <button type="button" className="sc-link sc-browse" onClick={() => setPickingImages(true)}>
+            </Button>
+            <Button variant="secondary" onClick={() => setPickingImages(true)}>
               {t('groups.chooseImages')}
-            </button>
+            </Button>
             {list.length > 0 && <span className="sc-muted">{t('groups.videos', {count: list.length})}</span>}
           </div>
           <textarea
+            className="setting-text-input"
             aria-label={t('groups.paths')}
             rows={Math.min(8, Math.max(3, list.length + 1))}
             value={paths}
@@ -180,20 +183,20 @@ function AddRecordingForm({onDone, takenNames}: {onDone: () => void; takenNames:
       </div>
       <label className="sc-field">
         <span>{t('groups.name')}</span>
-        <input value={name} onChange={(e) => setTypedName(e.target.value)} placeholder={suggested} />
+        <input className="setting-text-input" value={name} onChange={(e) => setTypedName(e.target.value)} placeholder={suggested} />
       </label>
       <label className="sc-field">
         <span>{t('groups.kind')}</span>
-        <select value={effectiveKind} disabled={list.length === 1} onChange={(e) => setKind(e.target.value as Kind)}
+        <Select value={effectiveKind} disabled={list.length === 1} onChange={(e) => setKind(e.target.value as Kind)}
           title={list.length === 1 ? t('groups.singleOnly') : undefined}>
           {(['synchronized', 'unsynchronized', 'single'] as const).map((k) => (
             <option key={k} value={k} disabled={k === 'single' && list.length > 1}>{t(`groups.kinds.${k}`)}</option>
           ))}
-        </select>
+        </Select>
       </label>
       <div className="sc-row">
         <SubmitButton text={busy ? t('groups.adding') : t('groups.submit')} disabledReason={reason} busy={busy} />
-        <button type="button" className="sc-link" onClick={onDone}>{t('groups.cancel')}</button>
+        <Button onClick={onDone}>{t('groups.cancel')}</Button>
       </div>
       {error && <p className="sc-notice sc-notice-danger" role="alert">{t('errors.generic', {message: error})}</p>}
       {picking && (

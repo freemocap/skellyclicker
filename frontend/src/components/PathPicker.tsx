@@ -21,6 +21,7 @@ import {
 } from '../api/api';
 import {SubmitButton} from './SubmitButton';
 import {hasNativeDialogs, pickNative} from './nativeDialog';
+import {Button} from './Button';
 
 export type PickerMode = 'folder' | 'project' | 'videos' | 'file';
 /** Which remembered folder (user state `last_dirs`) the picker starts in and updates. */
@@ -174,18 +175,18 @@ function BrowserPicker({title, mode, remember, start, extensions, onChoose, onCl
       <div className="sc-picker">
         <nav className="sc-picker-places" aria-label={t('picker.places')}>
           {data?.places.map((p) => (
-            <button key={p.path} type="button" className="sc-link" onClick={() => setPath(p.path)} title={p.path}>
+            <Button key={p.path} onClick={() => setPath(p.path)} title={p.path}>
               {p.name}
-            </button>
+            </Button>
           ))}
         </nav>
         <div className="sc-picker-main">
           <div className="sc-row">
-            <button type="button" className="sc-link" disabled={!data?.parent} onClick={() => data?.parent && setPath(data.parent)}>
+            <Button disabled={!data?.parent} onClick={() => data?.parent && setPath(data.parent)}>
               {t('picker.up')}
-            </button>
+            </Button>
             <input
-              className="sc-picker-path sc-mono"
+              className="setting-text-input sc-control-compact sc-picker-path sc-mono"
               aria-label={t('picker.path')}
               value={typed}
               onChange={(e) => {
@@ -256,7 +257,7 @@ function BrowserPicker({title, mode, remember, start, extensions, onChoose, onCl
               <span className="sc-muted">{t('picker.selected', {count: selected.length})}</span>
             )}
             <span className="sc-spacer" />
-            <button type="button" className="sc-link" onClick={onClose}>{t('picker.cancel')}</button>
+            <Button onClick={onClose}>{t('picker.cancel')}</Button>
             {action && <SubmitButton text={action.text} disabledReason={action.reason} onClick={action.run} />}
           </div>
         </div>

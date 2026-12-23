@@ -54,7 +54,7 @@ export function EpipolarLayer({target, sources, near, far, geometry, scale}: {
             <g key={source.videoId} data-epipolar-from={source.videoId}>
               {lines.map((line, i) => (
                 <g key={i}>
-                  <polyline points={toPoints(line)} fill="none" stroke="rgba(0,0,0,0.6)" strokeWidth={3 * k} />
+                  <polyline points={toPoints(line)} fill="none" className="sc-halo" strokeWidth={3 * k} />
                   <polyline points={toPoints(line)} fill="none" stroke={source.color} strokeWidth={1.25 * k} strokeDasharray={`${6 * k} ${3 * k}`} />
                 </g>
               ))}

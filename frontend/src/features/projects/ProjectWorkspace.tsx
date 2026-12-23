@@ -111,7 +111,7 @@ function ProjectGate() {
           <h2 className="sc-title">{t('projects.createTitle')}</h2>
           <label className="sc-field">
             <span>{t('projects.name')}</span>
-            <input value={name} onChange={(e) => setName(e.target.value)} />
+            <input className="setting-text-input" value={name} onChange={(e) => setName(e.target.value)} />
           </label>
           <PathField
             label={t('projects.location')}
@@ -125,7 +125,7 @@ function ProjectGate() {
           {target && <p className="sc-help sc-indent">{t('projects.willCreate')} <span className="sc-mono">{target}</span></p>}
           <label className="sc-field">
             <span>{t('projects.keypoints')}</span>
-            <textarea rows={3} value={keypoints} onChange={(e) => setKeypoints(e.target.value)} placeholder={t('projects.keypointsHint')} />
+            <textarea className="setting-text-input" rows={3} value={keypoints} onChange={(e) => setKeypoints(e.target.value)} placeholder={t('projects.keypointsHint')} />
           </label>
           <div className="sc-row">
             <SubmitButton text={creating.isLoading ? t('projects.creating') : t('projects.create')} disabledReason={createReason} busy={creating.isLoading} />

@@ -33,11 +33,11 @@ export function SettingsWorkspace() {
       <form className="sc-card" onSubmit={submit}>
         <label className="sc-field">
           <span>{t('settings.author')}</span>
-          <input value={author} onChange={(e) => setAuthor(e.target.value)} autoComplete="name" />
+          <input className="setting-text-input" value={author} onChange={(e) => setAuthor(e.target.value)} autoComplete="name" />
         </label>
         <p className="sc-help">{t('settings.authorHelp')}</p>
         <div className="sc-row">
-          <ButtonSm text={t('settings.save')} buttonType="accent-outline" disabled={saving.isLoading} />
+          <ButtonSm text={t('settings.save')} className="primary accent" disabled={saving.isLoading} />
           {saving.isSuccess && <span className="sc-muted">{t('settings.saved')}</span>}
         </div>
         {error && <p className="sc-notice sc-notice-danger" role="alert">{t('errors.generic', {message: error})}</p>}

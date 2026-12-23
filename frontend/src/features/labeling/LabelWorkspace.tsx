@@ -53,6 +53,7 @@ import {prefetchFrames} from './views/frameCache';
 import {useGroupFrames, type ViewRequest} from './views/useGroupFrames';
 import {useRememberPosition} from './position';
 import {clampFrame, timelineFor} from './timeline';
+import {Button} from '../../components/Button';
 
 export function LabelWorkspace() {
   const {groupId} = useParams();
@@ -88,7 +89,7 @@ function ResumeOrChoose() {
               <strong className="text-white">{g.group.name}</strong>
               <span className="sc-muted">{t('groups.videos', {count: g.videos.length})}</span>
               <span className="sc-spacer" />
-              <ButtonSm text={t('groups.open')} onClick={() => navigate(`/label/${g.group.group_id}`)} />
+              <ButtonSm text={t('groups.open')} buttonType="secondary" onClick={() => navigate(`/label/${g.group.group_id}`)} />
             </li>
           ))}
         </ul>
@@ -599,7 +600,7 @@ function GroupViewer({groupId}: {groupId: string}) {
     return (
       <section className="sc-page">
         <p className="sc-notice sc-notice-warning">{t('label.groupGone')}</p>
-        <ButtonSm text={t('label.chooseAnother')} onClick={() => navigate('/label')} />
+        <ButtonSm text={t('label.chooseAnother')} buttonType="secondary" onClick={() => navigate('/label')} />
       </section>
     );
   }
@@ -611,12 +612,12 @@ function GroupViewer({groupId}: {groupId: string}) {
     <section className="sc-label" data-layout={layout}>
       <div className="sc-frame-bar">
         <strong className="text-white">{group.data.group.name}</strong>
-        <button type="button" className="sc-link" title={t('label.prev')} aria-label={t('label.prev')} onClick={() => go(frame - 1)}>◀</button>
+        <Button title={t('label.prev')} aria-label={t('label.prev')} onClick={() => go(frame - 1)}>◀</Button>
         <label className="sc-frame-input">
           <span>{t('label.frame')}</span>
           <input
             type="number"
-            className="tabular"
+            className="setting-text-input sc-control-compact tabular"
             value={frame}
             min={range.start}
             max={range.stop - 1}
@@ -624,7 +625,7 @@ function GroupViewer({groupId}: {groupId: string}) {
           />
           <span className="sc-muted tabular">{t('label.of', {count: range.stop - range.start})}</span>
         </label>
-        <button type="button" className="sc-link" title={t('label.next')} aria-label={t('label.next')} onClick={() => go(frame + 1)}>▶</button>
+        <Button title={t('label.next')} aria-label={t('label.next')} onClick={() => go(frame + 1)}>▶</Button>
         <div className="sc-scrubber">
           <input
             className="sc-slider"
@@ -648,9 +649,7 @@ function GroupViewer({groupId}: {groupId: string}) {
             />
           )}
         </div>
-        <button
-          type="button"
-          className="sc-link"
+        <Button
           aria-expanded={leftOpen}
           onClick={(e) => {
             if (leftRail.current?.isCollapsed()) leftRail.current.expand();
@@ -659,12 +658,12 @@ function GroupViewer({groupId}: {groupId: string}) {
           }}
         >
           {t('progress.toggle')}
-        </button>
+        </Button>
         {videos.length > 1 && <LayoutSwitch layout={layout} onChange={(m) => dispatch(labelingActions.setLayout(m))} />}
         <RunPicker live={predictions} />
-        <button type="button" className="sc-link" onClick={() => setHelpOpen((o) => !o)} aria-expanded={helpOpen}>
+        <Button onClick={() => setHelpOpen((o) => !o)} aria-expanded={helpOpen}>
           {t('label.shortcuts')}
-        </button>
+        </Button>
         <SaveStatus saving={labels.saving} error={labels.error} onDismiss={labels.dismissError} />
       </div>
       {predictions.prefs.runId && (
@@ -943,7 +942,7 @@ function SaveStatus({saving, error, onDismiss}: {saving: boolean; error: string 
     return (
       <span className="sc-save-status is-error" role="alert" title={t('label.saveFailed', {message: error})}>
         <span className="sc-save-status-text">{t('label.saveFailed', {message: error})}</span>
-        <button type="button" className="sc-link" onClick={onDismiss} aria-label={t('label.dismiss')}>×</button>
+        <Button onClick={onDismiss} aria-label={t('label.dismiss')}>×</Button>
       </span>
     );
   }
@@ -976,8 +975,8 @@ function ConfirmUndo({request, onCancel}: {request: UndoConfirmation; onCancel: 
       <p>{t('label.undoEarlier', {author: request.author ?? t('label.unknownAuthor'), when})}</p>
       <div className="sc-row">
         <span className="sc-spacer" />
-        <button type="button" className="sc-link" onClick={onCancel}>{t('label.cancel')}</button>
-        <ButtonSm text={t('label.undoAnyway')} buttonType="accent-outline" onClick={request.proceed} />
+        <Button onClick={onCancel}>{t('label.cancel')}</Button>
+        <ButtonSm text={t('label.undoAnyway')} className="primary accent" onClick={request.proceed} />
       </div>
     </PipelineDialog>,
     document.body,

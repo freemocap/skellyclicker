@@ -3,16 +3,18 @@
  * stays cheap at 100k frames; several positions per pixel show the worst. Clicking seeks. */
 import {useEffect, useRef, useState} from 'react';
 import {useTranslation} from 'react-i18next';
+import {token} from '../../styles/tokens';
 import {LANE_ORDER, type FrameStatus} from './progress';
 
-/** Tick colors, matching the status chips. */
-export const STATUS_COLORS: Record<FrameStatus, string> = {
-  flagged: '#e90',
-  in_progress: '#d4c04a',
-  complete: '#3a9',
-  skipped: '#777',
+/** Tick colors: the design-system status tokens, matching the status chips and dots in the stylesheet. */
+const STATUS_TOKENS: Record<FrameStatus, `--${string}`> = {
+  flagged: '--color-warning',
+  in_progress: '--color-info',
+  complete: '--color-success',
+  skipped: '--color-text-disabled',
 };
-const QUEUE_COLOR = '#5aa9e6';
+/** Queued frames are marked above the lane, so a lighter teal than in-progress ticks is enough. */
+const QUEUE_TOKEN = '--color-info-text';
 /** The slider's thumb radius: the track's ends are this far in from the input's edges. */
 export const THUMB_INSET_PX = 8;
 
@@ -56,13 +58,14 @@ export function StatusLane({start, stop, current, statuses, queued, onSeek}: {
       const prev = columns.get(x);
       if (prev === undefined || LANE_ORDER.indexOf(s) < LANE_ORDER.indexOf(prev)) columns.set(x, s);
     }
+    const colors = Object.fromEntries(Object.entries(STATUS_TOKENS).map(([s, name]) => [s, token(name)])) as Record<FrameStatus, string>;
     for (const [x, s] of columns) {
-      ctx.fillStyle = STATUS_COLORS[s];
+      ctx.fillStyle = colors[s];
       ctx.fillRect(x, 4, 2, height - 4);
     }
-    ctx.fillStyle = QUEUE_COLOR;
+    ctx.fillStyle = token(QUEUE_TOKEN);
     for (const p of queued) ctx.fillRect(Math.floor(xOf(p)), 0, 2, 3);
-    ctx.fillStyle = 'rgba(255, 255, 255, .8)';
+    ctx.fillStyle = token('--color-text-primary');
     ctx.fillRect(Math.floor(xOf(current)), 0, 1, height);
     // xOf depends only on width/start/stop, listed below.
     // eslint-disable-next-line react-hooks/exhaustive-deps

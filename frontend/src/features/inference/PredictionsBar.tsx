@@ -4,6 +4,8 @@ import type {ReactNode} from 'react';
 import {useTranslation} from 'react-i18next';
 import {useListRunsQuery} from '../../api/api';
 import type {LivePredictions} from './predictions';
+import {Select} from '../../components/Select';
+import {Button} from '../../components/Button';
 
 export function RunPicker({live}: {live: LivePredictions}) {
   const {t} = useTranslation();
@@ -13,7 +15,8 @@ export function RunPicker({live}: {live: LivePredictions}) {
   return (
     <label className="sc-frame-input" title={t('predictions.pickerHelp')}>
       <span>{t('predictions.model')}</span>
-      <select
+      <Select
+        compact
         value={chosen ?? ''}
         aria-label={t('predictions.model')}
         onChange={(e) => {
@@ -28,7 +31,7 @@ export function RunPicker({live}: {live: LivePredictions}) {
             {r.model_id ? t('predictions.runOption', {run: r.name, model: r.model_id}) : r.name}
           </option>
         ))}
-      </select>
+      </Select>
     </label>
   );
 }
@@ -58,7 +61,7 @@ export function PredictionsBar({live, note, onAccept, onAcceptAll, canAcceptAll,
         {live.pending && <span className="sc-muted"> · {t('predictions.predicting')}</span>}
       </span>
       {(state === 'failed' || state === 'closed') && (
-        <button type="button" className="sc-link" onClick={live.retry}>{t('predictions.retry')}</button>
+        <Button variant="secondary" onClick={live.retry}>{t('predictions.retry')}</Button>
       )}
       {note && <span className="sc-muted" role="status">{note}</span>}
       {live.error && <span className="sc-notice sc-notice-danger sc-ellipsis" title={live.error}>{live.error}</span>}
@@ -72,6 +75,7 @@ export function PredictionsBar({live, note, onAccept, onAcceptAll, canAcceptAll,
       <label className="sc-frame-input" title={t('predictions.thresholdHelp')}>
         <span>{t('predictions.threshold')}</span>
         <input
+          className="setting-text-input sc-control-compact"
           type="number"
           min={0}
           max={1}
@@ -80,13 +84,13 @@ export function PredictionsBar({live, note, onAccept, onAcceptAll, canAcceptAll,
           onChange={(e) => live.setPrefs({minConfidence: Math.min(1, Math.max(0, Number(e.target.value)))})}
         />
       </label>
-      <button type="button" className="sc-link" onClick={onAccept} title={t('predictions.acceptHelp')}>
+      <Button variant="secondary" onClick={onAccept} title={t('predictions.acceptHelp')}>
         {t('predictions.accept')}
-      </button>
+      </Button>
       {canAcceptAll && (
-        <button type="button" className="sc-link" onClick={onAcceptAll} title={t('predictions.acceptAllHelp')}>
+        <Button variant="secondary" onClick={onAcceptAll} title={t('predictions.acceptAllHelp')}>
           {t('predictions.acceptAll')}
-        </button>
+        </Button>
       )}
     </div>
   );

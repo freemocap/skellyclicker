@@ -26,6 +26,8 @@ import {SubmitButton} from '../../components/SubmitButton';
 import {Dialog} from '../models/Dialog';
 import {viewLabel} from '../labeling/views/FrameView';
 import {ReprojectionQA} from './ReprojectionQA';
+import {Select} from '../../components/Select';
+import {Button} from '../../components/Button';
 
 const NONE = '';
 
@@ -56,7 +58,7 @@ export function CalibrationDialog({group, onClose}: {group: GroupSummary; onClos
         )}
         <div className="sc-row sc-import-footer">
           <span className="sc-spacer" />
-          <ButtonSm text={t('calibration.close')} onClick={onClose} />
+          <ButtonSm text={t('calibration.close')} buttonType="quaternary" onClick={onClose} />
         </div>
       </div>
     </Dialog>
@@ -160,7 +162,8 @@ function CalibrationDetails({info, group}: {info: CalibrationInfo; group: GroupS
                   {viewLabel(video)} <span className="sc-muted tabular">{video.width}×{video.height}</span>
                 </th>
                 <td>
-                  <select
+                  <Select
+                    compact
                     aria-label={t('calibration.cameraFor', {view: viewLabel(video)})}
                     value={view.camera_id ?? NONE}
                     disabled={setting.isLoading}
@@ -176,7 +179,7 @@ function CalibrationDetails({info, group}: {info: CalibrationInfo; group: GroupS
                         {cameraLabel(c)} ({c.image_size[0]}×{c.image_size[1]})
                       </option>
                     ))}
-                  </select>
+                  </Select>
                   {canRescale && (
                     <label className="sc-check sc-calibration-rescale">
                       <input
@@ -205,6 +208,7 @@ function CalibrationDetails({info, group}: {info: CalibrationInfo; group: GroupS
       <div className="sc-row">
         <ButtonSm
           text={testing.isLoading ? t('calibration.testing') : t('calibration.test')}
+          buttonType="secondary"
           disabled={testing.isLoading}
           onClick={() => void runTest({groupId}).unwrap().then(setTest).catch(() => setTest(null))}
         />
@@ -219,13 +223,13 @@ function CalibrationDetails({info, group}: {info: CalibrationInfo; group: GroupS
         {confirmRemove ? (
           <>
             <span>{t('calibration.removeConfirm')}</span>
-            <ButtonSm text={t('calibration.remove')} buttonType="danger" onClick={() => void remove({groupId})} />
-            <ButtonSm text={t('calibration.cancel')} onClick={() => setConfirmRemove(false)} />
+            <ButtonSm text={t('calibration.remove')} buttonType="btn-danger" onClick={() => void remove({groupId})} />
+            <ButtonSm text={t('calibration.cancel')} buttonType="quaternary" onClick={() => setConfirmRemove(false)} />
           </>
         ) : (
-          <button type="button" className="sc-link" onClick={() => setConfirmRemove(true)}>
+          <Button onClick={() => setConfirmRemove(true)}>
             {t('calibration.remove')}
-          </button>
+          </Button>
         )}
       </div>
       {error && <p className="sc-notice sc-notice-danger" role="alert">{error}</p>}
@@ -259,7 +263,7 @@ function TestResults({test, videos, cameras, onUse, busy}: {
                 .map(([vid, cid]) => `${videos.get(vid) ? viewLabel(videos.get(vid)!) : vid} → ${cameras.get(cid) ? cameraLabel(cameras.get(cid)!) : cid}${c.rescaled.includes(vid) ? ' ⤢' : ''}`)
                 .join(', ')}
             </span>
-            <ButtonSm text={t('calibration.use')} disabled={busy} onClick={() => onUse(c)} />
+            <ButtonSm text={t('calibration.use')} buttonType="secondary" disabled={busy} onClick={() => onUse(c)} />
           </li>
         ))}
       </ol>

@@ -27,8 +27,8 @@ export function ProjectionLayer({projections, styles, geometry, scale, showNames
         const dash = `${2.5 * k} ${2 * k}`;
         return (
           <g key={keypointId} data-projection={keypointId} data-x={px} data-y={py}>
-            {keypointId === activeKeypointId && <circle cx={x} cy={y} r={r + 3 * k} fill="none" stroke="#fff" strokeWidth={1 * k} strokeDasharray={dash} />}
-            <circle cx={x} cy={y} r={r} fill="none" stroke="rgba(0,0,0,0.75)" strokeWidth={3 * k} />
+            {keypointId === activeKeypointId && <circle cx={x} cy={y} r={r + 3 * k} fill="none" className="sc-active-ring" strokeWidth={1 * k} strokeDasharray={dash} />}
+            <circle cx={x} cy={y} r={r} fill="none" className="sc-halo" strokeWidth={3 * k} />
             <circle cx={x} cy={y} r={r} fill="none" stroke={style.color} strokeWidth={1.5 * k} strokeDasharray={dash} />
             <circle cx={x} cy={y} r={1 * k} fill={style.color} />
             {showNames && (

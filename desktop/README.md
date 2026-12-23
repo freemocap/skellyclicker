@@ -16,7 +16,8 @@ release) and install it. The builds are **not signed** yet, so the system warns 
 - **Windows**: run the `-setup.exe`. If SmartScreen says "Windows protected your PC", click
   **More info → Run anyway**.
 - **Linux**: install the `.deb` (`sudo apt install ./SkellyClicker_*.deb`), or make the
-  `.AppImage` executable (`chmod +x`) and run it.
+  `.AppImage` executable (`chmod +x`) and run it. If the window stays blank (seen with NVIDIA
+  drivers), run it with `WEBKIT_DISABLE_COMPOSITING_MODE=1` as well.
 
 The first start can take up to a minute (the system scans the new app); later starts take a
 few seconds.

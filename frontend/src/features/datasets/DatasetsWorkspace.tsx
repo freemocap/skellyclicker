@@ -26,6 +26,7 @@ import {SubmitButton} from '../../components/SubmitButton';
 import {Dialog} from '../models/Dialog';
 import {ExportReview} from './ExportReview';
 import {DEFAULT_SNAPSHOT, SnapshotForm, SplitPreview, useSnapshotPreview} from './SnapshotForm';
+import {Button} from '../../components/Button';
 
 const SPLITS = ['train', 'val', 'test'] as const;
 const TERMINAL = new Set(['succeeded', 'failed', 'cancelled']);
@@ -46,7 +47,7 @@ export function DatasetsWorkspace() {
         <div className="sc-page-header">
           <h2 className="sc-title">{t('datasets.title')}</h2>
           <span className="sc-spacer" />
-          <button type="button" className="sc-link" onClick={() => setCreating(true)}>{t('datasets.new')}</button>
+          <Button variant="secondary" onClick={() => setCreating(true)}>{t('datasets.new')}</Button>
         </div>
         {datasets.isError && <p className="sc-notice sc-notice-danger">{apiErrorMessage(datasets.error)}</p>}
         {datasets.data && !list.length && <p className="sc-help">{t('datasets.none')}</p>}
@@ -70,7 +71,7 @@ export function DatasetsWorkspace() {
             <div className="sc-page">
               <p className="sc-help">{t('datasets.intro')}</p>
               <div className="sc-row">
-                <ButtonSm text={t('datasets.new')} buttonType="accent-outline" onClick={() => setCreating(true)} />
+                <ButtonSm text={t('datasets.new')} className="primary accent" onClick={() => setCreating(true)} />
               </div>
             </div>
           )

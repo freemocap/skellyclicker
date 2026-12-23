@@ -29,6 +29,8 @@ import {
 import {formatBytes} from '../../components/PathPicker';
 import {PathField} from '../../components/PathField';
 import {SubmitButton} from '../../components/SubmitButton';
+import {Select} from '../../components/Select';
+import {Button} from '../../components/Button';
 
 const ADD_KEYPOINT = '+new';
 const SKIP = '';
@@ -123,8 +125,8 @@ export function DlcImportDialog({onClose}: {onClose: () => void}) {
           <p className="sc-help">{t('dlcImport.undoHint')}</p>
           <div className="sc-row sc-import-footer">
             <span className="sc-spacer" />
-            <button type="button" className="sc-link" onClick={onClose}>{t('import.close')}</button>
-            {groupId && <ButtonSm text={t('import.label')} buttonType="accent-outline" onClick={() => navigate(`/label/${groupId}`)} />}
+            <Button onClick={onClose}>{t('import.close')}</Button>
+            {groupId && <ButtonSm text={t('import.label')} className="primary accent" onClick={() => navigate(`/label/${groupId}`)} />}
           </div>
         </div>
       </Dialog>
@@ -151,7 +153,7 @@ export function DlcImportDialog({onClose}: {onClose: () => void}) {
         {apply.error && <p className="sc-notice sc-notice-danger" role="alert">{t('errors.generic', {message: apply.error})}</p>}
         <div className="sc-row sc-import-footer">
           <span className="sc-spacer" />
-          <button type="button" className="sc-link" onClick={onClose}>{t('import.cancel')}</button>
+          <Button onClick={onClose}>{t('import.cancel')}</Button>
           <SubmitButton
             text={t('import.apply', {count: report?.observations ?? 0})}
             disabledReason={importReason}
@@ -206,10 +208,10 @@ function Review({report, choices, disabled, onChange}: {
       {(report.new_group || choices.groupId) && (
         <label className="sc-field">
           <span>{t('dlcImport.group')}</span>
-          <select value={choices.groupId} disabled={disabled} onChange={(e) => onChange({...choices, groupId: e.target.value})}>
+          <Select value={choices.groupId} disabled={disabled} onChange={(e) => onChange({...choices, groupId: e.target.value})}>
             <option value={NEW_GROUP}>{t('dlcImport.newGroup', {name: report.group_name})}</option>
             {targetGroups.map((g) => <option key={g.group.group_id} value={g.group.group_id!}>{g.group.name}</option>)}
-          </select>
+          </Select>
         </label>
       )}
       <label className="sc-row">
@@ -234,12 +236,12 @@ function Review({report, choices, disabled, onChange}: {
               <td className="sc-ellipsis" title={p.name}>{p.name}</td>
               <td className="tabular">{p.points}</td>
               <td>
-                <select aria-label={t('import.pointFor', {name: p.name})} value={p.target ?? SKIP} disabled={disabled}
+                <Select compact aria-label={t('import.pointFor', {name: p.name})} value={p.target ?? SKIP} disabled={disabled}
                   onChange={(e) => onChange({...choices, keypointMap: {...choices.keypointMap, [p.name]: e.target.value || null}})}>
                   <option value={ADD_KEYPOINT}>{t('import.addKeypoint')}</option>
                   <option value={SKIP}>{t('import.dontImport')}</option>
                   {keypoints.map((k) => <option key={k.keypoint_id} value={k.keypoint_id}>{k.name}</option>)}
-                </select>
+                </Select>
               </td>
             </tr>
           ))}
@@ -297,7 +299,7 @@ function FolderRow({folder, disabled, onChange}: {folder: DlcFolderReport; disab
       <td className="sc-mono sc-ellipsis" title={folder.name}>{folder.name}</td>
       <td className="tabular">{folder.labeled_images}</td>
       <td>
-        <select aria-label={t('dlcImport.targetFor', {name: folder.name})} value={targetKey(folder.target)} disabled={disabled}
+        <Select compact aria-label={t('dlcImport.targetFor', {name: folder.name})} value={targetKey(folder.target)} disabled={disabled}
           onChange={(e) => onChange(parseKey(e.target.value))}>
           {folder.candidates.map((c) => (
             <option key={targetKey(c.target)} value={targetKey(c.target)}>
@@ -308,7 +310,7 @@ function FolderRow({folder, disabled, onChange}: {folder: DlcFolderReport; disab
           ))}
           <option value="images">{t('dlcImport.imageSet', {count: folder.images})}</option>
           <option value="skip">{t('import.dontImport')}</option>
-        </select>
+        </Select>
       </td>
       <td className="sc-muted">{outcome}</td>
     </tr>

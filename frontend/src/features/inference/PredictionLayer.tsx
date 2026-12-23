@@ -41,7 +41,7 @@ export function PredictionLayer({points, styles, geometry, scale, minConfidence,
             data-confidence={p.confidence}
             opacity={labeled.has(p.keypoint_id) && !dragged ? 0.35 : 1}
           >
-            <path d={d} fill="none" stroke="rgba(0,0,0,0.75)" strokeWidth={3 * k} />
+            <path d={d} fill="none" className="sc-halo" strokeWidth={3 * k} />
             <path d={d} fill="none" stroke={style.color} strokeWidth={1.5 * k} strokeDasharray={low ? `${2 * k} ${2 * k}` : undefined} />
             <circle cx={x} cy={y} r={1.2 * k} fill={style.color} />
             {showNames && (

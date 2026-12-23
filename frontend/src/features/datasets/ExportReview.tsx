@@ -6,6 +6,7 @@ import {useTranslation} from 'react-i18next';
 import {useReviewDatasetExportQuery, type ReviewItem} from '../../api/api';
 import {apiBaseUrl} from '../../app/backend';
 import {Dialog} from '../models/Dialog';
+import {Button} from '../../components/Button';
 
 const PAGE = 48;
 type Split = 'train' | 'val' | 'test';
@@ -60,9 +61,9 @@ export function ExportReview({snapshotId, backend, keypoints}: {snapshotId: stri
       </ul>
       {pages > 1 && (
         <div className="sc-row">
-          <button type="button" className="sc-link" disabled={page === 0} onClick={() => setPage(page - 1)}>{t('datasets.review.previous')}</button>
+          <Button disabled={page === 0} onClick={() => setPage(page - 1)}>{t('datasets.review.previous')}</Button>
           <span className="tabular">{t('datasets.review.page', {page: page + 1, pages, total})}</span>
-          <button type="button" className="sc-link" disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>{t('datasets.review.next')}</button>
+          <Button disabled={page + 1 >= pages} onClick={() => setPage(page + 1)}>{t('datasets.review.next')}</Button>
         </div>
       )}
       {open && (

@@ -1,5 +1,6 @@
 /** A submit button that says why it can't be used: disabled, with the reason as a tooltip
- * (and announced to screen readers), instead of silently doing nothing. */
+ * (and announced to screen readers), instead of silently doing nothing. Drawn as FreeMoCap's primary
+ * action (`primary accent`, the teal fill): use it for the one action that completes a dialog or form. */
 import {ButtonSm} from '@freemocap/ui';
 
 export function SubmitButton({text, disabledReason, busy, onClick}: {
@@ -15,7 +16,7 @@ export function SubmitButton({text, disabledReason, busy, onClick}: {
     <span className="sc-submit">
       <ButtonSm
         text={text}
-        buttonType="accent-outline"
+        className="primary accent"
         disabled={disabled}
         tooltip={!!disabledReason}
         tooltipText={disabledReason ?? ''}

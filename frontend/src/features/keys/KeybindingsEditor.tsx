@@ -8,6 +8,7 @@ import {apiErrorMessage, useGetUserSettingsQuery, usePutUserSettingsMutation} fr
 import {ACTIONS, ACTION_BY_ID, CATEGORIES, compactOverrides, effectiveBindings, type ActionId} from './actions';
 import {chordFromEvent, findConflicts, formatChord, isReserved, normalizeChord, type Chord} from './chords';
 import {useLayoutMap} from './useShortcuts';
+import {Button} from '../../components/Button';
 
 /** Parse an exported file: `{action: [chord, …]}` (or `{keybindings: {…}}`). */
 export function parseBindingsFile(text: string): Record<string, Chord[]> {
@@ -97,9 +98,9 @@ export function KeybindingsEditor() {
       <div className="sc-row">
         <h3 id="shortcuts-title" className="sc-subtitle">{t('keys.settingsTitle')}</h3>
         <span className="sc-spacer" />
-        <ButtonSm text={t('keys.export')} onClick={exportFile} />
-        <ButtonSm text={t('keys.import')} onClick={() => fileInput.current?.click()} />
-        <ButtonSm text={t('keys.resetAll')} disabled={!customized} onClick={() => write({})} />
+        <ButtonSm text={t('keys.export')} buttonType="secondary" onClick={exportFile} />
+        <ButtonSm text={t('keys.import')} buttonType="secondary" onClick={() => fileInput.current?.click()} />
+        <ButtonSm text={t('keys.resetAll')} buttonType="secondary" disabled={!customized} onClick={() => write({})} />
         <input
           ref={fileInput}
           type="file"
@@ -139,20 +140,19 @@ export function KeybindingsEditor() {
                     </button>
                   ))}
                   {chords.length === 0 && <span className="sc-muted">{t('keys.unbound')}</span>}
-                  <button
-                    type="button"
-                    className={`sc-link sc-key-add${recording === a.id ? ' is-recording' : ''}`}
+                  <Button
+                    className={`sc-key-add${recording === a.id ? ' is-recording' : ''}`}
                     onClick={() => {
                       setMessage(null);
                       setRecording(recording === a.id ? null : a.id);
                     }}
                   >
                     {recording === a.id ? t('keys.pressKey') : t('keys.add')}
-                  </button>
+                  </Button>
                   {changed && (
-                    <button type="button" className="sc-link" onClick={() => write({...overrides, [a.id]: a.defaultKeys})}>
+                    <Button onClick={() => write({...overrides, [a.id]: a.defaultKeys})}>
                       {t('keys.reset')}
-                    </button>
+                    </Button>
                   )}
                 </span>
                 {shared.length > 0 && (

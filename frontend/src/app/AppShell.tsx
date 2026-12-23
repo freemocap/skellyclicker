@@ -15,6 +15,7 @@ import {SettingsWorkspace} from '../features/settings/SettingsWorkspace';
 import {backendOrigin} from './backend';
 import {useLive} from './LiveContext';
 import {useAppSelector} from './store';
+import {Button} from '../components/Button';
 
 const TABS = ['project', 'label', 'datasets', 'models', 'settings'] as const;
 
@@ -58,17 +59,17 @@ export function AppShell() {
           {hasProject ? (projectName ?? '') : t('app.noProject')}
         </span>
         {hasProject && (
-          <button type="button" className="sc-link" onClick={() => {
+          <Button onClick={() => {
               navigate('/project');
               void closeProject();
             }}>
             {t('app.closeProject')}
-          </button>
+          </Button>
         )}
         <span className="sc-spacer" />
-        <button type="button" className="sc-link sc-author-button" onClick={() => setAuthorOpen(true)}>
+        <Button onClick={() => setAuthorOpen(true)}>
           {settings.data?.author ? t('app.author', {author: settings.data.author}) : t('app.authorUnset')}
-        </button>
+        </Button>
         <JobTray />
         <ServerConnectionStatus
           state={connection as ConnectionState}

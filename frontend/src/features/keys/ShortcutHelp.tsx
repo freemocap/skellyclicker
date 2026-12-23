@@ -1,10 +1,10 @@
 /** Help overlay (`h`): every action and its current keys, from the registry. Not a modal, so
  * the shortcuts (including `h` and `Esc` to close it) keep working while it is open. */
 import {useTranslation} from 'react-i18next';
-import {Link} from 'react-router-dom';
 import {ACTIONS, CATEGORIES} from './actions';
 import {formatChord} from './chords';
 import {useBindings, useLayoutMap} from './useShortcuts';
+import {Button, LinkButton} from '../../components/Button';
 
 export function ShortcutHelp({onClose}: {onClose: () => void}) {
   const {t} = useTranslation();
@@ -15,8 +15,8 @@ export function ShortcutHelp({onClose}: {onClose: () => void}) {
       <header className="sc-row">
         <strong className="text-white">{t('keys.helpTitle')}</strong>
         <span className="sc-spacer" />
-        <Link className="sc-link" to="/settings#shortcuts">{t('keys.change')}</Link>
-        <button type="button" className="sc-link" onClick={onClose} aria-label={t('keys.close')}>×</button>
+        <LinkButton to="/settings#shortcuts">{t('keys.change')}</LinkButton>
+        <Button onClick={onClose} aria-label={t('keys.close')}>×</Button>
       </header>
       <div className="sc-help-columns">
         {CATEGORIES.map((category) => (

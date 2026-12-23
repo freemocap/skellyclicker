@@ -23,6 +23,8 @@ import {Field} from '../../components/Field';
 import {DEFAULT_SNAPSHOT, SnapshotForm, SplitPreview, useSnapshotPreview} from '../datasets/SnapshotForm';
 import {SubmitButton} from '../../components/SubmitButton';
 import {Dialog} from './Dialog';
+import {Select} from '../../components/Select';
+import {Button} from '../../components/Button';
 
 const NEW = '+new';
 
@@ -156,14 +158,14 @@ export function TrainDialog({initialModelId, models, envs, onManageEnv, onClose,
     <Dialog title={t('models.trainDialog.title')} subtitle={projectName} onClose={onClose}>
       <form className="sc-dialog-body sc-train-form" onSubmit={(e) => { e.preventDefault(); void start(); }}>
         <Field label={t('models.trainDialog.model')}>
-<select value={modelId} onChange={(e) => { setModelId(e.target.value); setWarnings(null); }}>
+<Select value={modelId} onChange={(e) => { setModelId(e.target.value); setWarnings(null); }}>
             {models.map((m) => (
               <option key={m.model_id} value={m.model_id} disabled={!compatible(m)}>
                 {compatible(m) ? m.name : t('models.trainDialog.otherKeypoints', {name: m.name})}
               </option>
             ))}
             <option value={NEW}>{t('models.trainDialog.newModel')}</option>
-          </select>
+          </Select>
 </Field>
         {model ? (
           <p className="sc-help">{t('models.trainDialog.sameModelHelp')}</p>
@@ -171,13 +173,13 @@ export function TrainDialog({initialModelId, models, envs, onManageEnv, onClose,
           <>
             <p className="sc-help">{t('models.trainDialog.newModelHelp')}</p>
             <Field label={t('models.name')}>
-<input value={newModelName} onChange={(e) => setNewModelName(e.target.value)} />
+<input className="setting-text-input" value={newModelName} onChange={(e) => setNewModelName(e.target.value)} />
 </Field>
             {envs.length > 1 && (
               <Field label={t('models.backend')}>
-<select value={newBackend} onChange={(e) => setNewBackend(e.target.value)}>
+<Select value={newBackend} onChange={(e) => setNewBackend(e.target.value)}>
                   {envs.map((b) => <option key={b.name} value={b.name}>{b.display_name}</option>)}
-                </select>
+                </Select>
 </Field>
             )}
           </>
@@ -185,19 +187,19 @@ export function TrainDialog({initialModelId, models, envs, onManageEnv, onClose,
         {env && env.state !== 'ready' && (
           <p className="sc-notice sc-notice-warning sc-row">
             <span>{t('models.trainDialog.envNotReady', {name: env.display_name})}</span>
-            <button type="button" className="sc-link" onClick={() => onManageEnv(env.name)}>{t('models.env.manage')}</button>
+            <Button onClick={() => onManageEnv(env.name)}>{t('models.env.manage')}</Button>
           </p>
         )}
 
         <Field label={t('models.trainDialog.snapshot')}>
-<select value={chosenSnapshot ?? ''} onChange={(e) => { setSnapshotId(e.target.value); setWarnings(null); }}>
+<Select value={chosenSnapshot ?? ''} onChange={(e) => { setSnapshotId(e.target.value); setWarnings(null); }}>
             <option value={NEW}>{t('models.trainDialog.newSnapshot')}</option>
             {snapshots.map((s) => (
               <option key={s.snapshot_id} value={s.snapshot_id}>
                 {t('models.trainDialog.snapshotOption', {id: s.snapshot_id, name: s.name, items: s.stats.items})}
               </option>
             ))}
-          </select>
+          </Select>
 </Field>
         {chosenSnapshot === NEW ? (
           <div className="sc-subform">
@@ -215,7 +217,7 @@ export function TrainDialog({initialModelId, models, envs, onManageEnv, onClose,
               <summary>{t('models.trainDialog.more')}</summary>
               {Object.keys(properties).filter((k) => !MAIN_FIELDS.includes(k)).map(field)}
               <Field label={t('models.trainDialog.runName')}>
-<input value={runName} placeholder={t('models.trainDialog.optional')} onChange={(e) => setRunName(e.target.value)} />
+<input className="setting-text-input" value={runName} placeholder={t('models.trainDialog.optional')} onChange={(e) => setRunName(e.target.value)} />
 </Field>
             </details>
           </>
@@ -249,18 +251,18 @@ function ConfigField({name, prop, value, onChange}: {name: string; prop: SchemaP
   let input;
   if (prop.enum) {
     input = (
-      <select value={String(value ?? '')} onChange={(e) => onChange(e.target.value)}>
+      <Select value={String(value ?? '')} onChange={(e) => onChange(e.target.value)}>
         {prop.enum.map((o) => <option key={o} value={o}>{o}</option>)}
-      </select>
+      </Select>
     );
   } else if (type === 'integer' || type === 'number') {
     input = (
-      <input type="number" value={value == null ? '' : String(value)} min={prop.minimum} max={prop.maximum}
+      <input className="setting-text-input" type="number" value={value == null ? '' : String(value)} min={prop.minimum} max={prop.maximum}
         step={type === 'integer' ? 1 : 'any'} placeholder={nullable ? t('models.trainDialog.default') : undefined}
         onChange={(e) => onChange(e.target.value === '' ? (nullable ? null : prop.default) : Number(e.target.value))} />
     );
   } else {
-    input = <input value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} />;
+    input = <input className="setting-text-input" value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} />;
   }
   return <Field label={label} help={prop.description}>{input}</Field>;
 }

@@ -2,6 +2,7 @@
 import {useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {useCancelJobMutation, useHealthQuery, useListJobsQuery} from '../../api/api';
+import {Button} from '../../components/Button';
 
 export function JobTray() {
   const {t} = useTranslation();
@@ -14,10 +15,10 @@ export function JobTray() {
 
   return (
     <div className="sc-jobtray">
-      <button type="button" className="sc-link" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <Button aria-expanded={open} onClick={() => setOpen(!open)}>
         {t('jobs.title')}
         {active.length > 0 && <span className="sc-badge tabular">{active.length}</span>}
-      </button>
+      </Button>
       {open && (
         <div className="sc-jobtray-panel sc-card" role="dialog" aria-label={t('jobs.title')}>
           {recent.length === 0 && <p className="sc-muted">{t('jobs.none')}</p>}
@@ -29,7 +30,7 @@ export function JobTray() {
                 {j.progress != null && j.state === 'running' && <progress max={1} value={j.progress} />}
                 <span className="sc-muted sc-ellipsis" title={j.error?.message ?? j.message}>{j.error?.message ?? j.message}</span>
                 {(j.state === 'queued' || j.state === 'running') && (
-                  <button type="button" className="sc-link" onClick={() => void cancel({jobId: j.job_id})}>{t('jobs.cancel')}</button>
+                  <Button onClick={() => void cancel({jobId: j.job_id})}>{t('jobs.cancel')}</Button>
                 )}
               </li>
             ))}
