@@ -22,6 +22,7 @@ import {SubmitButton} from '../../components/SubmitButton';
 import {suggestGroupName} from './groupName';
 import {Select} from '../../components/Select';
 import {Button} from '../../components/Button';
+import {Field} from '../../components/Field';
 
 type Kind = CreateGroupRequest['kind'];
 
@@ -159,44 +160,44 @@ function AddRecordingForm({onDone, takenNames}: {onDone: () => void; takenNames:
   return (
     <form className="sc-card" onSubmit={(e) => void submit(e).catch(() => undefined)}>
       <h3 className="sc-title">{t('groups.addTitle')}</h3>
-      <div className="sc-field">
-        <span>{t('groups.paths')}</span>
-        <div className="sc-stack">
-          <div className="sc-row">
-            <Button variant="secondary" onClick={() => setPicking(true)}>
-              {t('groups.chooseVideos')}
-            </Button>
-            <Button variant="secondary" onClick={() => setPickingImages(true)}>
-              {t('groups.chooseImages')}
-            </Button>
-            {list.length > 0 && <span className="sc-muted">{t('groups.videos', {count: list.length})}</span>}
+      <div className="sc-settings">
+        <Field label={t('groups.paths')} info={t('groups.info.paths')}>
+          <div className="sc-stack sc-grow">
+            <div className="sc-row">
+              <Button variant="secondary" onClick={() => setPicking(true)}>
+                {t('groups.chooseVideos')}
+              </Button>
+              <Button variant="secondary" onClick={() => setPickingImages(true)}>
+                {t('groups.chooseImages')}
+              </Button>
+              {list.length > 0 && <span className="sc-muted">{t('groups.videos', {count: list.length})}</span>}
+            </div>
+            <textarea
+              className="setting-text-input"
+              aria-label={t('groups.paths')}
+              rows={Math.min(8, Math.max(3, list.length + 1))}
+              value={paths}
+              onChange={(e) => setPaths(e.target.value)}
+              placeholder={t('groups.pathsHint')}
+            />
           </div>
-          <textarea
-            className="setting-text-input"
-            aria-label={t('groups.paths')}
-            rows={Math.min(8, Math.max(3, list.length + 1))}
-            value={paths}
-            onChange={(e) => setPaths(e.target.value)}
-            placeholder={t('groups.pathsHint')}
-          />
-        </div>
+        </Field>
+        <Field label={t('groups.name')} info={t('groups.info.name')}>
+          <input className="setting-text-input" value={name} onChange={(e) => setTypedName(e.target.value)} placeholder={suggested} />
+        </Field>
+        {/* Our Select, not SettingSelectInput: "single" is listed but can't be chosen for several videos. */}
+        <Field label={t('groups.kind')} info={t('groups.info.kind')}>
+          <Select value={effectiveKind} disabled={list.length === 1} onChange={(e) => setKind(e.target.value as Kind)}
+            title={list.length === 1 ? t('groups.singleOnly') : undefined}>
+            {(['synchronized', 'unsynchronized', 'single'] as const).map((k) => (
+              <option key={k} value={k} disabled={k === 'single' && list.length > 1}>{t(`groups.kinds.${k}`)}</option>
+            ))}
+          </Select>
+        </Field>
       </div>
-      <label className="sc-field">
-        <span>{t('groups.name')}</span>
-        <input className="setting-text-input" value={name} onChange={(e) => setTypedName(e.target.value)} placeholder={suggested} />
-      </label>
-      <label className="sc-field">
-        <span>{t('groups.kind')}</span>
-        <Select value={effectiveKind} disabled={list.length === 1} onChange={(e) => setKind(e.target.value as Kind)}
-          title={list.length === 1 ? t('groups.singleOnly') : undefined}>
-          {(['synchronized', 'unsynchronized', 'single'] as const).map((k) => (
-            <option key={k} value={k} disabled={k === 'single' && list.length > 1}>{t(`groups.kinds.${k}`)}</option>
-          ))}
-        </Select>
-      </label>
-      <div className="sc-row">
-        <SubmitButton text={busy ? t('groups.adding') : t('groups.submit')} disabledReason={reason} busy={busy} />
+      <div className="sc-dialog-footer">
         <Button onClick={onDone}>{t('groups.cancel')}</Button>
+        <SubmitButton text={busy ? t('groups.adding') : t('groups.submit')} disabledReason={reason} busy={busy} />
       </div>
       {error && <p className="sc-notice sc-notice-danger" role="alert">{t('errors.generic', {message: error})}</p>}
       {picking && (

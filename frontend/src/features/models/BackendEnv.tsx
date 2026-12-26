@@ -85,22 +85,25 @@ export function EnvDialog({env, onClose}: {env: EnvStatus; onClose: () => void})
               onClick={() => run(install({name: env.name, installEnvRequest: {}}).unwrap())} />
           ) : (
             <>
-              <SubmitButton text={t('models.env.check')} disabledReason={null} busy={busy || checking.isLoading}
+              <SubmitButton secondary text={t('models.env.check')} disabledReason={null} busy={busy || checking.isLoading}
                 onClick={() => run(check({name: env.name}).unwrap())} />
-              <SubmitButton text={t('models.env.repair')} disabledReason={env.kind === 'external' ? t('models.env.repairExternal') : null} busy={busy}
+              <SubmitButton secondary text={t('models.env.repair')} disabledReason={env.kind === 'external' ? t('models.env.repairExternal') : null} busy={busy}
                 onClick={() => run(install({name: env.name, installEnvRequest: {repair: true}}).unwrap())} />
               <ButtonSm text={t('models.env.remove')} buttonType="secondary" disabled={busy || removing.isLoading}
                 onClick={() => void remove({name: env.name})} />
             </>
           )}
         </div>
-        <details className="sc-details">
+        <details className="settings-disclosure">
           <summary>{t('models.env.useExisting')}</summary>
-          <p className="sc-help">{t('models.env.useExistingHelp')}</p>
-          <PathField label={t('models.env.pythonPath')} value={python} onChange={setPython} mode="file" remember="envs" />
-          <SubmitButton text={t('models.env.useThis')} busy={busy}
-            disabledReason={python.trim() ? null : t('models.env.needPython')}
-            onClick={() => run(useExisting({name: env.name, useExistingEnvRequest: {python: python.trim()}}).unwrap())} />
+          <div className="sc-settings">
+            <PathField label={t('models.env.pythonPath')} info={t('models.env.useExistingHelp')} value={python} onChange={setPython} mode="file" remember="envs" />
+          </div>
+          <div className="sc-dialog-footer">
+            <SubmitButton secondary text={t('models.env.useThis')} busy={busy}
+              disabledReason={python.trim() ? null : t('models.env.needPython')}
+              onClick={() => run(useExisting({name: env.name, useExistingEnvRequest: {python: python.trim()}}).unwrap())} />
+          </div>
         </details>
       </div>
     </Dialog>

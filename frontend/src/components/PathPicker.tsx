@@ -22,6 +22,7 @@ import {
 import {SubmitButton} from './SubmitButton';
 import {hasNativeDialogs, pickNative} from './nativeDialog';
 import {Button} from './Button';
+import {Checkbox} from './Checkbox';
 
 export type PickerMode = 'folder' | 'project' | 'videos' | 'file';
 /** Which remembered folder (user state `last_dirs`) the picker starts in and updates. */
@@ -200,26 +201,20 @@ function BrowserPicker({title, mode, remember, start, extensions, onChoose, onCl
                 }
               }}
             />
-            <label className="sc-row sc-muted">
-              <input type="checkbox" checked={hidden} onChange={(e) => setHidden(e.target.checked)} />
-              {t('picker.hidden')}
-            </label>
+            <Checkbox label={t('picker.hidden')} checked={hidden} onChange={setHidden} />
           </div>
           {data && !data.exists && mode !== 'file' && <p className="sc-help">{t('picker.missing', {requested: data.requested, shown: data.path})}</p>}
           {error && <p className="sc-notice sc-notice-danger" role="alert">{t('errors.generic', {message: error})}</p>}
           {mode === 'videos' && videos.length > 0 && (
-            <label className="sc-row sc-muted">
-              <input
-                type="checkbox"
-                checked={allTicked}
-                onChange={() =>
-                  setSelected((s) =>
-                    allTicked ? s.filter((p) => !videos.some((v) => v.path === p)) : [...new Set([...s, ...videos.map((v) => v.path)])],
-                  )
-                }
-              />
-              {t('picker.selectAll', {count: videos.length})}
-            </label>
+            <Checkbox
+              label={t('picker.selectAll', {count: videos.length})}
+              checked={allTicked}
+              onChange={() =>
+                setSelected((s) =>
+                  allTicked ? s.filter((p) => !videos.some((v) => v.path === p)) : [...new Set([...s, ...videos.map((v) => v.path)])],
+                )
+              }
+            />
           )}
           <ul className="sc-picker-list" role="listbox" aria-label={data?.path} aria-multiselectable={mode === 'videos'}>
             {data?.entries.length === 0 && <li className="sc-muted sc-picker-empty">{t(mode === 'videos' ? 'picker.emptyVideos' : mode === 'file' ? 'picker.emptyFiles' : 'picker.emptyFolders')}</li>}
@@ -240,7 +235,7 @@ function BrowserPicker({title, mode, remember, start, extensions, onChoose, onCl
                   onKeyDown={(e) => onRowKey(e, entry)}
                 >
                   {mode === 'videos' && !entry.is_dir ? (
-                    <input type="checkbox" tabIndex={-1} checked={ticked} readOnly aria-hidden />
+                    <span className="checkbox" aria-hidden><input type="checkbox" className="button" tabIndex={-1} checked={ticked} readOnly /></span>
                   ) : (
                     <span className="sc-picker-icon" aria-hidden>{entry.is_dir ? '▸' : ''}</span>
                   )}

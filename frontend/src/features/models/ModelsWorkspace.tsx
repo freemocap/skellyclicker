@@ -3,7 +3,7 @@
  *
  * Routes: `/models`, `/models/:modelId`, `/models/:modelId/:runId`. A new run goes into the
  * model being viewed (a new shuffle); a new model is for separate development. */
-import {ButtonSm} from '@freemocap/ui';
+import {ButtonSm, SettingSelectInput} from '@freemocap/ui';
 import {useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {Link, Navigate, useNavigate, useParams} from 'react-router-dom';
@@ -25,7 +25,6 @@ import {Dialog} from './Dialog';
 import {RunView} from './RunView';
 import {TrainDialog} from './TrainDialog';
 import {formatPx, isActive} from './format';
-import {Select} from '../../components/Select';
 import {Button} from '../../components/Button';
 
 export function ModelsWorkspace() {
@@ -211,17 +210,19 @@ function NewModelDialog({onClose, onCreated}: {onClose: () => void; onCreated: (
     <Dialog title={t('models.newTitle')} onClose={onClose}>
       <form className="sc-dialog-body" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <p className="sc-help">{t('models.newHelp')}</p>
-        <Field label={t('models.name')}>
-<input className="setting-text-input" value={name} autoFocus onChange={(e) => setName(e.target.value)} />
-</Field>
-        <Field label={t('models.backend')}>
-<Select value={backend} onChange={(e) => setBackend(e.target.value)}>
-            {(backends.data ?? []).map((b) => <option key={b.name} value={b.name}>{b.display_name}</option>)}
-          </Select>
-</Field>
         <p className="sc-help">{t('models.keypointsFixed')}</p>
+        <div className="sc-settings">
+          <Field label={t('models.name')} info={t('models.trainDialog.info.name')}>
+            <input className="setting-text-input" value={name} autoFocus onChange={(e) => setName(e.target.value)} />
+          </Field>
+          <Field label={t('models.backend')} info={t('models.trainDialog.info.backend')}>
+            <SettingSelectInput label={t('models.backend')} value={backend}
+              options={(backends.data ?? []).map((b) => ({value: b.name, label: b.display_name}))} onChange={setBackend} />
+          </Field>
+        </div>
         {creating.error && <p className="sc-notice sc-notice-danger">{apiErrorMessage(creating.error)}</p>}
-        <div className="sc-row">
+        <div className="sc-dialog-footer">
+          <Button onClick={onClose}>{t('common.cancel')}</Button>
           <SubmitButton text={t('models.create')} busy={creating.isLoading} disabledReason={name.trim() ? null : t('models.needName')} />
         </div>
       </form>

@@ -1,5 +1,6 @@
 /** Export a run's predictions for analysis (08): choose videos and a format; the export is a
  * permanent folder with keypoint and camera names and a manifest (inference/export.py). */
+import {SettingSelectInput, SettingsGroupHeading} from '@freemocap/ui';
 import {skipToken} from '@reduxjs/toolkit/query';
 import {useEffect, useMemo, useState} from 'react';
 import {useTranslation} from 'react-i18next';
@@ -14,8 +15,8 @@ import {
 import {Field} from '../../components/Field';
 import {SubmitButton} from '../../components/SubmitButton';
 import {Dialog} from '../models/Dialog';
-import {Select} from '../../components/Select';
 import {Button, type ButtonVariant} from '../../components/Button';
+import {Checkbox} from '../../components/Checkbox';
 
 type Format = NonNullable<ExportPredictionsRequest['format']>;
 const FORMATS: Format[] = ['csv_long', 'csv_wide', 'dlc_h5', 'dlc_csv', 'parquet'];
@@ -85,35 +86,36 @@ export function ExportPredictionsDialog({runId, groupId, onClose}: {runId: strin
         <p className="sc-help">{t('predictions.export.intro')}</p>
         {coverage.isError && <p className="sc-notice sc-notice-danger">{apiErrorMessage(coverage.error)}</p>}
         {coverage.data && !rows.some((r) => r.predicted > 0) && <p className="sc-notice sc-notice-warning">{t('predictions.export.nothing')}</p>}
-        {[...byGroup].map(([gid, videos]) => (
-          <fieldset key={gid} className="sc-fieldset">
-            <legend>{groupName.get(gid) ?? gid}</legend>
-            {videos.map((v) => (
-              <label key={v.video_id} className="sc-check">
-                <input
-                  type="checkbox"
-                  disabled={v.predicted === 0}
-                  checked={selected.has(v.video_id)}
-                  onChange={(e) =>
-                    setChosen(() => {
-                      const next = new Set(selected);
-                      if (e.target.checked) next.add(v.video_id);
-                      else next.delete(v.video_id);
-                      return next;
-                    })
-                  }
-                />
-                <span className="sc-mono">{v.camera}</span>
-                <span className="sc-muted tabular">{t('predictions.export.coverage', {predicted: v.predicted, count: v.frame_count})}</span>
-              </label>
-            ))}
-          </fieldset>
-        ))}
-        <Field label={t('predictions.export.format')} help={t(`predictions.export.formatHelp.${format}`)}>
-          <Select value={format} onChange={(e) => setFormat(e.target.value as Format)}>
-            {FORMATS.map((f) => <option key={f} value={f}>{t(`predictions.export.formats.${f}`)}</option>)}
-          </Select>
-        </Field>
+        <div className="sc-settings">
+          {[...byGroup].map(([gid, videos]) => (
+            <div key={gid}>
+              <SettingsGroupHeading text={groupName.get(gid) ?? gid} info={{title: groupName.get(gid) ?? gid, text: t('predictions.export.groupInfo')}} />
+              <div className="sc-check-list">
+                {videos.map((v) => (
+                  <Checkbox
+                    key={v.video_id}
+                    label={v.camera}
+                    detail={t('predictions.export.coverage', {predicted: v.predicted, count: v.frame_count})}
+                    disabled={v.predicted === 0}
+                    checked={selected.has(v.video_id)}
+                    onChange={(on) =>
+                      setChosen(() => {
+                        const next = new Set(selected);
+                        if (on) next.add(v.video_id);
+                        else next.delete(v.video_id);
+                        return next;
+                      })
+                    }
+                  />
+                ))}
+              </div>
+            </div>
+          ))}
+          <Field label={t('predictions.export.format')} info={t(`predictions.export.formatHelp.${format}`)}>
+            <SettingSelectInput label={t('predictions.export.format')} value={format}
+              options={FORMATS.map((f) => ({value: f, label: t(`predictions.export.formats.${f}`)}))} onChange={setFormat} />
+          </Field>
+        </div>
         {partial.length > 0 && <p className="sc-help">{t('predictions.export.partial', {count: partial.length})}</p>}
         {running && <p className="sc-notice sc-notice-info" role="status">{job.data?.message || t('predictions.export.running')}</p>}
         {state === 'succeeded' && started && (
@@ -132,7 +134,8 @@ export function ExportPredictionsDialog({runId, groupId, onClose}: {runId: strin
         {(apiErrorMessage(starting.error) ?? (state === 'failed' ? job.data?.error?.message : null)) && (
           <p className="sc-notice sc-notice-danger">{apiErrorMessage(starting.error) ?? job.data?.error?.message}</p>
         )}
-        <div className="sc-row">
+        <div className="sc-dialog-footer">
+          <Button onClick={onClose}>{state === 'succeeded' ? t('common.close') : t('common.cancel')}</Button>
           <SubmitButton
             text={state === 'succeeded' ? t('predictions.export.again') : t('predictions.export.go')}
             busy={running}

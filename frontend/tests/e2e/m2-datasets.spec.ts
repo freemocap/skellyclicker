@@ -28,9 +28,10 @@ test('M2: snapshot, export, review', async ({page, request}, testInfo) => {
   await dialog.getByLabel('in progress').check();
   await expect(dialog.locator('.sc-split-preview')).toContainText('31 images');
   await dialog.getByLabel('in progress').uncheck();
-  await dialog.getByLabel('Test fraction').fill('0.3');
+  await dialog.getByRole('spinbutton', {name: 'Test fraction'}).fill('0.3');
+  await dialog.getByRole('spinbutton', {name: 'Test fraction'}).press('Enter'); // ValueSelector commits on Enter or blur
   await expect(dialog.locator('.sc-split-preview')).toContainText('30 images: 21 train, 9 test');
-  await dialog.getByLabel('Snapshot name').fill('first');
+  await dialog.getByRole('textbox', {name: 'Snapshot name'}).fill('first');
   await dialog.getByRole('button', {name: 'Create snapshot'}).click();
   await expect(dialog).toBeHidden();
 

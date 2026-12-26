@@ -40,7 +40,7 @@ test('M3: calibration import, camera match and epipolar guides', async ({page, r
   await page.goto('/project');
   await page.getByRole('button', {name: 'Calibration…'}).click();
   const dialog = page.locator('.sc-calibration');
-  await dialog.getByLabel('Calibration file').fill(tomlPath);
+  await dialog.getByRole('textbox', {name: 'Calibration file'}).fill(tomlPath);
   await dialog.getByRole('button', {name: 'Import'}).click();
   const row = (i: number) => dialog.locator(`tr[data-video="${videoIds[i]}"]`);
   await expect(row(0)).toHaveAttribute('data-state', 'calibrated');
@@ -204,7 +204,7 @@ test('M3: reprojection check and error threshold', async ({page, request}, testI
   await page.screenshot({path: testInfo.outputPath('qa.png')});
 
   // Raising the threshold clears the outliers (a project setting, saved).
-  const threshold = qa.getByLabel('Error threshold');
+  const threshold = qa.getByRole('spinbutton', {name: 'Error threshold'});
   await threshold.fill('30');
   await threshold.press('Enter');
   await expect(outlier).toHaveCount(0);

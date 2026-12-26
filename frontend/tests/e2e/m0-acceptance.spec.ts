@@ -80,8 +80,8 @@ test('M0: scrub a 3-view group and every view shows the requested frame', async 
   // First launch asks who is labeling (pre-filled with the OS login name).
   const author = page.getByRole('dialog', {name: "Who's labeling?"});
   await expect(author).toBeVisible();
-  await expect(author.getByLabel('Your name')).not.toHaveValue('');
-  await author.getByLabel('Your name').fill('E2E Tester');
+  await expect(author.getByRole('textbox', {name: 'Your name'})).not.toHaveValue('');
+  await author.getByRole('textbox', {name: 'Your name'}).fill('E2E Tester');
   await author.getByRole('button', {name: 'Save'}).click();
   await expect(author).toBeHidden();
   await expect(page.getByRole('button', {name: 'Labeling as E2E Tester'})).toBeVisible();
@@ -91,7 +91,7 @@ test('M0: scrub a 3-view group and every view shows the requested frame', async 
   const createButton = create.getByRole('button', {name: 'Create project'});
   await expect(createButton).toBeDisabled();
   await expectDisabledReason(page, create, 'Enter a name for the project');
-  await create.getByLabel('Name').fill('E2E study');
+  await create.getByRole('textbox', {name: 'Name', exact: true}).fill('E2E study');
   await expectDisabledReason(page, create, 'Choose where to create the project');
 
   // Pick the location with the folder picker.
@@ -102,10 +102,10 @@ test('M0: scrub a 3-view group and every view shows the requested frame', async 
   await expect(picker.getByLabel('Folder path')).toHaveValue(home);
   await picker.getByRole('button', {name: 'Choose this folder'}).click();
   await expect(picker).toBeHidden();
-  await expect(create.getByLabel('Location')).toHaveValue(home);
+  await expect(create.getByRole('textbox', {name: 'Location'})).toHaveValue(home);
   await expect(create).toContainText(`Creates ${join(home, 'E2E_study')}`);
 
-  await create.getByLabel('Keypoints').fill('nose, tail_base');
+  await create.getByRole('textbox', {name: 'Keypoints'}).fill('nose, tail_base');
   await createButton.click();
   await expect(page.locator('.sc-project-name')).toHaveText('E2E study');
 
@@ -122,16 +122,16 @@ test('M0: scrub a 3-view group and every view shows the requested frame', async 
   await page.screenshot({path: testInfo.outputPath('picker.png')});
   await videoPicker.getByRole('button', {name: 'Add 3 videos'}).click();
   await expect(videoPicker).toBeHidden();
-  await expect(form.getByLabel('Video files')).toHaveValue([...fixtures.paths].sort().join('\n'));
+  await expect(form.getByRole('textbox', {name: 'Video files'})).toHaveValue([...fixtures.paths].sort().join('\n'));
 
   // The name defaults to the recording folder; clearing it disables the button, with a reason.
-  await expect(form.getByLabel('Name')).toHaveValue(basename(dirname(fixtures.paths[0]!)));
-  await form.getByLabel('Name').fill('');
+  await expect(form.getByRole('textbox', {name: 'Name', exact: true})).toHaveValue(basename(dirname(fixtures.paths[0]!)));
+  await form.getByRole('textbox', {name: 'Name', exact: true}).fill('');
   await expectDisabledReason(page, form, 'Enter a name for the group');
   await form.locator('.sc-submit .button-sm-group').hover();
   await page.screenshot({path: testInfo.outputPath('disabled.png')});
-  await form.getByLabel('Name').fill('session 1');
-  await form.getByLabel('Kind').selectOption('synchronized');
+  await form.getByRole('textbox', {name: 'Name', exact: true}).fill('session 1');
+  await form.getByRole('combobox', {name: 'Kind'}).selectOption('synchronized');
   await form.getByRole('button', {name: 'Add recording'}).click();
   await expect(page.locator('.sc-status-ready')).toHaveCount(3, {timeout: 30_000});
   // Backend logs (job states via the SDK LogHub) reach the log panel.

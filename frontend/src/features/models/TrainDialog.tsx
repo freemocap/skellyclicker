@@ -3,7 +3,8 @@
  * the current labels, with a live preview of the split), and the backend's settings, built
  * from its JSON schema. Pre-flight errors block the run; warnings need "Start anyway". */
 import {skipToken} from '@reduxjs/toolkit/query';
-import {useEffect, useMemo, useState} from 'react';
+import {SettingRow, SettingSelectInput, ValueSelector} from '@freemocap/ui';
+import {useEffect, useMemo, useState, type ReactNode} from 'react';
 import {useTranslation} from 'react-i18next';
 import {
   apiErrorMessage,
@@ -19,7 +20,6 @@ import {
   type HealthWarning,
   type ModelInfo,
 } from '../../api/api';
-import {Field} from '../../components/Field';
 import {DEFAULT_SNAPSHOT, SnapshotForm, SplitPreview, useSnapshotPreview} from '../datasets/SnapshotForm';
 import {SubmitButton} from '../../components/SubmitButton';
 import {Dialog} from './Dialog';
@@ -150,78 +150,77 @@ export function TrainDialog({initialModelId, models, envs, onManageEnv, onClose,
 
   const properties = (configInfo.data?.json_schema?.properties ?? {}) as Record<string, SchemaProperty>;
   const field = (key: string) => (
-    <ConfigField key={key} name={key} prop={properties[key]} value={config?.[key]}
+    <ConfigField key={key} name={key} prop={properties[key]} value={config?.[key]} backend={env?.display_name ?? backend}
       onChange={(v) => { setConfig((c) => ({...c, [key]: v})); setWarnings(null); }} />
+  );
+  const row = (label: string, info: ReactNode, control: ReactNode) => (
+    <SettingRow label={label} info={{title: label, text: info}} control={control} />
   );
 
   return (
     <Dialog title={t('models.trainDialog.title')} subtitle={projectName} onClose={onClose}>
-      <form className="sc-dialog-body sc-train-form" onSubmit={(e) => { e.preventDefault(); void start(); }}>
-        <Field label={t('models.trainDialog.model')}>
-<Select value={modelId} onChange={(e) => { setModelId(e.target.value); setWarnings(null); }}>
-            {models.map((m) => (
-              <option key={m.model_id} value={m.model_id} disabled={!compatible(m)}>
-                {compatible(m) ? m.name : t('models.trainDialog.otherKeypoints', {name: m.name})}
-              </option>
-            ))}
-            <option value={NEW}>{t('models.trainDialog.newModel')}</option>
-          </Select>
-</Field>
-        {model ? (
-          <p className="sc-help">{t('models.trainDialog.sameModelHelp')}</p>
-        ) : (
-          <>
-            <p className="sc-help">{t('models.trainDialog.newModelHelp')}</p>
-            <Field label={t('models.name')}>
-<input className="setting-text-input" value={newModelName} onChange={(e) => setNewModelName(e.target.value)} />
-</Field>
-            {envs.length > 1 && (
-              <Field label={t('models.backend')}>
-<Select value={newBackend} onChange={(e) => setNewBackend(e.target.value)}>
-                  {envs.map((b) => <option key={b.name} value={b.name}>{b.display_name}</option>)}
-                </Select>
-</Field>
-            )}
-          </>
-        )}
-        {env && env.state !== 'ready' && (
-          <p className="sc-notice sc-notice-warning sc-row">
-            <span>{t('models.trainDialog.envNotReady', {name: env.display_name})}</span>
-            <Button onClick={() => onManageEnv(env.name)}>{t('models.env.manage')}</Button>
-          </p>
-        )}
+      <form className="sc-dialog-body" onSubmit={(e) => { e.preventDefault(); void start(); }}>
+        <div className="sc-settings">
+          {/* Our Select, not SettingSelectInput: models with other keypoints are listed but can't be chosen. */}
+          {row(t('models.trainDialog.model'), model ? t('models.trainDialog.sameModelHelp') : t('models.trainDialog.newModelHelp'), (
+            <Select aria-label={t('models.trainDialog.model')} value={modelId} onChange={(e) => { setModelId(e.target.value); setWarnings(null); }}>
+              {models.map((m) => (
+                <option key={m.model_id} value={m.model_id} disabled={!compatible(m)}>
+                  {compatible(m) ? m.name : t('models.trainDialog.otherKeypoints', {name: m.name})}
+                </option>
+              ))}
+              <option value={NEW}>{t('models.trainDialog.newModel')}</option>
+            </Select>
+          ))}
+          {!model && (
+            <div className="settings-dependent-group">
+              {row(t('models.name'), t('models.trainDialog.info.name'), (
+                <input className="setting-text-input" aria-label={t('models.name')} value={newModelName} onChange={(e) => setNewModelName(e.target.value)} />
+              ))}
+              {envs.length > 1 && row(t('models.backend'), t('models.trainDialog.info.backend'), (
+                <SettingSelectInput label={t('models.backend')} value={newBackend}
+                  options={envs.map((b) => ({value: b.name, label: b.display_name}))} onChange={setNewBackend} />
+              ))}
+            </div>
+          )}
+          {env && env.state !== 'ready' && (
+            <p className="sc-notice sc-notice-warning sc-row">
+              <span>{t('models.trainDialog.envNotReady', {name: env.display_name})}</span>
+              <Button onClick={() => onManageEnv(env.name)}>{t('models.env.manage')}</Button>
+            </p>
+          )}
 
-        <Field label={t('models.trainDialog.snapshot')}>
-<Select value={chosenSnapshot ?? ''} onChange={(e) => { setSnapshotId(e.target.value); setWarnings(null); }}>
-            <option value={NEW}>{t('models.trainDialog.newSnapshot')}</option>
-            {snapshots.map((s) => (
-              <option key={s.snapshot_id} value={s.snapshot_id}>
-                {t('models.trainDialog.snapshotOption', {id: s.snapshot_id, name: s.name, items: s.stats.items})}
-              </option>
-            ))}
-          </Select>
-</Field>
-        {chosenSnapshot === NEW ? (
-          <div className="sc-subform">
-            <SnapshotForm value={newSnapshotRequest} onChange={(r) => { setNewSnapshotRequest(r); setWarnings(null); }} showSelection={false} />
-            <SplitPreview summary={previewed} loading={previewing} error={previewError} />
-          </div>
-        ) : snapshot ? (
-          <SplitPreview summary={snapshot} loading={false} />
-        ) : null}
+          {row(t('models.trainDialog.snapshot'), t('models.trainDialog.info.snapshot'), (
+            <SettingSelectInput label={t('models.trainDialog.snapshot')} value={chosenSnapshot ?? ''}
+              options={[
+                {value: NEW, label: t('models.trainDialog.newSnapshot')},
+                ...snapshots.map((s) => ({value: s.snapshot_id, label: t('models.trainDialog.snapshotOption', {id: s.snapshot_id, name: s.name, items: s.stats.items})})),
+              ]}
+              onChange={(v) => { setSnapshotId(v); setWarnings(null); }} />
+          ))}
+          {chosenSnapshot === NEW ? (
+            <div className="settings-dependent-group">
+              <SnapshotForm value={newSnapshotRequest} onChange={(r) => { setNewSnapshotRequest(r); setWarnings(null); }} showSelection={false} />
+              <SplitPreview summary={previewed} loading={previewing} error={previewError} />
+            </div>
+          ) : snapshot ? (
+            <SplitPreview summary={snapshot} loading={false} />
+          ) : null}
 
-        {config && (
-          <>
-            {MAIN_FIELDS.filter((k) => k in properties).map(field)}
-            <details className="sc-details">
-              <summary>{t('models.trainDialog.more')}</summary>
-              {Object.keys(properties).filter((k) => !MAIN_FIELDS.includes(k)).map(field)}
-              <Field label={t('models.trainDialog.runName')}>
-<input className="setting-text-input" value={runName} placeholder={t('models.trainDialog.optional')} onChange={(e) => setRunName(e.target.value)} />
-</Field>
-            </details>
-          </>
-        )}
+          {config && (
+            <>
+              {MAIN_FIELDS.filter((k) => k in properties).map(field)}
+              <details className="settings-disclosure">
+                <summary>{t('models.trainDialog.more')}</summary>
+                {Object.keys(properties).filter((k) => !MAIN_FIELDS.includes(k)).map(field)}
+                {row(t('models.trainDialog.runName'), t('models.trainDialog.info.runName'), (
+                  <input className="setting-text-input" aria-label={t('models.trainDialog.runName')} value={runName}
+                    placeholder={t('models.trainDialog.optional')} onChange={(e) => setRunName(e.target.value)} />
+                ))}
+              </details>
+            </>
+          )}
+        </div>
 
         {warnings && warnings.length > 0 && (
           <ul className="sc-warnings">
@@ -233,7 +232,8 @@ export function TrainDialog({initialModelId, models, envs, onManageEnv, onClose,
           </ul>
         )}
         {error && <p className="sc-notice sc-notice-danger">{error}</p>}
-        <div className="sc-row">
+        <div className="sc-dialog-footer">
+          <Button onClick={onClose}>{t('common.cancel')}</Button>
           <SubmitButton text={warnings?.length ? t('models.trainDialog.startAnyway') : t('models.trainDialog.start')}
             disabledReason={disabledReason} busy={busy} />
         </div>
@@ -242,27 +242,35 @@ export function TrainDialog({initialModelId, models, envs, onManageEnv, onClose,
   );
 }
 
-function ConfigField({name, prop, value, onChange}: {name: string; prop: SchemaProperty | undefined; value: unknown; onChange: (v: unknown) => void}) {
+function ConfigField({name, prop, value, backend, onChange}: {
+  name: string;
+  prop: SchemaProperty | undefined;
+  value: unknown;
+  backend: string;
+  onChange: (v: unknown) => void;
+}) {
   const {t} = useTranslation();
   if (!prop) return null;
   const label = t(`models.config.${name}`, {defaultValue: prop.title ?? name});
   const nullable = prop.anyOf?.some((a) => a.type === 'null');
   const type = prop.type ?? prop.anyOf?.find((a) => a.type !== 'null')?.type;
-  let input;
+  let control;
   if (prop.enum) {
-    input = (
-      <Select value={String(value ?? '')} onChange={(e) => onChange(e.target.value)}>
-        {prop.enum.map((o) => <option key={o} value={o}>{o}</option>)}
-      </Select>
+    control = <SettingSelectInput label={label} value={String(value ?? '')} options={prop.enum.map((o) => ({value: o, label: o}))} onChange={onChange} />;
+  } else if (type === 'integer' && !nullable) {
+    control = (
+      <ValueSelector label={label} value={typeof value === 'number' ? value : Number(prop.default ?? prop.minimum ?? 0)}
+        min={prop.minimum ?? 0} max={prop.maximum ?? Number.MAX_SAFE_INTEGER} step={1} onChange={onChange} />
     );
   } else if (type === 'integer' || type === 'number') {
-    input = (
-      <input className="setting-text-input" type="number" value={value == null ? '' : String(value)} min={prop.minimum} max={prop.maximum}
+    // Fractions (ValueSelector rounds to its step) and "empty means the backend's default": a plain number box.
+    control = (
+      <input className="setting-text-input" type="number" aria-label={label} value={value == null ? '' : String(value)} min={prop.minimum} max={prop.maximum}
         step={type === 'integer' ? 1 : 'any'} placeholder={nullable ? t('models.trainDialog.default') : undefined}
         onChange={(e) => onChange(e.target.value === '' ? (nullable ? null : prop.default) : Number(e.target.value))} />
     );
   } else {
-    input = <input className="setting-text-input" value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} />;
+    control = <input className="setting-text-input" aria-label={label} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)} />;
   }
-  return <Field label={label} help={prop.description}>{input}</Field>;
+  return <SettingRow label={label} info={{title: label, text: prop.description ?? t('models.trainDialog.info.config', {backend})}} control={control} />;
 }

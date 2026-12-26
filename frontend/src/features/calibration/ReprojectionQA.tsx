@@ -16,6 +16,7 @@ import {
 import {viewLabel} from '../labeling/views/FrameView';
 import {ErrorDistribution} from './ErrorDistribution';
 import {Button} from '../../components/Button';
+import {Field} from '../../components/Field';
 
 const SHOWN = 8;
 
@@ -131,11 +132,11 @@ export function ThresholdField() {
         save();
       }}
     >
-      <label className="sc-field">
-        <span>{t('calibration.qa.threshold')}</span>
+      <Field label={t('calibration.qa.threshold')} info={t('calibration.qa.thresholdHelp')}>
         <span className="sc-threshold-input">
           <input
             className="setting-text-input"
+            aria-label={t('calibration.qa.threshold')}
             type="number"
             min={0.1}
             step="any"
@@ -148,8 +149,7 @@ export function ThresholdField() {
           />
           px
         </span>
-      </label>
-      <p className="sc-help">{t('calibration.qa.thresholdHelp')}</p>
+      </Field>
       {patching.isError && <p className="sc-notice sc-notice-danger">{apiErrorMessage(patching.error)}</p>}
     </form>
   );

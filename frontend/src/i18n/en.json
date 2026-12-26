@@ -38,7 +38,13 @@
     "needName": "Enter a name for the project",
     "needLocation": "Choose where to create the project",
     "noRecent": "No recent projects",
-    "keypointsHint": "One name per line or comma-separated (you can edit the skeleton later)"
+    "keypointsHint": "One name per line or comma-separated (you can edit the skeleton later)",
+    "info": {
+      "path": "An existing SkellyClicker project: the folder with skellyclicker_project.json in it.",
+      "name": "The project's name. The new project's folder is named after it.",
+      "location": "The folder the new project's folder is created in.",
+      "keypoints": "The points you'll label, one name per line or separated by commas. The skeleton can be edited later."
+    }
   },
   "groups": {
     "title": "Video Groups",
@@ -85,7 +91,12 @@
     "imageSet": "Image set",
     "missing": "{{count}} video can't be found where it was. Labels are safe; relink it to keep working on it.",
     "missing_other": "{{count}} videos can't be found where they were. Labels are safe; relink them to keep working on them.",
-    "findMoved": "Find moved videos…"
+    "findMoved": "Find moved videos…",
+    "info": {
+      "paths": "The recording's videos, in camera order. Choose them with the buttons, or paste absolute paths, one per line. A folder of images is added as an image set (not in synchronized groups).",
+      "name": "The recording's name in this project, suggested from the files' folder.",
+      "kind": "Synchronized views share one frame index: frame i of every video is the same moment, which is checked when the videos are added, and they can be calibrated for 3D. Unsynchronized views are separate videos kept together. One video makes a single-video group."
+    }
   },
   "import": {
     "title": "Import Labels from the Original SkellyClicker",
@@ -145,7 +156,14 @@
     "done": "Imported {{count}} point on {{frames}} frames.",
     "done_other": "Imported {{count}} points on {{frames}} frames.",
     "doneKeypoints": "New keypoints: {{names}}.",
-    "undoHint": "The import is one undo step: Undo in the labeling view takes all of it back (new keypoints stay in the skeleton)."
+    "undoHint": "The import is one undo step: Undo in the labeling view takes all of it back (new keypoints stay in the skeleton).",
+    "onConflict": "Points labeled here already",
+    "info": {
+      "csv": "The labels CSV the original SkellyClicker saved: one row per video and frame, with an x and y column for each point.",
+      "trackedPoints": "The tracked_points.json the original app read its point names from. Optional: without it, the names come from the CSV's columns.",
+      "onConflict": "Some imported points are already labeled, with other positions, at the same frame and view in this group. Keep the labels here, or replace them with the imported ones.",
+      "useCorrections": "The original app sometimes showed a neighboring frame instead of the one it saved the number of. The check found the frame that shows the same picture. On: labels go to the corrected frames. Off: to the frame numbers in the CSV."
+    }
   },
   "label": {
     "chooseTitle": "Choose a Video Group",
@@ -518,7 +536,14 @@
       "noLabels": "There are no labeled frames to train on.",
       "incompatible": "This model has other keypoints than these labels.",
       "loading": "Loading the settings…",
-      "fixErrors": "Fix the errors above first."
+      "fixErrors": "Fix the errors above first.",
+      "info": {
+        "name": "The new model's name: its DeepLabCut project in this project's models/ folder is named after it.",
+        "backend": "The training framework. Each one runs in its own environment, installed from the Models page.",
+        "snapshot": "The labels to train on: a snapshot made earlier, or a new one of the current labels.",
+        "runName": "A name for this run in the model's run list. Optional.",
+        "config": "A setting of the {{backend}} backend, passed to it as is."
+      }
     },
     "config": {
       "net_type": "Network",
@@ -628,7 +653,16 @@
       "testFraction": "Test fraction",
       "seed": "Seed",
       "previewing": "Counting…",
-      "empty": "No labeled frames match."
+      "empty": "No labeled frames match.",
+      "info": {
+        "name": "A name to tell this snapshot apart in the list. Optional.",
+        "groups": "Only labels from the ticked groups go into the snapshot.",
+        "frames": "Which labeled frames go in, by their status in the labeling workspace.",
+        "maxPerVideo": "At most this many frames from any one video, so one long video doesn't outweigh the rest. Leave empty for no limit.",
+        "splitBy": "How test images are chosen. Synchronized views of one moment always stay together. Whole videos or whole groups keep neighboring frames on the same side, so the test shows how the model does on footage it hasn't seen; random frames are for small datasets.",
+        "testFraction": "The share of images held back to test the model, from 0 to 0.9.",
+        "seed": "Chooses the test images: the same labels and seed give the same split."
+      }
     },
     "export": {
       "title": "DeepLabCut export",
@@ -713,7 +747,8 @@
       "summary_one": "{{count}} frame to predict (fewer if some are done already).",
       "summary_other": "{{count}} frames to predict (fewer if some are done already).",
       "go": "Start",
-      "noVideos": "Choose at least one video."
+      "noVideos": "Choose at least one video.",
+      "videosInfo": "Which of this group's videos to predict. Frames already predicted are skipped."
     },
     "export": {
       "open": "Export predictions…",
@@ -747,7 +782,8 @@
       "copied": "Copied",
       "go": "Export",
       "again": "Export again",
-      "noVideos": "Choose at least one video with predictions."
+      "noVideos": "Choose at least one video with predictions.",
+      "groupInfo": "The videos of this group. A video this run hasn't predicted can't be chosen; a partly predicted one exports only its predicted frames."
     },
     "suggest": {
       "open": "Suggest frames…",
@@ -785,7 +821,22 @@
       "added_one": "Added {{count}} frame. Press Enter to go to the next frame needing labels.",
       "added_other": "Added {{count}} frames. Press Enter to go to the next frame needing labels.",
       "clear_one": "Remove {{count}} suggested frame from the queue",
-      "clear_other": "Remove {{count}} suggested frames from the queue"
+      "clear_other": "Remove {{count}} suggested frames from the queue",
+      "signalsInfo": "What makes a frame worth labeling. Each kind ranks its own candidates and they are taken in turn, so every kind chosen is represented.",
+      "rows": {
+        "low_confidence": "Low confidence",
+        "jump": "Sudden jumps",
+        "disagreement": "Disagreement with another run"
+      },
+      "info": {
+        "low_confidence": "Frames where some keypoints are below {{threshold}}, the confidence needed to accept a prediction.",
+        "jump": "A confident keypoint moving much further between neighboring predicted frames than it usually does in this video: usually a swap or a wrong detection.",
+        "jumpFactor": "How many times its usual (median) speed a keypoint has to move to count as a jump.",
+        "disagreement": "Frames where another trained run puts a keypoint far from this run's, and at least one of them is confident: one of them is wrong.",
+        "compareWith": "The run whose predictions are compared with this one's.",
+        "maxCount": "The most frames to suggest. Earlier picks go higher in the to-label queue.",
+        "spacing": "Suggested frames in one video are at least this many frames apart, so one bad stretch doesn't fill the list."
+      }
     }
   },
   "calibration": {
@@ -872,6 +923,9 @@
         "more": "more",
         "table": "As a table"
       }
+    },
+    "info": {
+      "file": "A FreeMoCap or anipose camera calibration (.toml) made for this recording. Cameras are matched to videos by name; you can change any match afterwards."
     }
   },
   "projections": {
@@ -918,7 +972,18 @@
     "doneModel": "Added the model {{name}} with {{count}} finished run.",
     "doneModel_other": "Added the model {{name}} with {{count}} finished runs.",
     "undoHint": "Undo in a group takes back its imported labels in one step. Added videos, image sets and keypoints stay.",
-    "matched": "{{matched}} of {{count}} images match"
+    "matched": "{{matched}} of {{count}} images match",
+    "rows": {
+      "unmatched": "Unmatched images as an image set",
+      "useCorrections": "Use corrected frame numbers",
+      "adopt": "Add the trained model"
+    },
+    "info": {
+      "project": "The DeepLabCut project folder, the one with config.yaml in it. It's only read, never changed.",
+      "searchIn": "Where to look for the project's videos if they're no longer where its config.yaml says. Optional.",
+      "group": "The group that the videos and image sets this import adds go into.",
+      "unmatched": "Labeled images that match no frame of their video go into an image set you can label like a video. Off: they're left out."
+    }
   },
   "relink": {
     "title": "Find Moved Videos",
@@ -948,6 +1013,13 @@
     "one": "Relink…",
     "checking": "Checking…",
     "chooseFile": "Where is {{name}} now?",
-    "chooseFolder": "Where is the image folder {{name}} now?"
+    "chooseFolder": "Where is the image folder {{name}} now?",
+    "info": {
+      "searchIn": "A folder or drive to search, with its subfolders, besides the project's earlier video folders. Optional."
+    }
+  },
+  "common": {
+    "cancel": "Cancel",
+    "close": "Close"
   }
 }

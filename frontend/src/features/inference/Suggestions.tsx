@@ -1,7 +1,7 @@
 /** Frame suggestions (08): which frames to label next, from the chosen run's predictions. A
  * preview first; "Add to queue" puts them in the group's to-label queue (one undo step), where
  * Enter and Shift+F / Shift+G step through them and the timeline marks them. */
-import {ButtonSm} from '@freemocap/ui';
+import {ButtonSm, SettingSelectInput, SettingToggleSwitch, SettingsGroupHeading, ValueSelector} from '@freemocap/ui';
 import {useEffect, useMemo, useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {
@@ -16,7 +16,6 @@ import {
 } from '../../api/api';
 import {Field} from '../../components/Field';
 import {Dialog} from '../models/Dialog';
-import {Select} from '../../components/Select';
 import {Button} from '../../components/Button';
 
 type Signal = SuggestReason['signal'];
@@ -145,57 +144,48 @@ export function SuggestDialog({runId, groupId, minConfidence, keypointName, view
     <Dialog title={t('predictions.suggest.title')} subtitle={runId} onClose={onClose}>
       <div className="sc-dialog-body">
         <p className="sc-help">{t('predictions.suggest.intro')}</p>
-        <fieldset className="sc-fieldset">
-          <legend>{t('predictions.suggest.signals')}</legend>
-          <label className="sc-check">
-            <input type="checkbox" checked={options.signals.includes('low_confidence')} onChange={(e) => toggle('low_confidence', e.target.checked)} />
-            {t('predictions.suggest.signal.low_confidence', {threshold: minConfidence})}
-          </label>
-          <label className="sc-check">
-            <input type="checkbox" checked={options.signals.includes('jump')} onChange={(e) => toggle('jump', e.target.checked)} />
-            {t('predictions.suggest.signal.jump')}
-            <input
-              type="number"
-              className="setting-text-input sc-control-compact sc-num-input"
-              aria-label={t('predictions.suggest.jumpFactor')}
-              min={1.5}
-              step={0.5}
-              value={options.jumpFactor}
-              onChange={(e) => setOptions({jumpFactor: Math.max(1.5, Number(e.target.value) || 5)})}
-            />
-            {t('predictions.suggest.signal.jumpUnit')}
-          </label>
-          <label className="sc-check">
-            <input
-              type="checkbox"
+        <div className="sc-settings">
+          <SettingsGroupHeading text={t('predictions.suggest.signals')} info={{title: t('predictions.suggest.signals'), text: t('predictions.suggest.signalsInfo')}} />
+          <Field label={t('predictions.suggest.rows.low_confidence')} info={t('predictions.suggest.info.low_confidence', {threshold: minConfidence})}>
+            <SettingToggleSwitch label={t('predictions.suggest.rows.low_confidence')} isToggled={options.signals.includes('low_confidence')}
+              onToggle={(on) => toggle('low_confidence', on)} />
+          </Field>
+          <Field label={t('predictions.suggest.rows.jump')} info={t('predictions.suggest.info.jump')}>
+            <SettingToggleSwitch label={t('predictions.suggest.rows.jump')} isToggled={options.signals.includes('jump')} onToggle={(on) => toggle('jump', on)} />
+          </Field>
+          <div className="settings-dependent-group">
+            <Field label={t('predictions.suggest.jumpFactor')} info={t('predictions.suggest.info.jumpFactor')} inactive={!options.signals.includes('jump')}>
+              <ValueSelector label={t('predictions.suggest.jumpFactor')} value={options.jumpFactor} min={1.5} max={100} step={0.5}
+                onChange={(jumpFactor) => setOptions({jumpFactor})} />
+            </Field>
+          </div>
+          <Field label={t('predictions.suggest.rows.disagreement')} info={t('predictions.suggest.info.disagreement')} inactive={!others.length}>
+            <SettingToggleSwitch
+              label={t('predictions.suggest.rows.disagreement')}
               disabled={!others.length}
-              checked={options.signals.includes('disagreement') && !!compareRunId}
-              onChange={(e) => {
-                toggle('disagreement', e.target.checked);
-                if (e.target.checked && !compareRunId && others[0]) setOptions({signals: [...new Set([...options.signals, 'disagreement' as Signal])], compareRunId: others[0].run_id});
+              isToggled={options.signals.includes('disagreement') && !!compareRunId}
+              onToggle={(on) => {
+                toggle('disagreement', on);
+                if (on && !compareRunId && others[0]) setOptions({signals: [...new Set([...options.signals, 'disagreement' as Signal])], compareRunId: others[0].run_id});
               }}
             />
-            {t('predictions.suggest.signal.disagreement')}
-            <Select
-              compact
-              aria-label={t('predictions.suggest.compareWith')}
-              disabled={!others.length}
-              value={compareRunId ?? ''}
-              onChange={(e) => setOptions({compareRunId: e.target.value || null})}
-            >
-              {!others.length && <option value="">{t('predictions.suggest.noOtherRuns')}</option>}
-              {others.map((r) => <option key={r.run_id} value={r.run_id}>{r.name}</option>)}
-            </Select>
-          </label>
-        </fieldset>
-        <div className="sc-row">
-          <Field label={t('predictions.suggest.maxCount')}>
-            <input type="number" className="setting-text-input sc-control-compact sc-num-input" min={1} max={1000} value={options.maxCount}
-              onChange={(e) => setOptions({maxCount: Math.min(1000, Math.max(1, Number(e.target.value) || 1))})} />
           </Field>
-          <Field label={t('predictions.suggest.spacing')}>
-            <input type="number" className="setting-text-input sc-control-compact sc-num-input" min={0} value={options.spacing}
-              onChange={(e) => setOptions({spacing: Math.max(0, Number(e.target.value) || 0)})} />
+          <div className="settings-dependent-group">
+            <Field label={t('predictions.suggest.compareWith')} info={t('predictions.suggest.info.compareWith')} inactive={!options.signals.includes('disagreement') || !others.length}>
+              <SettingSelectInput
+                label={t('predictions.suggest.compareWith')}
+                disabled={!others.length}
+                value={compareRunId ?? ''}
+                options={others.length ? others.map((r) => ({value: r.run_id, label: r.name})) : [{value: '', label: t('predictions.suggest.noOtherRuns')}]}
+                onChange={(v) => setOptions({compareRunId: v || null})}
+              />
+            </Field>
+          </div>
+          <Field label={t('predictions.suggest.maxCount')} info={t('predictions.suggest.info.maxCount')}>
+            <ValueSelector label={t('predictions.suggest.maxCount')} value={options.maxCount} min={1} max={1000} step={1} onChange={(maxCount) => setOptions({maxCount})} />
+          </Field>
+          <Field label={t('predictions.suggest.spacing')} info={t('predictions.suggest.info.spacing')}>
+            <ValueSelector label={t('predictions.suggest.spacing')} value={options.spacing} min={0} max={100_000} step={1} onChange={(spacing) => setOptions({spacing})} />
           </Field>
         </div>
         {!signals.length && <p className="sc-notice sc-notice-warning">{t('predictions.suggest.noSignals')}</p>}
@@ -231,13 +221,14 @@ export function SuggestDialog({runId, groupId, minConfidence, keypointName, view
         )}
         {added !== null && <p className="sc-notice sc-notice-info" role="status">{t('predictions.suggest.added', {count: added})}</p>}
         {updating.error && <p className="sc-notice sc-notice-danger">{apiErrorMessage(updating.error)}</p>}
-        <div className="sc-row">
-          <ButtonSm text={t('predictions.suggest.add', {count: items.length})} className="primary accent" disabled={!items.length || updating.isLoading} onClick={add} />
+        <div className="sc-dialog-footer">
           {suggestedInQueue.length > 0 && (
-            <Button disabled={updating.isLoading} onClick={clear}>
+            <Button className="sc-footer-note" disabled={updating.isLoading} onClick={clear}>
               {t('predictions.suggest.clear', {count: suggestedInQueue.length})}
             </Button>
           )}
+          <Button onClick={onClose}>{t('common.close')}</Button>
+          <ButtonSm text={t('predictions.suggest.add', {count: items.length})} className="primary accent" disabled={!items.length || updating.isLoading} onClick={add} />
         </div>
       </div>
     </Dialog>

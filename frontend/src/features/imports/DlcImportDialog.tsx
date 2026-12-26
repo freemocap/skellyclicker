@@ -7,7 +7,7 @@
  * Changing a choice runs the dry run again with the same frame checks. "Import" applies it:
  * one undo step per group, and the trained model copied into the project. */
 import {skipToken} from '@reduxjs/toolkit/query';
-import {ButtonSm, PipelineDialog} from '@freemocap/ui';
+import {ButtonSm, PipelineDialog, SettingSelectInput, SettingToggleSwitch} from '@freemocap/ui';
 import {useEffect, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {useTranslation} from 'react-i18next';
@@ -31,6 +31,7 @@ import {PathField} from '../../components/PathField';
 import {SubmitButton} from '../../components/SubmitButton';
 import {Select} from '../../components/Select';
 import {Button} from '../../components/Button';
+import {Field} from '../../components/Field';
 
 const ADD_KEYPOINT = '+new';
 const SKIP = '';
@@ -123,8 +124,7 @@ export function DlcImportDialog({onClose}: {onClose: () => void}) {
           {(applied.keypoints_added ?? []).length > 0 && <p>{t('import.doneKeypoints', {names: applied.keypoints_added!.join(', ')})}</p>}
           {applied.model.model_id && <p>{t('dlcImport.doneModel', {name: applied.model.model_id, count: applied.model.runs?.length ?? 0})}</p>}
           <p className="sc-help">{t('dlcImport.undoHint')}</p>
-          <div className="sc-row sc-import-footer">
-            <span className="sc-spacer" />
+          <div className="sc-dialog-footer sc-import-footer">
             <Button onClick={onClose}>{t('import.close')}</Button>
             {groupId && <ButtonSm text={t('import.label')} className="primary accent" onClick={() => navigate(`/label/${groupId}`)} />}
           </div>
@@ -141,18 +141,19 @@ export function DlcImportDialog({onClose}: {onClose: () => void}) {
     <Dialog title={t('dlcImport.title')} subtitle={report?.task ?? ''} onClose={onClose}>
       <div className="sc-import">
         <p className="sc-help">{t('dlcImport.intro')}</p>
-        <PathField label={t('dlcImport.project')} value={dlcPath} onChange={setDlcPath} mode="folder" remember="imports" />
-        <PathField label={t('dlcImport.searchIn')} value={searchPath} onChange={setSearchPath} mode="folder" remember="recordings"
-          placeholder={t('dlcImport.searchHint')} />
+        <div className="sc-settings">
+          <PathField label={t('dlcImport.project')} info={t('dlcImport.info.project')} value={dlcPath} onChange={setDlcPath} mode="folder" remember="imports" />
+          <PathField label={t('dlcImport.searchIn')} info={t('dlcImport.info.searchIn')} value={searchPath} onChange={setSearchPath} mode="folder"
+            remember="recordings" placeholder={t('dlcImport.searchHint')} />
+        </div>
         <div className="sc-row">
-          <SubmitButton text={report ? t('import.checkAgain') : t('import.check')} disabledReason={pathReason} busy={busy} onClick={startOver} />
+          <SubmitButton secondary text={report ? t('import.checkAgain') : t('import.check')} disabledReason={pathReason} busy={busy} onClick={startOver} />
           {busy && <span className="sc-muted" role="status">{(check.running ? check.progress : apply.progress) ?? t('import.working')}</span>}
         </div>
         {check.error && <p className="sc-notice sc-notice-danger" role="alert">{t('errors.generic', {message: check.error})}</p>}
         {report && <Review report={report} choices={choices} disabled={busy} onChange={recheck} />}
         {apply.error && <p className="sc-notice sc-notice-danger" role="alert">{t('errors.generic', {message: apply.error})}</p>}
-        <div className="sc-row sc-import-footer">
-          <span className="sc-spacer" />
+        <div className="sc-dialog-footer sc-import-footer">
           <Button onClick={onClose}>{t('import.cancel')}</Button>
           <SubmitButton
             text={t('import.apply', {count: report?.observations ?? 0})}
@@ -205,27 +206,28 @@ function Review({report, choices, disabled, onChange}: {
           ))}
         </tbody>
       </table>
-      {(report.new_group || choices.groupId) && (
-        <label className="sc-field">
-          <span>{t('dlcImport.group')}</span>
-          <Select value={choices.groupId} disabled={disabled} onChange={(e) => onChange({...choices, groupId: e.target.value})}>
-            <option value={NEW_GROUP}>{t('dlcImport.newGroup', {name: report.group_name})}</option>
-            {targetGroups.map((g) => <option key={g.group.group_id} value={g.group.group_id!}>{g.group.name}</option>)}
-          </Select>
-        </label>
-      )}
-      <label className="sc-row">
-        <input type="checkbox" checked={choices.unmatched === 'image_set'} disabled={disabled}
-          onChange={(e) => onChange({...choices, unmatched: e.target.checked ? 'image_set' : 'skip'})} />
-        {t('dlcImport.unmatched')}
-      </label>
-      {corrections > 0 && (
-        <label className="sc-row">
-          <input type="checkbox" checked={choices.useCorrections} disabled={disabled}
-            onChange={(e) => onChange({...choices, useCorrections: e.target.checked})} />
-          {t('dlcImport.useCorrections', {count: corrections})}
-        </label>
-      )}
+      <div className="sc-settings">
+        {(report.new_group || choices.groupId) && (
+          <Field label={t('dlcImport.group')} info={t('dlcImport.info.group')}>
+            <SettingSelectInput label={t('dlcImport.group')} value={choices.groupId} disabled={disabled}
+              options={[
+                {value: NEW_GROUP, label: t('dlcImport.newGroup', {name: report.group_name})},
+                ...targetGroups.map((g) => ({value: g.group.group_id!, label: g.group.name})),
+              ]}
+              onChange={(groupId) => onChange({...choices, groupId})} />
+          </Field>
+        )}
+        <Field label={t('dlcImport.rows.unmatched')} info={t('dlcImport.info.unmatched')}>
+          <SettingToggleSwitch label={t('dlcImport.rows.unmatched')} isToggled={choices.unmatched === 'image_set'} disabled={disabled}
+            onToggle={(on) => onChange({...choices, unmatched: on ? 'image_set' : 'skip'})} />
+        </Field>
+        {corrections > 0 && (
+          <Field label={t('dlcImport.rows.useCorrections')} info={t('dlcImport.useCorrections', {count: corrections})}>
+            <SettingToggleSwitch label={t('dlcImport.rows.useCorrections')} isToggled={choices.useCorrections} disabled={disabled}
+              onToggle={(on) => onChange({...choices, useCorrections: on})} />
+          </Field>
+        )}
+      </div>
 
       <h3 className="sc-subtitle">{t('dlcImport.bodyparts')}</h3>
       <table className="sc-mini-table sc-import-table">
@@ -253,29 +255,26 @@ function Review({report, choices, disabled, onChange}: {
       )}
       {(report.unchanged ?? 0) > 0 && <p className="sc-muted">{t('import.unchanged', {count: report.unchanged})}</p>}
       {(report.conflicts ?? 0) > 0 && (
-        <fieldset className="sc-import-conflicts">
-          <legend>{t('import.conflicts', {count: report.conflicts})}</legend>
-          {(['keep', 'replace'] as const).map((mode) => (
-            <label key={mode} className="sc-row">
-              <input type="radio" name="dlc-on-conflict" value={mode} checked={choices.onConflict === mode} disabled={disabled}
-                onChange={() => onChange({...choices, onConflict: mode})} />
-              {t(`import.conflict.${mode}`)}
-            </label>
-          ))}
-        </fieldset>
+        <div className="sc-settings">
+          <p className="settings-note">{t('import.conflicts', {count: report.conflicts})}</p>
+          <Field label={t('import.onConflict')} info={t('import.info.onConflict')}>
+            <SettingSelectInput label={t('import.onConflict')} value={choices.onConflict} disabled={disabled}
+              options={(['keep', 'replace'] as const).map((mode) => ({value: mode, label: t(`import.conflict.${mode}`)}))}
+              onChange={(mode) => onChange({...choices, onConflict: mode})} />
+          </Field>
+        </div>
       )}
       {(report.out_of_image ?? 0) > 0 && <p className="sc-notice sc-notice-warning">{t('import.outOfImage', {count: report.out_of_image})}</p>}
 
       <h3 className="sc-subtitle">{t('dlcImport.model')}</h3>
       {model.adoptable ? (
-        <>
-          <label className="sc-row">
-            <input type="checkbox" checked={choices.adoptModel} disabled={disabled}
-              onChange={(e) => onChange({...choices, adoptModel: e.target.checked})} />
-            {t('dlcImport.adopt', {count: model.runs?.length ?? 0, size: formatBytes(model.size_bytes ?? 0)})}
-          </label>
-          <p className="sc-help">{model.retrainable ? t('dlcImport.retrainable') : t('dlcImport.notRetrainable')}</p>
-        </>
+        <div className="sc-settings">
+          <Field label={t('dlcImport.rows.adopt')}
+            info={`${t('dlcImport.adopt', {count: model.runs?.length ?? 0, size: formatBytes(model.size_bytes ?? 0)})} ${model.retrainable ? t('dlcImport.retrainable') : t('dlcImport.notRetrainable')}`}>
+            <SettingToggleSwitch label={t('dlcImport.rows.adopt')} isToggled={choices.adoptModel} disabled={disabled}
+              onToggle={(on) => onChange({...choices, adoptModel: on})} />
+          </Field>
+        </div>
       ) : (
         <p className="sc-muted">{model.reason}</p>
       )}

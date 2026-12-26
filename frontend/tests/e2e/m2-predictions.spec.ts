@@ -97,8 +97,8 @@ test('M2: live predictions, accept, look-ahead, drag to accept', async ({page, r
   await expect.poll(async () => Number(await strip.getAttribute('data-predicted'))).toBeGreaterThan(0);
   await bar.getByRole('button', {name: 'Predict entire videos…'}).click();
   const dialog = page.getByRole('dialog', {name: 'Predict entire videos'});
-  await dialog.getByLabel('Frames', {exact: true}).selectOption('5');
-  await dialog.getByLabel('Pace', {exact: true}).selectOption('full');
+  await dialog.getByRole('combobox', {name: 'Frames', exact: true}).selectOption('5');
+  await dialog.getByRole('combobox', {name: 'Pace', exact: true}).selectOption('full');
   await dialog.getByRole('button', {name: 'Start'}).click();
   await expect(dialog).toHaveCount(0);
   const frameCount = video0.videos[0].frame_count as number;
@@ -111,7 +111,7 @@ test('M2: live predictions, accept, look-ahead, drag to accept', async ({page, r
   // Export them in DeepLabCut's layout: a row for every frame, the nose on frame 10's bright pixel.
   await bar.getByRole('button', {name: 'Export predictions…'}).click();
   const exportDialog = page.getByRole('dialog', {name: 'Export predictions'});
-  await exportDialog.getByLabel('Format', {exact: true}).selectOption('dlc_csv');
+  await exportDialog.getByRole('combobox', {name: 'Format', exact: true}).selectOption('dlc_csv');
   await exportDialog.getByRole('button', {name: 'Export', exact: true}).click();
   await expect(exportDialog.getByText(/Exported \d+ frames to:/)).toBeVisible({timeout: 30_000});
   const folder = (await exportDialog.locator('code').textContent())!;
@@ -125,13 +125,14 @@ test('M2: live predictions, accept, look-ahead, drag to accept', async ({page, r
   expect(csv).toHaveLength(3 + frameCount);
   expect(csv[3 + 10]!.split(',').slice(0, 3)).toEqual(['10', bright.x.toFixed(1), bright.y.toFixed(1)]);
   await page.screenshot({path: testInfo.outputPath('export.png')});
-  await exportDialog.getByRole('button', {name: /close/i}).click();
+  await exportDialog.getByRole('button', {name: 'Close', exact: true}).click();
 
   // Suggestions: the fake is unsure of the tail (35%) everywhere, so every predicted frame is a
   // low-confidence candidate. Take 5, at least 10 frames apart, and queue them.
   await bar.getByRole('button', {name: 'Suggest frames…'}).click();
   const suggest = page.getByRole('dialog', {name: 'Suggest frames to label'});
-  await suggest.getByLabel('At most', {exact: true}).fill('5');
+  await suggest.getByRole('spinbutton', {name: 'At most', exact: true}).fill('5');
+  await suggest.getByRole('spinbutton', {name: 'At most', exact: true}).press('Enter'); // ValueSelector commits on Enter or blur
   const rows = suggest.getByRole('list', {name: 'Suggested frames'}).getByRole('button');
   await expect(rows).toHaveCount(5);
   await expect(rows.first()).toContainText('1 of 3 keypoints unsure (lowest: tail_base 35%)');

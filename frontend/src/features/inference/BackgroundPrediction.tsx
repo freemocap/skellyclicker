@@ -2,6 +2,7 @@
  * time. It uses the model already loaded for the Label tab, only when nothing on screen is
  * waiting for it, rests between requests at the chosen pace, and pauses while a model trains.
  * Starting again skips frames already predicted. */
+import {SettingSelectInput, SettingsGroupHeading} from '@freemocap/ui';
 import {useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {
@@ -15,8 +16,8 @@ import {
 import {Field} from '../../components/Field';
 import {SubmitButton} from '../../components/SubmitButton';
 import {Dialog} from '../models/Dialog';
-import {Select} from '../../components/Select';
 import {Button} from '../../components/Button';
+import {Checkbox} from '../../components/Checkbox';
 
 type Pace = 'low' | 'medium' | 'full';
 const PACES: Pace[] = ['low', 'medium', 'full'];
@@ -78,39 +79,40 @@ function BackgroundDialog({runId, videos, viewName, onClose}: {runId: string; vi
     <Dialog title={t('predictions.background.dialogTitle')} onClose={onClose}>
       <form className="sc-dialog-body" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <p className="sc-help">{t('predictions.background.intro')}</p>
-        <fieldset className="sc-fieldset">
-          <legend>{t('predictions.background.videos')}</legend>
-          {videos.map((v) => (
-            <label key={v.video_id} className="sc-check">
-              <input
-                type="checkbox"
+        <div className="sc-settings">
+          <SettingsGroupHeading text={t('predictions.background.videos')} info={{title: t('predictions.background.videos'), text: t('predictions.background.videosInfo')}} />
+          <div className="sc-check-list">
+            {videos.map((v) => (
+              <Checkbox
+                key={v.video_id}
+                label={viewName(v)}
+                detail={t('predictions.background.frameCount', {count: v.frame_count})}
                 checked={chosen.has(v.video_id!)}
-                onChange={(e) =>
+                onChange={(on) =>
                   setChosen((old) => {
                     const next = new Set(old);
-                    if (e.target.checked) next.add(v.video_id!);
+                    if (on) next.add(v.video_id!);
                     else next.delete(v.video_id!);
                     return next;
                   })
                 }
               />
-              {viewName(v)} <span className="sc-muted tabular">{t('predictions.background.frameCount', {count: v.frame_count})}</span>
-            </label>
-          ))}
-        </fieldset>
-        <Field label={t('predictions.background.stride')} help={t('predictions.background.strideHelp')}>
-          <Select value={stride} onChange={(e) => setStride(Number(e.target.value))}>
-            {STRIDES.map((n) => <option key={n} value={n}>{t('predictions.background.everyNth', {count: n})}</option>)}
-          </Select>
-        </Field>
-        <Field label={t('predictions.background.pace')} help={t(`predictions.background.paceHelp.${pace}`)}>
-          <Select value={pace} onChange={(e) => setPace(e.target.value as Pace)}>
-            {PACES.map((p) => <option key={p} value={p}>{t(`predictions.background.paces.${p}`)}</option>)}
-          </Select>
-        </Field>
+            ))}
+          </div>
+          <Field label={t('predictions.background.stride')} info={t('predictions.background.strideHelp')}>
+            <SettingSelectInput label={t('predictions.background.stride')} value={String(stride)}
+              options={STRIDES.map((n) => ({value: String(n), label: t('predictions.background.everyNth', {count: n})}))}
+              onChange={(v) => setStride(Number(v))} />
+          </Field>
+          <Field label={t('predictions.background.pace')} info={t(`predictions.background.paceHelp.${pace}`)}>
+            <SettingSelectInput label={t('predictions.background.pace')} value={pace}
+              options={PACES.map((p) => ({value: p, label: t(`predictions.background.paces.${p}`)}))} onChange={setPace} />
+          </Field>
+        </div>
         <p className="sc-help">{t('predictions.background.summary', {count: frames})}</p>
         {starting.error && <p className="sc-notice sc-notice-danger">{apiErrorMessage(starting.error)}</p>}
-        <div className="sc-row">
+        <div className="sc-dialog-footer">
+          <Button onClick={onClose}>{t('common.cancel')}</Button>
           <SubmitButton
             text={t('predictions.background.go')}
             busy={starting.isLoading}

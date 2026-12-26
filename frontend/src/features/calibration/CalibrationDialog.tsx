@@ -4,7 +4,7 @@
  * and state; any camera can be chosen by hand, and a uniform rescale (video smaller or larger
  * than the calibration, same aspect) has to be confirmed. "Test assignments" scores every
  * assignment by how well the group's labels triangulate and offers the best one. */
-import {ButtonSm} from '@freemocap/ui';
+import {AnchoredInfo, ButtonSm} from '@freemocap/ui';
 import {useState} from 'react';
 import {useTranslation} from 'react-i18next';
 import {
@@ -28,6 +28,7 @@ import {viewLabel} from '../labeling/views/FrameView';
 import {ReprojectionQA} from './ReprojectionQA';
 import {Select} from '../../components/Select';
 import {Button} from '../../components/Button';
+import {Checkbox} from '../../components/Checkbox';
 
 const NONE = '';
 
@@ -52,12 +53,11 @@ export function CalibrationDialog({group, onClose}: {group: GroupSummary; onClos
           <CalibrationDetails info={info} group={group} />
         ) : (
           <>
-            <p className="sc-muted">{t('calibration.intro')}</p>
+            <p className="sc-help">{t('calibration.intro')}</p>
             <ImportForm groupId={groupId} />
           </>
         )}
-        <div className="sc-row sc-import-footer">
-          <span className="sc-spacer" />
+        <div className="sc-dialog-footer sc-import-footer">
           <ButtonSm text={t('calibration.close')} buttonType="quaternary" onClick={onClose} />
         </div>
       </div>
@@ -79,18 +79,21 @@ function ImportForm({groupId, replacing}: {groupId: string; replacing?: boolean}
   };
   return (
     <div className="sc-stack">
-      <PathField
-        label={replacing ? t('calibration.replaceFile') : t('calibration.file')}
-        value={path}
-        onChange={setPath}
-        mode="file"
-        remember="recordings"
-        extensions={['.toml']}
-        placeholder={t('calibration.filePlaceholder')}
-      />
-      <div className="sc-row">
+      <div className="sc-settings">
+        <PathField
+          label={replacing ? t('calibration.replaceFile') : t('calibration.file')}
+          info={t('calibration.info.file')}
+          value={path}
+          onChange={setPath}
+          mode="file"
+          remember="recordings"
+          extensions={['.toml']}
+          placeholder={t('calibration.filePlaceholder')}
+        />
+      </div>
+      <div className="sc-dialog-footer">
+        {importing.error && <span className="sc-notice sc-notice-danger sc-footer-note" role="alert">{apiErrorMessage(importing.error)}</span>}
         <SubmitButton text={replacing ? t('calibration.replace') : t('calibration.import')} disabledReason={reason} busy={importing.isLoading} onClick={submit} />
-        {importing.error && <span className="sc-notice sc-notice-danger" role="alert">{apiErrorMessage(importing.error)}</span>}
       </div>
     </div>
   );
@@ -181,15 +184,13 @@ function CalibrationDetails({info, group}: {info: CalibrationInfo; group: GroupS
                     ))}
                   </Select>
                   {canRescale && (
-                    <label className="sc-check sc-calibration-rescale">
-                      <input
-                        type="checkbox"
-                        checked={view.rescale}
-                        disabled={setting.isLoading}
-                        onChange={(e) => void choose(view.video_id, view.camera_id!, e.target.checked)}
-                      />
-                      {t('calibration.rescale', {scale: scale!.toFixed(3)})}
-                    </label>
+                    <Checkbox
+                      className="sc-calibration-rescale"
+                      label={t('calibration.rescale', {scale: scale!.toFixed(3)})}
+                      checked={view.rescale}
+                      disabled={setting.isLoading}
+                      onChange={(on) => void choose(view.video_id, view.camera_id!, on)}
+                    />
                   )}
                 </td>
                 <td>
@@ -212,7 +213,7 @@ function CalibrationDetails({info, group}: {info: CalibrationInfo; group: GroupS
           disabled={testing.isLoading}
           onClick={() => void runTest({groupId}).unwrap().then(setTest).catch(() => setTest(null))}
         />
-        <span className="sc-muted">{t('calibration.testHelp')}</span>
+        <AnchoredInfo title={t('calibration.test')} text={t('calibration.testHelp')} />
       </div>
       {test && <TestResults test={test} videos={videos} cameras={cameras} onUse={applyCandidate} busy={setting.isLoading} />}
 

@@ -110,7 +110,7 @@ export function RunView({runId, backTo}: {runId: string; backTo: string}) {
           </ul>
         </div>
       )}
-      <details className="sc-details" open={active}>
+      <details className="settings-disclosure" open={active}>
         <summary>{t('models.run.log')}</summary>
         <pre className="sc-log">{(log.data ?? []).join('\n')}</pre>
       </details>
@@ -194,7 +194,7 @@ function Charts({points}: {points: MetricPoint[]}) {
     <>
       <div className="sc-charts">{main.map(chart)}</div>
       {more.length > 0 && (
-        <details className="sc-details">
+        <details className="settings-disclosure">
           <summary>{t('models.moreCharts')}</summary>
           <div className="sc-charts">{more.map(chart)}</div>
         </details>

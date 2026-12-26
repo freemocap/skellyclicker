@@ -1,7 +1,8 @@
 /** A new snapshot's choices (09 §Snapshots, §Splits) with a live dry-run preview: what goes in
  * (groups, frame status, a per-video cap) and how test images are chosen. Used on the Datasets
  * page and in the Train dialog ("New snapshot of the current labels"). */
-import {useEffect, useState} from 'react';
+import {SettingRow, SettingSelectInput, ValueSelector} from '@freemocap/ui';
+import {useEffect, useState, type ReactNode} from 'react';
 import {useTranslation} from 'react-i18next';
 import {
   apiErrorMessage,
@@ -12,8 +13,9 @@ import {
   type SnapshotSummary,
   type SplitSpec,
 } from '../../api/api';
-import {Field} from '../../components/Field';
-import {Select} from '../../components/Select';
+import {Checkbox} from '../../components/Checkbox';
+
+const STRATEGIES = ['random_frame', 'by_video', 'by_group'] as const;
 
 export const DEFAULT_SNAPSHOT: CreateSnapshotRequest = {
   name: '',
@@ -42,60 +44,54 @@ export function SnapshotForm({value, onChange, showSelection = true}: {
   };
   const statuses = selection.frame_status ?? ['complete'];
 
+  const row = (key: string, control: ReactNode) => (
+    <SettingRow label={t(`datasets.form.${key}`)} info={{title: t(`datasets.form.${key}`), text: t(`datasets.form.info.${key}`)}} control={control} />
+  );
+
   return (
-    <div className="sc-form-rows">
-      <Field label={t('datasets.form.name')}>
-        <input className="setting-text-input" value={value.name ?? ''} placeholder={t('datasets.form.optional')} onChange={(e) => onChange({...value, name: e.target.value})} />
-      </Field>
+    <div className="sc-settings">
+      {row('name', (
+        <input className="setting-text-input" aria-label={t('datasets.form.name')} value={value.name ?? ''} placeholder={t('datasets.form.optional')}
+          onChange={(e) => onChange({...value, name: e.target.value})} />
+      ))}
       {showSelection && (
         <>
-          {allGroups.length > 1 && (
-            <div className="sc-field">
-              <span>{t('datasets.form.groups')}</span>
-              <span className="sc-checks">
-                {allGroups.map((g) => (
-                  <label key={g.group.group_id} className="sc-check">
-                    <input type="checkbox" checked={!chosen || chosen.includes(g.group.group_id!)} onChange={() => toggleGroup(g.group.group_id!)} />
-                    {g.group.name || g.group.group_id}
-                  </label>
-                ))}
-              </span>
-            </div>
-          )}
-          <div className="sc-field">
-            <span>{t('datasets.form.frames')}</span>
-            <span className="sc-checks">
-              {(['complete', 'in_progress'] as const).map((s) => (
-                <label key={s} className="sc-check">
-                  <input type="checkbox" checked={statuses.includes(s)}
-                    onChange={() => setSelection({frame_status: statuses.includes(s) ? statuses.filter((x) => x !== s) : [...statuses, s]})} />
-                  {t(`datasets.form.status.${s}`)}
-                </label>
+          {allGroups.length > 1 && row('groups', (
+            <span className="sc-checks" role="group" aria-label={t('datasets.form.groups')}>
+              {allGroups.map((g) => (
+                <Checkbox key={g.group.group_id} label={g.group.name || g.group.group_id!}
+                  checked={!chosen || chosen.includes(g.group.group_id!)} onChange={() => toggleGroup(g.group.group_id!)} />
               ))}
             </span>
-          </div>
-          <Field label={t('datasets.form.maxPerVideo')}>
-            <input className="setting-text-input" type="number" min={1} placeholder={t('datasets.form.noLimit')} value={selection.max_frames_per_video ?? ''}
+          ))}
+          {row('frames', (
+            <span className="sc-checks" role="group" aria-label={t('datasets.form.frames')}>
+              {(['complete', 'in_progress'] as const).map((s) => (
+                <Checkbox key={s} label={t(`datasets.form.status.${s}`)} checked={statuses.includes(s)}
+                  onChange={() => setSelection({frame_status: statuses.includes(s) ? statuses.filter((x) => x !== s) : [...statuses, s]})} />
+              ))}
+            </span>
+          ))}
+          {/* Empty means no limit, which ValueSelector can't express: a plain number box. */}
+          {row('maxPerVideo', (
+            <input className="setting-text-input" type="number" min={1} aria-label={t('datasets.form.maxPerVideo')} placeholder={t('datasets.form.noLimit')}
+              value={selection.max_frames_per_video ?? ''}
               onChange={(e) => setSelection({max_frames_per_video: e.target.value ? Number(e.target.value) : null})} />
-          </Field>
+          ))}
         </>
       )}
-      <Field label={t('datasets.form.splitBy')}>
-        <Select value={split.strategy} onChange={(e) => setSplit({strategy: e.target.value as SplitSpec['strategy']})}>
-          <option value="random_frame">{t('datasets.form.split.random_frame')}</option>
-          <option value="by_video">{t('datasets.form.split.by_video')}</option>
-          <option value="by_group">{t('datasets.form.split.by_group')}</option>
-        </Select>
-      </Field>
-      <Field label={t('datasets.form.testFraction')}>
-        <input className="setting-text-input" type="number" min={0} max={0.9} step={0.05} value={split.test_fraction ?? 0.2}
-          onChange={(e) => setSplit({test_fraction: Number(e.target.value)})} />
-      </Field>
-      {showSelection && (
-        <Field label={t('datasets.form.seed')}>
-          <input className="setting-text-input" type="number" step={1} value={split.seed ?? 42} onChange={(e) => setSplit({seed: Number(e.target.value)})} />
-        </Field>
-      )}
+      {row('splitBy', (
+        <SettingSelectInput label={t('datasets.form.splitBy')} value={split.strategy ?? 'random_frame'}
+          options={STRATEGIES.map((s) => ({value: s, label: t(`datasets.form.split.${s}`)}))}
+          onChange={(strategy) => setSplit({strategy})} />
+      ))}
+      {row('testFraction', (
+        <ValueSelector label={t('datasets.form.testFraction')} value={split.test_fraction ?? 0.2} min={0} max={0.9} step={0.05}
+          onChange={(test_fraction) => setSplit({test_fraction})} />
+      ))}
+      {showSelection && row('seed', (
+        <ValueSelector label={t('datasets.form.seed')} value={split.seed ?? 42} min={0} max={2 ** 31 - 1} step={1} onChange={(seed) => setSplit({seed})} />
+      ))}
     </div>
   );
 }

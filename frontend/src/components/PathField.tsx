@@ -1,11 +1,14 @@
-/** A path text box with a "Browse…" button that opens the picker. Typing still works. */
-import {useId, useState} from 'react';
+/** A path row: a text box with a "Browse…" button that opens the picker, in the SDK's settings row. Typing
+ * (or pasting) a path still works, which the SDK's display-only SettingFilePath doesn't allow. */
+import {useState, type ReactNode} from 'react';
 import {useTranslation} from 'react-i18next';
-import {PathPicker, type PickerMode, type PlaceKey} from './PathPicker';
 import {Button} from './Button';
+import {Field} from './Field';
+import {PathPicker, type PickerMode, type PlaceKey} from './PathPicker';
 
-export function PathField({label, value, onChange, mode, remember, placeholder, pickerTitle, extensions}: {
+export function PathField({label, info, value, onChange, mode, remember, placeholder, pickerTitle, extensions}: {
   label: string;
+  info: ReactNode;
   value: string;
   onChange: (path: string) => void;
   mode: Exclude<PickerMode, 'videos'>;
@@ -16,16 +19,16 @@ export function PathField({label, value, onChange, mode, remember, placeholder, 
 }) {
   const {t} = useTranslation();
   const [picking, setPicking] = useState(false);
-  const id = useId();
   return (
-    <div className="sc-field">
-      <label htmlFor={id}>{label}</label>
-      <div className="sc-path-input">
-        <input id={id} className="setting-text-input sc-mono" value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
-        <Button variant="secondary" onClick={() => setPicking(true)}>
-          {t('picker.browse')}
-        </Button>
-      </div>
+    <>
+      <Field label={label} info={info}>
+        <span className="sc-path-input">
+          <input className="setting-text-input sc-mono" aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
+          <Button variant="secondary" onClick={() => setPicking(true)}>
+            {t('picker.browse')}
+          </Button>
+        </span>
+      </Field>
       {picking && (
         <PathPicker
           title={pickerTitle ?? label}
@@ -37,6 +40,6 @@ export function PathField({label, value, onChange, mode, remember, placeholder, 
           onClose={() => setPicking(false)}
         />
       )}
-    </div>
+    </>
   );
 }

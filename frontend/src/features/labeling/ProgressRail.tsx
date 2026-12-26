@@ -6,6 +6,7 @@ import {useGetProgressQuery, useListFramesQuery, type FrameSummary, type Keypoin
 import {filterFrames, framesToCsv, sortFrames, type FrameStatus, type SortKey} from './progress';
 import {Select} from '../../components/Select';
 import {Button} from '../../components/Button';
+import {Checkbox} from '../../components/Checkbox';
 
 const STATUSES: readonly FrameStatus[] = ['in_progress', 'complete', 'flagged', 'skipped'];
 const COLUMNS: readonly SortKey[] = ['view', 'frame', 'status', 'keypoints', 'origins', 'error', 'updated', 'note'];
@@ -106,10 +107,7 @@ export function ProgressRail({groupId, videos, frames, keypoints, threshold, vie
             ))}
           </Select>
           {hasErrors && (
-            <label className="sc-check" title={t('progress.errorHelp')}>
-              <input type="checkbox" checked={overOnly} onChange={(e) => setOverOnly(e.target.checked)} />
-              {t('progress.overThreshold', {value: threshold})}
-            </label>
+            <Checkbox title={t('progress.errorHelp')} label={t('progress.overThreshold', {value: threshold})} checked={overOnly} onChange={setOverOnly} />
           )}
           <Button onClick={exportCsv} disabled={rows.length === 0}>
             {t('progress.exportCsv')}

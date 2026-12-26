@@ -12,6 +12,7 @@ import {
 import {PathField} from '../../components/PathField';
 import {SubmitButton} from '../../components/SubmitButton';
 import {GroupsPanel} from '../groups/GroupsPanel';
+import {Field} from '../../components/Field';
 
 export function ProjectWorkspace({hasProject}: {hasProject: boolean}) {
   return hasProject ? <GroupsPanel /> : <ProjectGate />;
@@ -94,40 +95,44 @@ function ProjectGate() {
       <div className="sc-gate-forms">
         <form className="sc-card" onSubmit={submitOpen}>
           <h2 className="sc-title">{t('projects.openTitle')}</h2>
-          <PathField
-            label={t('projects.path')}
-            value={openPath}
-            onChange={setOpenPath}
-            mode="project"
-            remember="projects"
-            pickerTitle={t('projects.openTitle')}
-            placeholder={t('projects.pathHint')}
-          />
-          <div className="sc-row">
+          <div className="sc-settings">
+            <PathField
+              label={t('projects.path')}
+              info={t('projects.info.path')}
+              value={openPath}
+              onChange={setOpenPath}
+              mode="project"
+              remember="projects"
+              pickerTitle={t('projects.openTitle')}
+              placeholder={t('projects.pathHint')}
+            />
+          </div>
+          <div className="sc-dialog-footer">
             <SubmitButton text={opening.isLoading ? t('projects.opening') : t('projects.open')} disabledReason={openReason} busy={opening.isLoading} />
           </div>
         </form>
         <form className="sc-card" onSubmit={submitCreate}>
           <h2 className="sc-title">{t('projects.createTitle')}</h2>
-          <label className="sc-field">
-            <span>{t('projects.name')}</span>
-            <input className="setting-text-input" value={name} onChange={(e) => setName(e.target.value)} />
-          </label>
-          <PathField
-            label={t('projects.location')}
-            value={location}
-            onChange={setLocation}
-            mode="folder"
-            remember="projects"
-            pickerTitle={t('projects.locationTitle')}
-            placeholder={t('projects.locationHint')}
-          />
-          {target && <p className="sc-help sc-indent">{t('projects.willCreate')} <span className="sc-mono">{target}</span></p>}
-          <label className="sc-field">
-            <span>{t('projects.keypoints')}</span>
-            <textarea className="setting-text-input" rows={3} value={keypoints} onChange={(e) => setKeypoints(e.target.value)} placeholder={t('projects.keypointsHint')} />
-          </label>
-          <div className="sc-row">
+          <div className="sc-settings">
+            <Field label={t('projects.name')} info={t('projects.info.name')}>
+              <input className="setting-text-input" value={name} onChange={(e) => setName(e.target.value)} />
+            </Field>
+            <PathField
+              label={t('projects.location')}
+              info={t('projects.info.location')}
+              value={location}
+              onChange={setLocation}
+              mode="folder"
+              remember="projects"
+              pickerTitle={t('projects.locationTitle')}
+              placeholder={t('projects.locationHint')}
+            />
+            {target && <p className="settings-note">{t('projects.willCreate')} <span className="sc-mono">{target}</span></p>}
+            <Field label={t('projects.keypoints')} info={t('projects.info.keypoints')}>
+              <textarea className="setting-text-input" rows={3} value={keypoints} onChange={(e) => setKeypoints(e.target.value)} placeholder={t('projects.keypointsHint')} />
+            </Field>
+          </div>
+          <div className="sc-dialog-footer">
             <SubmitButton text={creating.isLoading ? t('projects.creating') : t('projects.create')} disabledReason={createReason} busy={creating.isLoading} />
           </div>
         </form>

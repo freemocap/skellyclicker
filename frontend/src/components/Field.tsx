@@ -1,21 +1,23 @@
-/** A form row: a label tied to its control by id (wrapping a <select> in its <label> would put
- * the options' text in the control's accessible name). */
-import {cloneElement, useId, type ReactElement, type ReactNode} from 'react';
+/** A form row: the SDK's SettingRow (label and help icon on the left, the control in the settings control
+ * column), as FreeMoCap lays out every setting. `info` is required, as SettingRow requires it: explanations
+ * open from the help icon instead of standing as visible prose. The row's label is a plain span, so the
+ * control is named for assistive technology: a native input, select or textarea, or our Select, gets
+ * `aria-label={label}` unless it has one. Anything else names itself (ValueSelector and SettingSelectInput
+ * take `label`; a group of checkboxes takes role="group" and aria-label). Put consecutive rows in a
+ * `.sc-settings` container so they space like SDK settings. */
+import {SettingRow} from '@freemocap/ui';
+import {cloneElement, type ReactElement, type ReactNode} from 'react';
+import {Select} from './Select';
 
-export function Field({label, help, children}: {label: string; help?: ReactNode; children: ReactElement<{id?: string}>}) {
-  const id = useId();
-  const control = cloneElement(children, {id});
-  return (
-    <div className="sc-field">
-      <label htmlFor={id}>{label}</label>
-      {help ? (
-        <span className="sc-field-stack">
-          {control}
-          <span className="sc-help">{help}</span>
-        </span>
-      ) : (
-        control
-      )}
-    </div>
-  );
+const NAMED_BY_ROW = new Set<unknown>(['input', 'select', 'textarea', Select]);
+
+export function Field({label, info, inactive, children}: {
+  label: string;
+  info: ReactNode;
+  /** The setting that governs this row is off: the row stays readable but inert. */
+  inactive?: boolean;
+  children: ReactElement<{'aria-label'?: string}>;
+}) {
+  const control = NAMED_BY_ROW.has(children.type) && !children.props['aria-label'] ? cloneElement(children, {'aria-label': label}) : children;
+  return <SettingRow label={label} info={{title: label, text: info}} control={control} inactive={inactive} />;
 }

@@ -7,6 +7,7 @@ import {useLocation} from 'react-router-dom';
 import {apiErrorMessage, useGetUserSettingsQuery, usePutUserSettingsMutation} from '../../api/api';
 import {KeybindingsEditor} from '../keys/KeybindingsEditor';
 import {DebugReportCard} from './DebugReportCard';
+import {Field} from '../../components/Field';
 
 export function SettingsWorkspace() {
   const {t} = useTranslation();
@@ -31,14 +32,14 @@ export function SettingsWorkspace() {
     <section className="sc-page">
       <h2 className="sc-title">{t('settings.title')}</h2>
       <form className="sc-card" onSubmit={submit}>
-        <label className="sc-field">
-          <span>{t('settings.author')}</span>
-          <input className="setting-text-input" value={author} onChange={(e) => setAuthor(e.target.value)} autoComplete="name" />
-        </label>
-        <p className="sc-help">{t('settings.authorHelp')}</p>
-        <div className="sc-row">
-          <ButtonSm text={t('settings.save')} className="primary accent" disabled={saving.isLoading} />
+        <div className="sc-settings">
+          <Field label={t('settings.author')} info={t('settings.authorHelp')}>
+            <input className="setting-text-input" value={author} onChange={(e) => setAuthor(e.target.value)} autoComplete="name" />
+          </Field>
+        </div>
+        <div className="sc-dialog-footer">
           {saving.isSuccess && <span className="sc-muted">{t('settings.saved')}</span>}
+          <ButtonSm text={t('settings.save')} className="primary accent" disabled={saving.isLoading} />
         </div>
         {error && <p className="sc-notice sc-notice-danger" role="alert">{t('errors.generic', {message: error})}</p>}
       </form>

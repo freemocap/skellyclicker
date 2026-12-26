@@ -101,18 +101,19 @@ export function FindMovedDialog({onClose}: {onClose: () => void}) {
             <p className="sc-import-summary" role="status">
               {t('relink.done', {count: done.items.filter((i) => i.applied).length})}
             </p>
-            <div className="sc-row sc-import-footer">
-              <span className="sc-spacer" />
+            <div className="sc-dialog-footer sc-import-footer">
               <Button onClick={onClose}>{t('import.close')}</Button>
             </div>
           </>
         ) : (
           <>
             <p className="sc-help">{t('relink.intro')}</p>
-            <PathField label={t('relink.searchIn')} value={root} onChange={setRoot} mode="folder" remember="recordings"
-              placeholder={t('relink.searchHint')} />
+            <div className="sc-settings">
+              <PathField label={t('relink.searchIn')} info={t('relink.info.searchIn')} value={root} onChange={setRoot} mode="folder" remember="recordings"
+                placeholder={t('relink.searchHint')} />
+            </div>
             <div className="sc-row">
-              <SubmitButton text={report ? t('relink.searchAgain') : t('relink.search')} disabledReason={null} busy={busy}
+              <SubmitButton secondary text={report ? t('relink.searchAgain') : t('relink.search')} disabledReason={null} busy={busy}
                 onClick={() => {
                   setSkipped(new Set());
                   void search.run({roots, dry_run: true}).catch(() => undefined);
@@ -149,8 +150,7 @@ export function FindMovedDialog({onClose}: {onClose: () => void}) {
             {(apply.report?.items ?? []).filter((i) => i.problem).map((i) => (
               <p key={i.video_id} className="sc-notice sc-notice-danger">{i.name}: {i.problem}</p>
             ))}
-            <div className="sc-row sc-import-footer">
-              <span className="sc-spacer" />
+            <div className="sc-dialog-footer sc-import-footer">
               <Button onClick={onClose}>{t('import.cancel')}</Button>
               <SubmitButton
                 text={t('relink.apply', {count: chosen.length})}
@@ -177,8 +177,8 @@ function FoundRow({item, chosen, disabled, onToggle}: {item: RelinkItem; chosen:
   return (
     <tr data-relink-video={item.name} data-found={ok}>
       <td>
-        <label className="sc-row">
-          <input type="checkbox" checked={ok && chosen} disabled={!ok || disabled} onChange={(e) => onToggle(e.target.checked)}
+        <label className="checkbox sc-row">
+          <input type="checkbox" className="button" checked={ok && chosen} disabled={!ok || disabled} onChange={(e) => onToggle(e.target.checked)}
             aria-label={t('relink.choose', {name: item.name})} />
           <span className="sc-mono" title={item.old_path}>{item.name}</span>
         </label>

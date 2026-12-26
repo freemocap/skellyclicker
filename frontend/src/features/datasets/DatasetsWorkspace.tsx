@@ -94,12 +94,13 @@ function NewSnapshotDialog({onClose, onCreated}: {onClose: () => void; onCreated
   const reason = !preview ? t('datasets.form.previewing') : !preview.stats.items ? t('datasets.form.empty') : null;
   return (
     <Dialog title={t('datasets.newTitle')} onClose={onClose}>
-      <form className="sc-dialog-body sc-train-form" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+      <form className="sc-dialog-body" onSubmit={(e) => { e.preventDefault(); submit(); }}>
         <p className="sc-help">{t('datasets.newHelp')}</p>
         <SnapshotForm value={request} onChange={setRequest} />
         <SplitPreview summary={preview} loading={loading} error={error} />
         {creating.error && <p className="sc-notice sc-notice-danger">{apiErrorMessage(creating.error)}</p>}
-        <div className="sc-row">
+        <div className="sc-dialog-footer">
+          <Button onClick={onClose}>{t('common.cancel')}</Button>
           <SubmitButton text={t('datasets.create')} disabledReason={reason} busy={creating.isLoading} />
         </div>
       </form>

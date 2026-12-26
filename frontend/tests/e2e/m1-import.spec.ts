@@ -33,8 +33,8 @@ test('M1: import labels from the original app', async ({page, request}) => {
   await page.goto('/project');
   await page.getByRole('button', {name: 'Import labels…'}).click();
   const dialog = page.getByRole('dialog', {name: 'Import Labels from the Original SkellyClicker'});
-  await dialog.getByLabel('Labels CSV').fill(csv);
-  await dialog.getByLabel('tracked_points.json').fill(tracked);
+  await dialog.getByRole('textbox', {name: 'Labels CSV'}).fill(csv);
+  await dialog.getByRole('textbox', {name: 'tracked_points.json'}).fill(tracked);
   await dialog.getByRole('button', {name: 'Check', exact: true}).click();
 
   const summary = dialog.locator('.sc-import-review .sc-import-summary');
@@ -50,7 +50,7 @@ test('M1: import labels from the original app', async ({page, request}) => {
   // Leave paw out, and replace the conflicting nose: 4 + 1 = 5.
   await dialog.getByLabel('Keypoint for paw').selectOption({label: "Don't import"});
   await expect(summary).toHaveAttribute('data-observations', '4');
-  await dialog.getByLabel('Replace them with the imported ones').check();
+  await dialog.getByRole('combobox', {name: 'Points labeled here already'}).selectOption('replace');
   await expect(summary).toHaveAttribute('data-observations', '5');
 
   await dialog.getByRole('button', {name: 'Import 5 points'}).click();

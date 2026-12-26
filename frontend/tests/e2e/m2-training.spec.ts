@@ -49,12 +49,12 @@ test('M2: install the env, train, train again, cancel', async ({page, request}, 
   // First model: a new one, on a new snapshot of the current labels.
   await page.getByRole('button', {name: 'Train a model…'}).click();
   const dialog = page.getByRole('dialog', {name: 'Train a model'});
-  await expect(dialog.getByLabel('Model', {exact: true})).toHaveValue('+new');
-  await dialog.getByLabel('Backend', {exact: true}).selectOption('fake');
-  await dialog.getByLabel('Name', {exact: true}).fill('Mice');
-  await expect(dialog.getByLabel('Labels', {exact: true})).toHaveValue('+new');
+  await expect(dialog.getByRole('combobox', {name: 'Model', exact: true})).toHaveValue('+new');
+  await dialog.getByRole('combobox', {name: 'Backend', exact: true}).selectOption('fake');
+  await dialog.getByRole('textbox', {name: 'Name', exact: true}).fill('Mice');
+  await expect(dialog.getByRole('combobox', {name: 'Labels', exact: true})).toHaveValue('+new');
   await expect(dialog.locator('.sc-split-preview')).toContainText('36 images');
-  await dialog.getByLabel('Epochs', {exact: true}).fill('5');
+  await dialog.getByRole('spinbutton', {name: 'Epochs', exact: true}).fill('5');
   await page.screenshot({path: testInfo.outputPath('train-dialog.png')});
   await startTraining(page);
 
@@ -73,9 +73,9 @@ test('M2: install the env, train, train again, cancel', async ({page, request}, 
   await page.getByRole('link', {name: '← Runs'}).click();
   await expect(page.getByRole('heading', {name: 'Mice'})).toBeVisible();
   await page.getByRole('button', {name: 'Train…'}).last().click();
-  await expect(dialog.getByLabel('Model', {exact: true})).toHaveValue('mice');
-  await expect(dialog.getByLabel('Labels', {exact: true})).toHaveValue('m2_training_dataset_1');
-  await dialog.getByLabel('Epochs', {exact: true}).fill('400');
+  await expect(dialog.getByRole('combobox', {name: 'Model', exact: true})).toHaveValue('mice');
+  await expect(dialog.getByRole('combobox', {name: 'Labels', exact: true})).toHaveValue('m2_training_dataset_1');
+  await dialog.getByRole('spinbutton', {name: 'Epochs', exact: true}).fill('400');
   await startTraining(page);
   await expect(page.getByText('mice, iteration 0, shuffle 2')).toBeVisible();
   await expect(page.locator('.sdk-run-activity')).toBeVisible();

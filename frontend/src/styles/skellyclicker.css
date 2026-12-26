@@ -33,15 +33,12 @@ a.button.sm { text-decoration: none; }
 .sc-row { display: flex; align-items: center; gap: 8px; }
 
 .sc-card { background: var(--color-surface-raised); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow-raised-lip), var(--shadow-raised-low); }
-.sc-field { display: grid; grid-template-columns: 140px minmax(0, 1fr); align-items: start; gap: 8px; }
-.sc-field > span:where(:not(.setting-select-input)) { color: var(--color-text-secondary); padding-top: 8px; }
-.sc-field textarea { font-family: 'JetBrains Mono Variable', ui-monospace, monospace; font-size: 11px; }
 
 /* Form controls: the SDK's classes. Selects go through components/Select (`setting-select-input`), text and
    number inputs and textareas carry `setting-text-input`. Nothing here restyles them beyond size: the dark
    colour scheme also makes WebKitGTK (Linux) draw option lists and other native parts dark. */
 :root { color-scheme: dark; }
-textarea.setting-text-input { resize: vertical; }
+textarea.setting-text-input { resize: vertical; font-family: var(--font-mono); font-size: 11px; }
 .setting-select-input option { background: var(--color-surface-control); color: var(--color-text-primary); }
 .setting-select-input.sc-control-compact { flex: 0 1 auto; }
 .setting-select-input.sc-control-compact select { padding: 3px 24px 3px 7px; border-radius: 4px; }
@@ -95,11 +92,7 @@ textarea.setting-text-input { resize: vertical; }
 .sc-view-message { position: absolute; left: 8px; bottom: 8px; margin: 0; }
 
 /* Forms: path fields, stacked controls, screen-reader-only text */
-.sc-path-input { display: flex; gap: 6px; min-width: 0; }
-.sc-path-input input { flex: 1; min-width: 0; }
-.sc-field > label { color: var(--color-text-secondary); padding-top: 8px; }
 .sc-stack { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.sc-indent { margin-left: 148px; }
 .sc-submit { display: inline-flex; }
 .sc-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .sc-tag { font-size: 10px; padding: 0 5px; border-radius: 6px; background: var(--color-info-surface); color: var(--color-text-primary); }
@@ -139,7 +132,6 @@ textarea.setting-text-input { resize: vertical; }
 .sc-keypoint-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sc-keypoint-state { width: 1em; text-align: center; }
 .sc-rail-toggles { display: flex; flex-direction: column; gap: 2px; }
-.sc-check kbd { margin-left: auto; font-size: 10px; opacity: .6; }
 .sc-save-status { font-size: 12px; white-space: nowrap; flex: none; width: 200px; display: flex; align-items: center; gap: 4px; }
 .sc-save-status-text { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .sc-save-status.is-error { color: var(--color-danger-text); }
@@ -228,7 +220,6 @@ kbd { font-family: var(--font-mono); font-size: 11px; padding: 0 4px; border-rad
 .sc-relink-table td { vertical-align: top; }
 .sc-relink-path { overflow-wrap: anywhere; }
 .sc-import-table .setting-select-input { max-width: 240px; }
-.sc-import-conflicts { border: 0; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .sc-import-corrections { margin: 0; padding-left: 20px; max-height: 160px; overflow: auto; }
 .sc-import-footer { position: sticky; bottom: 0; }
 
@@ -263,21 +254,27 @@ kbd { font-family: var(--font-mono); font-size: 11px; padding: 0 4px; border-rad
 .sc-run-queued, .sc-run-preparing, .sc-run-training, .sc-run-evaluating { color: var(--color-info-text); }
 .sc-charts { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
 .sc-log { margin: 6px 0 0; max-height: 280px; overflow: auto; font-family: 'JetBrains Mono Variable', ui-monospace, monospace; font-size: 11px; white-space: pre-wrap; color: var(--color-text-muted); }
-.sc-details > summary { cursor: pointer; color: var(--color-text-muted); padding: 2px 0; }
-.sc-details[open] > summary { margin-bottom: 8px; }
 .sc-plain-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .sc-plain-list .sc-badge-pill { margin-left: 6px; }
 .sc-notice-info { background: var(--color-info-surface); color: var(--color-text-primary); }
-.sc-dialog-body { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 16px; min-width: 560px; max-width: 720px; }
-.sc-train-form .sc-field { grid-template-columns: 160px minmax(0, 1fr); }
-.sc-field > .sc-field-stack { display: flex; flex-direction: column; gap: 3px; padding-top: 0; color: inherit; }
-.sc-field-stack .sc-help { font-size: 11px; }
-.sc-subform { display: flex; flex-direction: column; gap: 8px; padding-left: 12px; border-left: 2px solid var(--color-border-hairline); }
+/* The SDK dialog has a fixed size: its body scrolls. */
+.sc-dialog-body { display: flex; flex-direction: column; gap: 10px; padding: 12px 16px 16px; min-width: 560px; max-width: 720px; min-height: 0; overflow: auto; }
 .sc-split-preview { display: flex; flex-direction: column; gap: 4px; color: var(--color-text-primary); }
 .sc-warnings { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
-.sc-form-rows { display: flex; flex-direction: column; gap: 8px; }
-.sc-checks { display: flex; flex-wrap: wrap; gap: 4px 14px; padding-top: 4px; color: var(--color-text-primary); }
-.sc-check { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+/* SDK settings rows (SettingRow): label + help on the left, the control in the SDK's control column. */
+.sc-settings { display: flex; flex-direction: column; }
+.sc-settings > .sc-notice { margin: 6px 0; }
+/* Dialogs and project forms are wider than FreeMoCap's settings sidebar: a wider control column, so a path
+   box and its Browse button fit. The SDK sizes the column with this variable. */
+.sc-dialog-body, .sc-card, .sc-import { --settings-control-column: 340px; }
+.sc-path-input { display: flex; gap: 6px; min-width: 0; width: 100%; }
+.sc-path-input input { flex: 1; min-width: 0; }
+.sc-check-list { display: flex; flex-direction: column; align-items: flex-start; }
+/* FreeMoCap's dialog footer: Cancel (quaternary) and the main action, right-aligned. */
+.sc-dialog-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.sc-dialog-footer > .sc-footer-note { margin-right: auto; }
+.sc-checks { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 2px; }
+.settings-dependent-group .sc-split-preview { padding: 4px 0 2px; }
 
 /* Datasets (09) */
 .sc-review { display: flex; flex-direction: column; gap: 8px; }
@@ -309,11 +306,8 @@ kbd { font-family: var(--font-mono); font-size: 11px; padding: 0 4px; border-rad
 .sc-confidence-strip { display: block; width: 100%; height: 5px; margin-top: 2px; cursor: pointer; }
 .sc-background { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
 .sc-background .sc-notice { padding: 1px 8px; max-width: 36ch; }
-.sc-fieldset { border: 1px solid var(--color-border-hairline); border-radius: 6px; padding: 6px 10px 8px; display: flex; flex-direction: column; gap: 4px; }
-.sc-fieldset legend { padding: 0 4px; color: var(--color-text-secondary); }
 .sc-notice-success { background: var(--color-success-surface); color: var(--color-text-primary); display: flex; flex-direction: column; gap: 4px; }
 .sc-notice-success code { user-select: all; }
-.sc-num-input { width: 9ch; flex: none; }
 .sc-suggestions { list-style: none; margin: 0; padding: 0; max-height: 40vh; overflow: auto; border: 1px solid var(--color-border-hairline); border-radius: 6px; }
 .sc-suggestions li + li { border-top: 1px solid var(--color-border-hairline); }
 .sc-suggestion { display: grid; grid-template-columns: 10ch 10ch 1fr; gap: 10px; width: 100%; text-align: left; padding: 4px 10px; background: none; border: 0; color: inherit; font: inherit; cursor: pointer; }
@@ -328,7 +322,7 @@ kbd { font-family: var(--font-mono); font-size: 11px; padding: 0 4px; border-rad
 .sc-calibration-table td, .sc-calibration-table th { text-align: left; padding: 3px 6px; vertical-align: top; }
 .sc-calibration-table th[scope=row] { max-width: 220px; }
 .sc-calibration-table .setting-select-input { max-width: 280px; }
-.sc-calibration-rescale { display: flex; font-size: 11px; margin-top: 2px; }
+.sc-calibration-rescale { margin-top: 2px; }
 .sc-calibration-state.is-calibrated { border-color: var(--color-success-muted); color: var(--color-success); }
 .sc-calibration-state.is-needs_match, .sc-calibration-state.is-size_mismatch { border-color: var(--color-warning); color: var(--color-warning-text); }
 .sc-calibration-candidates { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
@@ -346,9 +340,8 @@ kbd { font-family: var(--font-mono); font-size: 11px; padding: 0 4px; border-rad
 .sc-frame-error.is-suspect, .sc-qa-suspect { color: var(--color-danger-text); }
 .sc-reprojection-qa { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--color-border-hairline); }
 .sc-reprojection-qa p { margin: 0; }
-.sc-field > .sc-threshold-input { display: flex; align-items: center; gap: 6px; padding-top: 0; }
+.sc-threshold-input { display: flex; align-items: center; gap: 6px; }
 .sc-threshold-input input { width: 6em; flex: none; }
-.sc-threshold .sc-help { margin: 2px 0 0 148px; }
 .sc-calibration-health.is-good { color: var(--color-success); }
 .sc-calibration-health.is-fair { color: var(--color-warning-text); }
 .sc-calibration-health.is-bad { color: var(--color-danger-text); }
@@ -370,3 +363,7 @@ kbd { font-family: var(--font-mono); font-size: 11px; padding: 0 4px; border-rad
 /* SVG overlays on video: a dark halo under every mark, a light ring around the active keypoint. */
 .sc-halo { stroke: var(--color-surface-overlay); }
 .sc-active-ring { stroke: var(--color-text-primary); }
+.sc-grow { flex: 1; width: 100%; }
+/* Rail toggles (FreeMoCap's Checkbox) with their shortcut key at the right edge. */
+.sc-rail-toggles .checkbox { width: 100%; justify-content: flex-start; padding: 2px 4px; }
+.sc-rail-toggles .checkbox kbd { margin-left: auto; font-size: 10px; opacity: .6; }

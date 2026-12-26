@@ -6,7 +6,7 @@
  * again, reusing the frame check unless the video matches changed. "Import" applies it as one
  * undo step. */
 import {skipToken} from '@reduxjs/toolkit/query';
-import {ButtonSm, PipelineDialog} from '@freemocap/ui';
+import {ButtonSm, PipelineDialog, SettingSelectInput, SettingToggleSwitch} from '@freemocap/ui';
 import {useEffect, useState} from 'react';
 import {createPortal} from 'react-dom';
 import {useTranslation} from 'react-i18next';
@@ -29,6 +29,7 @@ import {SubmitButton} from '../../components/SubmitButton';
 import {viewLabel} from '../labeling/views/FrameView';
 import {Select} from '../../components/Select';
 import {Button} from '../../components/Button';
+import {Field} from '../../components/Field';
 
 const ADD_KEYPOINT = '+new';
 const SKIP = '';
@@ -128,11 +129,13 @@ export function LegacyImportDialog({group, onClose}: {group: GroupSummary; onClo
     <Dialog title={t('import.title')} subtitle={group.group.name} onClose={onClose}>
       <div className="sc-import">
         <p className="sc-help">{t('import.intro')}</p>
-        <PathField label={t('import.csv')} value={csvPath} onChange={setCsvPath} mode="file" remember="imports" extensions={['.csv']} />
-        <PathField label={t('import.trackedPoints')} value={trackedPath} onChange={setTrackedPath} mode="file" remember="imports" extensions={['.json']}
-          placeholder={t('import.optional')} />
+        <div className="sc-settings">
+          <PathField label={t('import.csv')} info={t('import.info.csv')} value={csvPath} onChange={setCsvPath} mode="file" remember="imports" extensions={['.csv']} />
+          <PathField label={t('import.trackedPoints')} info={t('import.info.trackedPoints')} value={trackedPath} onChange={setTrackedPath} mode="file"
+            remember="imports" extensions={['.json']} placeholder={t('import.optional')} />
+        </div>
         <div className="sc-row">
-          <SubmitButton text={report ? t('import.checkAgain') : t('import.check')} disabledReason={csvReason} busy={busy} onClick={startOver} />
+          <SubmitButton secondary text={report ? t('import.checkAgain') : t('import.check')} disabledReason={csvReason} busy={busy} onClick={startOver} />
           {busy && <span className="sc-muted" role="status">{(check.running ? check.progress : apply.progress) ?? t('import.working')}</span>}
         </div>
         {check.error && <p className="sc-notice sc-notice-danger" role="alert">{t('errors.generic', {message: check.error})}</p>}
@@ -146,8 +149,7 @@ export function LegacyImportDialog({group, onClose}: {group: GroupSummary; onClo
           />
         )}
         {apply.error && <p className="sc-notice sc-notice-danger" role="alert">{t('errors.generic', {message: apply.error})}</p>}
-        <div className="sc-row sc-import-footer">
-          <span className="sc-spacer" />
+        <div className="sc-dialog-footer sc-import-footer">
           <Button onClick={onClose}>{t('import.cancel')}</Button>
           <SubmitButton
             text={t('import.apply', {count: report?.observations ?? 0})}
@@ -255,16 +257,14 @@ function ImportReview({report, group, choices, disabled, onChange}: {
 
       {(report.unchanged ?? 0) > 0 && <p className="sc-muted">{t('import.unchanged', {count: report.unchanged})}</p>}
       {(report.conflicts ?? 0) > 0 && (
-        <fieldset className="sc-import-conflicts">
-          <legend>{t('import.conflicts', {count: report.conflicts})}</legend>
-          {(['keep', 'replace'] as const).map((mode) => (
-            <label key={mode} className="sc-row">
-              <input type="radio" name="on-conflict" value={mode} checked={choices.onConflict === mode} disabled={disabled}
-                onChange={() => onChange({...choices, onConflict: mode}, true)} />
-              {t(`import.conflict.${mode}`)}
-            </label>
-          ))}
-        </fieldset>
+        <div className="sc-settings">
+          <p className="settings-note">{t('import.conflicts', {count: report.conflicts})}</p>
+          <Field label={t('import.onConflict')} info={t('import.info.onConflict')}>
+            <SettingSelectInput label={t('import.onConflict')} value={choices.onConflict} disabled={disabled}
+              options={(['keep', 'replace'] as const).map((mode) => ({value: mode, label: t(`import.conflict.${mode}`)}))}
+              onChange={(mode) => onChange({...choices, onConflict: mode}, true)} />
+          </Field>
+        </div>
       )}
       {(report.out_of_range ?? 0) > 0 && <p className="sc-notice sc-notice-warning">{t('import.outOfRange', {count: report.out_of_range})}</p>}
       {(report.out_of_image ?? 0) > 0 && <p className="sc-notice sc-notice-warning">{t('import.outOfImage', {count: report.out_of_image})}</p>}
@@ -289,11 +289,10 @@ function ImportReview({report, group, choices, disabled, onChange}: {
                 </li>
               ))}
             </ul>
-            <label className="sc-row">
-              <input type="checkbox" checked={choices.useCorrections} disabled={disabled}
-                onChange={(e) => onChange({...choices, useCorrections: e.target.checked}, true)} />
-              {t('import.useCorrections')}
-            </label>
+            <Field label={t('import.useCorrections')} info={t('import.info.useCorrections')}>
+              <SettingToggleSwitch label={t('import.useCorrections')} isToggled={choices.useCorrections} disabled={disabled}
+                onToggle={(on) => onChange({...choices, useCorrections: on}, true)} />
+            </Field>
           </>
         )}
         {unresolved.length > 0 && (
@@ -326,8 +325,7 @@ function ImportDone({report, onLabel, onClose}: {report: LegacyImportReport; onL
         <p>{t('import.doneKeypoints', {names: report.keypoints_added!.join(', ')})}</p>
       )}
       <p className="sc-help">{t('import.undoHint')}</p>
-      <div className="sc-row sc-import-footer">
-        <span className="sc-spacer" />
+      <div className="sc-dialog-footer sc-import-footer">
         <Button onClick={onClose}>{t('import.close')}</Button>
         <ButtonSm text={t('import.label')} className="primary accent" onClick={onLabel} />
       </div>

@@ -12,6 +12,7 @@ import {
 } from '../../api/api';
 import {SubmitButton} from '../../components/SubmitButton';
 import {Button} from '../../components/Button';
+import {Field} from '../../components/Field';
 
 export function AuthorPrompt({onClose}: {onClose: () => void}) {
   const {t} = useTranslation();
@@ -40,26 +41,18 @@ export function AuthorPrompt({onClose}: {onClose: () => void}) {
   return createPortal(
     <PipelineDialog title={t('author.title')} onClose={close}>
       <form
-        className="sc-form sc-author"
+        className="sc-dialog-body sc-author"
         onSubmit={(e) => {
           e.preventDefault();
           void save();
         }}
       >
-        <label className="sc-field">
-          <span>{t('author.name')}</span>
-          <input
-            className="setting-text-input"
-            autoFocus
-            value={name ?? ''}
-            onChange={(e) => setName(e.target.value)}
-            autoComplete="name"
-            aria-label={t('author.name')}
-          />
-        </label>
-        <p className="sc-help">{t('author.help')}</p>
-        <div className="sc-row">
-          <span className="sc-spacer" />
+        <div className="sc-settings">
+          <Field label={t('author.name')} info={t('author.help')}>
+            <input className="setting-text-input" autoFocus value={name ?? ''} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+          </Field>
+        </div>
+        <div className="sc-dialog-footer">
           <Button onClick={close}>
             {t('author.skip')}
           </Button>

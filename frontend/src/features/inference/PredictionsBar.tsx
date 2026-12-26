@@ -6,6 +6,7 @@ import {useListRunsQuery} from '../../api/api';
 import type {LivePredictions} from './predictions';
 import {Select} from '../../components/Select';
 import {Button} from '../../components/Button';
+import {Checkbox} from '../../components/Checkbox';
 
 export function RunPicker({live}: {live: LivePredictions}) {
   const {t} = useTranslation();
@@ -68,10 +69,7 @@ export function PredictionsBar({live, note, onAccept, onAcceptAll, canAcceptAll,
       <span className="sc-spacer" />
       {state === 'ready' && background}
       {tools}
-      <label className="sc-check" title={t('predictions.showHelp')}>
-        <input type="checkbox" checked={live.prefs.show} onChange={(e) => live.setPrefs({show: e.target.checked})} />
-        {t('predictions.show')}
-      </label>
+      <Checkbox title={t('predictions.showHelp')} label={t('predictions.show')} checked={live.prefs.show} onChange={(show) => live.setPrefs({show})} />
       <label className="sc-frame-input" title={t('predictions.thresholdHelp')}>
         <span>{t('predictions.threshold')}</span>
         <input

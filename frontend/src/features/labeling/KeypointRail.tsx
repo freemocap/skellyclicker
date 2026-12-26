@@ -5,6 +5,7 @@ import {useTranslation} from 'react-i18next';
 import type {Observation} from '../../api/api';
 import type {MarkerStyle} from './overlay/ObservationLayer';
 import type {MomentKeypoint} from '../geometry/moment';
+import {Checkbox} from '../../components/Checkbox';
 
 export function KeypointRail({styles, activeKeypointId, observations, status, viewName, autoAdvance, showNames, showLabels, epipolar, geometry, onSelect, onToggleAutoAdvance, onToggleNames, onToggleLabels}: {
   styles: readonly MarkerStyle[];
@@ -84,28 +85,10 @@ export function KeypointRail({styles, activeKeypointId, observations, status, vi
         </ul>
       )}
       <div className="sc-rail-toggles">
-        <label className="sc-check">
-          <input type="checkbox" checked={autoAdvance} onChange={onToggleAutoAdvance} />
-          <span>{t('label.autoAdvance')}</span>
-          <kbd>c</kbd>
-        </label>
-        <label className="sc-check">
-          <input type="checkbox" checked={showNames} onChange={onToggleNames} />
-          <span>{t('label.showNames')}</span>
-          <kbd>n</kbd>
-        </label>
-        <label className="sc-check">
-          <input type="checkbox" checked={showLabels} onChange={onToggleLabels} />
-          <span>{t('label.showLabels')}</span>
-          <kbd>,</kbd>
-        </label>
-        {epipolar && (
-          <label className="sc-check">
-            <input type="checkbox" checked={epipolar.on} onChange={epipolar.onToggle} />
-            <span>{t('label.showEpipolar')}</span>
-            <kbd>t</kbd>
-          </label>
-        )}
+        <Checkbox label={t('label.autoAdvance')} detail={<kbd>c</kbd>} checked={autoAdvance} onChange={() => onToggleAutoAdvance()} />
+        <Checkbox label={t('label.showNames')} detail={<kbd>n</kbd>} checked={showNames} onChange={() => onToggleNames()} />
+        <Checkbox label={t('label.showLabels')} detail={<kbd>,</kbd>} checked={showLabels} onChange={() => onToggleLabels()} />
+        {epipolar && <Checkbox label={t('label.showEpipolar')} detail={<kbd>t</kbd>} checked={epipolar.on} onChange={() => epipolar.onToggle()} />}
       </div>
       <p className="sc-help sc-muted">{t('label.railHelp')}</p>
     </aside>
